@@ -1,0 +1,233 @@
+{
+  "academicYears": {
+    "2025": {
+      "academicCalendar": {
+        "source": "academic-calendar/2025.json",
+        "hash": "538da510710f2545b3541f9c974c499e3140302b63067f64f55204c6971aefcc",
+        "ts": "2026-11-24T09:20:51Z"
+      },
+      "importantDates": {
+        "source": "important-dates/2025.json",
+        "hash": "3b7eca130f42530049e65ba16fb39b135f12fb9df34d589fbbb65d75e1725821",
+        "ts": "2026-10-03T06:12:56Z"
+      }
+    },
+    "2026": {
+      "academicCalendar": {
+        "source": "academic-calendar/2026.json",
+        "hash": "ba717a5499e04e6a8f3355cf90bfbd1466eac640c406c8383f6d672c7a661668",
+        "ts": "2026-11-24T17:19:34Z"
+      },
+      "exams": [
+        {
+          "source": "exam/undergraduate/2026-2q.json",
+          "hash": "4ae969b9e74f1cfa450c167e1fe0e841a534286559885d2b5a0f106b638f0872",
+          "ts": "2026-10-18T07:17:24Z"
+        },
+        {
+          "source": "exam/graduate/2026-2q.json",
+          "hash": "dcdb742d06227c683c8b2ad9ab43b2795522362ee7ebcf12ccdaa488d8e5c284",
+          "ts": "2026-10-03T06:12:56Z"
+        },
+        {
+          "source": "exam/undergraduate/2026-3q.json",
+          "hash": "f62916d862b83a5878be1e2e205d0f55c8c5808148afe10c762f3686ad1d4a91",
+          "ts": "2026-11-27T01:55:20Z"
+        },
+        {
+          "source": "exam/graduate/2026-3q.json",
+          "hash": "3c36667416cb160cb4aa060f2a570dd1e0c0dca9c13d51536f6d7e5767cff774",
+          "ts": "2026-11-16T06:38:15Z"
+        }
+      ],
+      "examWeekClasses": [
+        {
+          "source": "exam-week-classes/undergraduate/2026-2q.json",
+          "hash": "31af4a6fe6c3fdf9b69222dff07a6e1eb83c9e9d6e9c552c78b9cb3241cde137",
+          "ts": "2026-10-18T08:39:46Z"
+        },
+        {
+          "source": "exam-week-classes/graduate/2026-2q.json",
+          "hash": "aafa917371564ece740ce95a33fc175018092f1a52d71ca3c6dc658ddf62bb8b",
+          "ts": "2026-10-18T08:39:46Z"
+        },
+        {
+          "source": "exam-week-classes/undergraduate/2026-3q.json",
+          "hash": "67451e10f4c451d30e43aaedaf47be9657f4e9851b3f8c9c9abb62aff2a800aa",
+          "ts": "2026-11-27T01:55:20Z"
+        },
+        {
+          "source": "exam-week-classes/graduate/2026-3q.json",
+          "hash": "5e5133b8e0ef08f38ff4d02650a2f35be1c36daee2830f90156fba3f8073a797",
+          "ts": "2026-11-16T06:38:15Z"
+        }
+      ],
+      "importantDates": {
+        "source": "important-dates/2026.json",
+        "hash": "d814eedd9c3ac08af987cac7fc3d8ba07e51161d81aac6486755c209a404d271",
+        "ts": "2026-11-24T17:29:58Z"
+      },
+      "classSchedules": {
+        "source": "class-schedules/2026.json",
+        "hash": "6c7b06faa0399ed7c5dc20db6614abb0578e34e0fe8340996827a67ec5e4111a",
+        "ts": "2026-10-15T10:00:00Z"
+      },
+      "courses": [
+        {
+          "source": "courses/2026/graduate-1.json",
+          "hash": "c53c492d6c822716a2b2dc9c8979af525858f403ed4bc16b4527ea03e64bd013",
+          "ts": "2026-11-25T09:23:35Z"
+        },
+        {
+          "source": "courses/2026/graduate-2.json",
+          "hash": "dfb21767eb526fbfd3585c5e899af16b1d92394439fbd4e818c26e1b94553156",
+          "ts": "2026-12-04T18:27:51Z"
+        },
+        {
+          "source": "courses/2026/graduate-3.json",
+          "hash": "221a34adceaf0fa02d4a252e6b86657c2d1c2cf162148b6777dc011bfa5b99c0",
+          "ts": "2026-11-30T18:32:39Z"
+        },
+        {
+          "source": "courses/2026/graduate-4.json",
+          "hash": "82dcf34dc4701d9358bc19ff925c7bb505b0e632ae2ab7e61e3a063dead3c1c0",
+          "ts": "2026-12-10T02:57:46Z"
+        },
+        {
+          "source": "courses/2026/graduate-5.json",
+          "hash": "739ae8ec62e628bb2566f0674dfaf44a9216e06ba4a1b50e375d6920ebabf800",
+          "ts": "2026-12-04T18:27:51Z"
+        },
+        {
+          "source": "courses/2026/graduate-6.json",
+          "hash": "e8229575243ab517f6bbc567802361098a6b32a98700564712d4ff68b8f08354",
+          "ts": "2026-12-12T03:36:47Z"
+        },
+        {
+          "source": "courses/2026/graduate-7.json",
+          "hash": "f80cdd11b15c9b01106f585e1de2e6467ccd3791fe5d81e19a1e691485b3a2bb",
+          "ts": "2026-12-16T18:46:14Z"
+        },
+        {
+          "source": "courses/2026/legacy.json",
+          "hash": "92e52c56dd80d414f830d80783ba6e56d882a8a05502d8ab859e86a7451f489d",
+          "ts": "2026-11-23T00:59:35Z"
+        },
+        {
+          "source": "courses/2026/programs.json",
+          "hash": "be8f574138a2cf040534e7ef537c341487bcf7a46c10036fa9edf21dfe1604f4",
+          "ts": "2026-12-10T02:57:46Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-1.json",
+          "hash": "5f8fe0e18ffbba40495ab59c1c96d14aca545c4cf46d3761d3ed469e50992e11",
+          "ts": "2026-12-02T18:28:47Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-11.json",
+          "hash": "fd832281f11d7346376eab11694afde9082961aba7c424c953d4ea9480441c27",
+          "ts": "2026-11-23T00:59:35Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-2.json",
+          "hash": "433cd171d2b718490c2b872e5e1bab9354c5648d95b9a81faf15ff14aa30ef55",
+          "ts": "2026-12-16T18:46:14Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-3.json",
+          "hash": "8caba87fdc6dac5c173ed02b144ee88b88dd58cf01cad2f53a23704bfee8beee",
+          "ts": "2026-12-12T03:36:47Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-4.json",
+          "hash": "f1e368b3a574171c6beb1cd0a4b82fb472a6d6c7659965b8d1d58f610151e40b",
+          "ts": "2026-12-04T18:27:51Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-5.json",
+          "hash": "00bac9aa85e0c81220ddbbca309fee024d02d5987abac14176e5fcc64f52a4d6",
+          "ts": "2026-12-06T18:27:44Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-6.json",
+          "hash": "57437afc751f6f0bf12348c121cecbbaba9e1262d5ed23749d93d510e1334eb5",
+          "ts": "2026-12-11T18:31:59Z"
+        },
+        {
+          "source": "courses/2026/undergraduate-7.json",
+          "hash": "ea7a7b934a47cfcf65b8b2f654d5dccab686f4b08bea2444484d26c867c6daae",
+          "ts": "2026-12-16T18:46:14Z"
+        }
+      ]
+    },
+    "2027": {
+      "importantDates": {
+        "source": "important-dates/2027.json",
+        "hash": "7ef7f92c7e8323561da6aba5d4fb369b5cca9ca4f8318a9b09c6de181378c3e7",
+        "ts": "2026-11-24T07:42:54Z"
+      },
+      "academicCalendar": {
+        "source": "academic-calendar/2027.json",
+        "hash": "b0ab695b9dc3d4d1a362fc14f7029fe9d838afb4cfb605f99ee3bf02469fe8a7",
+        "ts": "2026-11-24T09:20:51Z"
+      }
+    }
+  },
+  "admissionYears": {
+    "2025": {
+      "departments": {
+        "source": "departments/2025.json",
+        "hash": "760a98eb97ea3643c6c4ab51eff7f93cc72670e3f1c4537561443c36c0f301de",
+        "ts": "2026-12-03T03:48:08Z"
+      },
+      "departmentsV2": {
+        "source": "departments-v2/2025.json",
+        "hash": "28118fc163ba4659e1ab3737650b50a80994174b96aae9cc00cd1db835d8bafb",
+        "ts": "2026-12-03T03:48:08Z"
+      }
+    },
+    "2026": {
+      "departments": {
+        "source": "departments/2026.json",
+        "hash": "dbb8407d4862f46220e95c40a56ac5110a4e6cdba18942ed94124a2c29d90128",
+        "ts": "2026-12-03T03:48:08Z"
+      },
+      "departmentsV2": {
+        "source": "departments-v2/2026.json",
+        "hash": "89b2bed7c4dab28a6cb12b910fcd485b1fee4df66bd924a41116880676af1e03",
+        "ts": "2026-12-03T03:48:08Z"
+      }
+    }
+  },
+  "campusMap": {
+    "1": {
+      "source": "campus-map/v1/campus-map.json.gz",
+      "hash": "59ce67133afe3dfe063eba12f32943f9b3a6950709d8c444736f7dd8659b3ba6",
+      "ts": "2026-11-13T07:36:01Z"
+    },
+    "2": {
+      "source": "campus-map/v2/campus-map.json.gz",
+      "hash": "8e14affee09aa29c7c1f79537c50ac23228921769b16b2b01827a49d0ee616e9",
+      "ts": "2026-11-29T12:08:33Z"
+    },
+    "3": {
+      "source": "campus-map/v3/campus-map.json.gz",
+      "hash": "96fd03cc5990b733d80831ba38683d73fbd6ebd634b386ff2bd9c9e5c7e190a2",
+      "ts": "2026-12-15T12:05:46Z"
+    }
+  },
+  "subjects": {
+    "1": {
+      "source": "subjects/v1/subjects.json",
+      "hash": "b645677690d28a050c79be7500c387282fc08d0733c80513bc6e4cb42cabbcd1",
+      "ts": "2026-12-06T18:27:44Z"
+    }
+  },
+  "rooms": {
+    "1": {
+      "source": "rooms/v1/rooms.json",
+      "hash": "ee562c6929d1eceed3d36bcfca9ae0acc6967bac8bd457f80e52e67fd9fc2698",
+      "ts": "2026-12-15T12:05:46Z"
+    }
+  }
+}

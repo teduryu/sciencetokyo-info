@@ -26,7 +26,8 @@
     "test:postbuild": "vitest run tests/postbuild",
     "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:postbuild",
     "test:e2e": "playwright test",
-    "preview": "wrangler dev"
+    "preview": "wrangler dev",
+    "sync:data": "node scripts/sync-isct-data.ts"
   },
   "dependencies": {
     "astro": "^6.0.0"

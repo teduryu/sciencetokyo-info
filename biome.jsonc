@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "includes": ["**", "!dist", "!.astro", "!node_modules", "!pnpm-lock.yaml"]
+    "includes": ["**", "!dist", "!data", "!.astro", "!node_modules", "!pnpm-lock.yaml"]
   },
   "formatter": {
     "enabled": true,
