@@ -9,6 +9,12 @@
     margin: 0;
   }
 
+  /* hidden 属性を付けた要素は、display を指定したクラスがあっても必ず隠す */
+  [hidden]:not([hidden="until-found"]) {
+    /* biome-ignore lint/complexity/noImportantStyles: hidden を確実に効かせるための例外 */
+    display: none !important;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
