@@ -53,7 +53,7 @@ jobs:
           echo "$OUTPUT"
           if [ "$STATUS" -ne 0 ]; then
             # プレビュー版は既にある Worker にしか上げられない。最初の本番配信（main へのマージ）までは飛ばす。
-            if echo "$OUTPUT" | grep -qiE 'does not exist|10007|not found'; then
+            if echo "$OUTPUT" | grep -qiE 'does not (yet )?exist|run the .deploy. command first|10007'; then
               echo "::warning::Worker がまだないので、プレビューは最初の本番配信の後から出します。"
               exit 0
             fi
