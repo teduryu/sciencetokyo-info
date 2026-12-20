@@ -64,6 +64,29 @@ export const ja = {
     missingNote: '載っていない試験は、公式の時間割と授業の案内で確かめてください。',
     olderHeading: 'これまでのクォーター',
   },
+  places: {
+    title: '場所',
+    question: 'どこ？',
+    description:
+      '東京科学大学の大岡山・すずかけ台・田町キャンパスの建物と教室、教室番号の読み方、学内の食堂と店をまとめています。',
+    lead: '教室番号から建物を探せます。キャンパスごとの建物の地図と、学内の食堂・店も載せています。',
+    codeHeading: '教室番号の読み方',
+    codeBody:
+      '教室番号のハイフンの前は建物の記号です。たとえば W9-323 は西9号館（大岡山）の 323、M-278 は本館の 278 です。S1〜S8 は大岡山の南1〜8号館と、すずかけ台の S1〜S8 棟の両方にあるので、キャンパスに注意してください。',
+    findHint: 'ブラウザのページ内検索（⌘F / Ctrl+F）で教室番号を探せます。',
+    mapLabel: (campus: string) => `${campus}キャンパスの建物の地図`,
+    mapNote: '建物の形だけの静的な地図です。記号のある建物に記号を書いています。',
+    buildingsHeading: (campus: string) => `${campus}の建物と教室`,
+    roomCount: (n: number) => `教室 ${n}`,
+    noRooms: '教室表に載っている教室はありません。',
+    shopsHeading: '食堂・店',
+    shopsNote: '営業時間と休業日は変わるので、公式の案内で確かめてください。',
+    restaurants: 'レストラン',
+    shops: 'ショップ',
+    sourcesHeading: '出典',
+    sourceNote:
+      '建物と教室の一覧・地図は Isct-Data の教室表とキャンパスマップから作っています。食堂・店は公式の案内を読んで書いています。',
+  },
   notFound: {
     title: 'ページが見つかりませんでした',
     body: 'お探しのページは移動または削除された可能性があります。',

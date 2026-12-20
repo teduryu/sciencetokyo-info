@@ -1,7 +1,10 @@
 ---
+import { loadRooms } from '../data/isct-data';
 import { t } from '../i18n';
 import { formatDay } from '../lib/dates';
 import { type ExamLike, formatSlot, groupByDate, roomList } from '../lib/exams';
+import { createRoomLookup } from '../lib/rooms';
+import { buildingHref, roomHref } from '../lib/routes';
 
 interface Props {
   entries: ExamLike[];
@@ -12,6 +15,17 @@ interface Props {
 const { entries, level = 3 } = Astro.props;
 const Heading = level === 3 ? 'h3' : 'h4';
 const days = groupByDate(entries);
+const lookup = createRoomLookup(loadRooms());
+
+/** 教室表で 1 つの教室か建物に決まる書き方だけ、場所のページへつなぐ。 */
+function roomLink(text: string): string | undefined {
+  const r = lookup.read(text);
+  if (r.kind === 'rooms' && r.roomIds.length === 1 && r.roomIds[0]) return roomHref(r.roomIds[0]);
+  if (r.kind === 'building' && r.buildingIds.length === 1 && r.buildingIds[0]) {
+    return buildingHref(r.buildingIds[0]);
+  }
+  return undefined;
+}
 ---
 
 {
@@ -35,7 +49,19 @@ const days = groupByDate(entries);
                 <code class="code">{e.courseCode}</code>
                 {e.notes && <span class="note">{e.notes.ja}</span>}
               </span>
-              <span class="rooms">{rooms.length > 0 ? rooms.join('、') : t.exams.noRoom}</span>
+              <span class="rooms">
+                {rooms.length > 0
+                  ? rooms.map((room, i) => {
+                      const href = roomLink(room);
+                      return (
+                        <>
+                          {i > 0 && '、'}
+                          {href ? <a href={href}>{room}</a> : room}
+                        </>
+                      );
+                    })
+                  : t.exams.noRoom}
+              </span>
             </li>
           );
         })}
@@ -102,6 +128,13 @@ const days = groupByDate(entries);
 
   .rooms {
     overflow-wrap: anywhere;
+  }
+
+  .rooms a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
   }
 
   .course {

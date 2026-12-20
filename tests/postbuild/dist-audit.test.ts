@@ -57,3 +57,15 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 });
+
+describe('ページの間のリンク', () => {
+  it('試験の教室から場所のページへのリンクは、場所のページにある節を指す', () => {
+    const places = fs.readFileSync(path.join(DIST_DIR, 'places/index.html'), 'utf8');
+    const exams = fs.readFileSync(path.join(DIST_DIR, 'exams/index.html'), 'utf8');
+    const anchors = [...exams.matchAll(/href="\/places\/#([^"]+)"/g)].map((m) => m[1]);
+    expect(anchors.length).toBeGreaterThan(0);
+    for (const anchor of new Set(anchors)) {
+      expect(places, `場所のページに #${anchor} がない`).toContain(`id="${anchor}"`);
+    }
+  });
+});

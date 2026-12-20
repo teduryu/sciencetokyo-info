@@ -1,0 +1,86 @@
+---
+import type { CampusMap } from '../data/isct-data';
+import { t } from '../i18n';
+import { fitProjection, type MultiPolygon, shapePath } from '../lib/map';
+
+interface Props {
+  campusName: string;
+  buildings: CampusMap['buildings'];
+  attribution: string[];
+}
+
+const { campusName, buildings, attribution } = Astro.props;
+const projection = fitProjection(buildings.map((b) => b.footprint as MultiPolygon));
+const shapes = buildings.map((b) => ({
+  id: b.id,
+  name: b.name.ja,
+  code: b.codes[0],
+  d: shapePath(b.footprint as MultiPolygon, projection),
+  center: projection.project(b.center),
+}));
+---
+
+<figure class="campus-map">
+  <svg
+    viewBox={`0 0 ${projection.width} ${projection.height}`}
+    role="img"
+    aria-label={t.places.mapLabel(campusName)}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    {shapes.map((s) => <path class="building" d={s.d} fill-rule="evenodd"><title>{s.name}</title></path>)}
+    {
+      shapes
+        .filter((s) => s.code)
+        .map((s) => (
+          <text class="label" x={s.center[0]} y={s.center[1]} text-anchor="middle" dominant-baseline="central">
+            {s.code}
+          </text>
+        ))
+    }
+  </svg>
+  <figcaption>
+    {t.places.mapNote}
+    <span class="attribution">{attribution.join(' / ')}</span>
+  </figcaption>
+</figure>
+
+<style>
+  .campus-map {
+    display: grid;
+    gap: 0.4rem;
+    margin-block: 0.75rem;
+  }
+
+  svg {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+  }
+
+  .building {
+    fill: var(--bg-elevated);
+    stroke: var(--border-strong);
+    stroke-width: 1;
+  }
+
+  .label {
+    fill: var(--fg-secondary);
+    font-family: var(--font-sans);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--bg-elevated);
+    stroke-width: 3px;
+  }
+
+  figcaption {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .attribution {
+    margin-inline-start: 0.5rem;
+  }
+</style>

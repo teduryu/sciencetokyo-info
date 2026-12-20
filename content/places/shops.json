@@ -1,0 +1,38 @@
+{
+  "sources": [
+    {
+      "id": "official-shops",
+      "title": "学内レストラン・ショップ案内（東京科学大学）",
+      "url": "https://www.titech.ac.jp/0/about/campus-maps/cafeterias",
+      "checkedOn": "2026-12-20"
+    }
+  ],
+  "campuses": [
+    {
+      "campus": "ookayama",
+      "restaurants": [
+        { "name": "つばめテラス", "building": "西5号館", "floor": "2階" },
+        { "name": "第二食堂", "building": "本館", "floor": "地階66号" },
+        { "name": "エクセルシオール カフェ 大岡山駅前店", "building": "蔵前会館", "floor": "1階" },
+        { "name": "blue terminal —the restaurant—", "building": "蔵前会館", "floor": "2階" },
+        { "name": "シアトルエスプレスカフェ", "building": "Taki Plaza", "floor": "1階" }
+      ],
+      "shops": [
+        { "name": "購買書籍店", "building": "百年記念館", "floor": "1階" },
+        { "name": "フードショップ", "building": "本館", "floor": "地下1階" },
+        { "name": "西5号館ショップ", "building": "西5号館", "floor": "1階" },
+        { "name": "セブン-イレブン", "building": "南4号館", "floor": "1階" }
+      ],
+      "sourceId": "official-shops"
+    },
+    {
+      "campus": "suzukakedai",
+      "restaurants": [
+        { "name": "すずかけ台食堂", "building": "大学会館 H1棟", "floor": "1階" },
+        { "name": "Kitchen MOTOTECH", "building": "大学会館 H1棟", "floor": "2階" }
+      ],
+      "shops": [{ "name": "購買書籍店", "building": "大学会館 H2棟", "floor": "1階" }],
+      "sourceId": "official-shops"
+    }
+  ]
+}
