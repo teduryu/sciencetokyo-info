@@ -12,9 +12,11 @@ interface Props {
   description?: string;
   /** 404 のように常に検索に載せないページ。SITE.indexable が false の間は全ページが noindex。 */
   noindex?: boolean;
+  /** サイト内検索（Pagefind）の絞り込みに使うページの名前。ないページは検索の対象にしない。 */
+  searchPage?: string;
 }
 
-const { title, description = t.siteDescription, noindex = false } = Astro.props;
+const { title, description = t.siteDescription, noindex = false, searchPage } = Astro.props;
 const pageTitle = title
   ? `${title}（${t.unofficial.badge}）— ${t.siteName}`
   : `${t.siteName}（${t.unofficial.badge}）`;
@@ -54,7 +56,11 @@ const isHome = pathname === ROUTES.home;
       )}
       <UnofficialNotice />
     </header>
-    <main class="shell site-main">
+    <main
+      class="shell site-main"
+      data-pagefind-body={searchPage ? '' : undefined}
+      data-pagefind-filter={searchPage ? `page:${searchPage}` : undefined}
+    >
       <slot />
     </main>
     <ReportFooter />

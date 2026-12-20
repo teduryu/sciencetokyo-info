@@ -25,7 +25,7 @@ const academicCalendar = z.object({
     z.object({
       date: isoDate,
       type: z.enum(['holiday', 'no-class', 'replacement']),
-      replacementDay: z.number().int().min(0).max(6).optional(),
+      replacementDay: z.number().int().min(1).max(7).optional(),
       label: localized,
     }),
   ),

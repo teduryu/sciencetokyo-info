@@ -1,0 +1,127 @@
+---
+import { t } from '../i18n';
+
+interface Props {
+  id: string;
+  /** Pagefind の page の絞り込み（例：試験）。ないときはサイト全体。 */
+  filter?: string;
+  label?: string;
+  placeholder?: string;
+}
+
+const { id, filter, label = t.search.label, placeholder = t.search.placeholder } = Astro.props;
+---
+
+<div class="search">
+  <form
+    role="search"
+    data-search
+    data-search-filter={filter}
+    data-loading={t.search.loading}
+    data-empty={t.search.empty}
+    data-error={t.search.error}
+    hidden
+  >
+    <label for={id}>{label}</label>
+    <div class="row">
+      <input id={id} type="search" name="q" autocomplete="off" placeholder={placeholder} />
+      <button type="submit">{t.search.button}</button>
+    </div>
+  </form>
+  <p class="noscript" data-search-noscript>{t.search.noScript}</p>
+  <p class="status" data-search-status aria-live="polite"></p>
+  <ol class="results" data-search-results></ol>
+</div>
+
+<script>
+  import '../scripts/search';
+</script>
+
+<style>
+  .search {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  form {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-secondary);
+  }
+
+  .row {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.4rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+  }
+
+  button {
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+    cursor: pointer;
+  }
+
+  .noscript,
+  .status {
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+  }
+
+  .status:empty {
+    display: none;
+  }
+
+  .results {
+    display: grid;
+    gap: 0.25rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .results :global(li) {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.5rem 0.6rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+  }
+
+  .results :global(.title) {
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .results :global(.page) {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .results :global(.excerpt) {
+    font-size: var(--text-sm);
+    color: var(--fg-secondary);
+  }
+
+  .results :global(mark) {
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+</style>

@@ -26,3 +26,33 @@ test('非公式の表示から「このサイトについて」を開ける', as
   await page.getByRole('complementary', { name: '非公式' }).getByRole('link').click();
   await expect(page).toHaveURL(/\/about\/$/);
 });
+
+test('トップに今日の状態と入口 4 つがある', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-today-text]')).not.toBeEmpty();
+  // JS が動けば「作った日の表示です」の注記は消える
+  await expect(page.locator('[data-today-built]')).toHaveCount(0);
+  for (const name of ['日程', '試験', '場所', '使い方']) {
+    await expect(page.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
+  }
+});
+
+test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {
+  await page.goto('/');
+  const box = page.getByRole('searchbox', { name: 'サイト内を検索' });
+  await box.fill('W9-323');
+  const first = page.locator('[data-search-results] a.title').first();
+  await expect(first).toBeVisible({ timeout: 15_000 });
+  await first.click();
+  await expect(page).toHaveURL(/\/places\/.*#/);
+});
+
+test('試験のページの検索は試験のページだけを返す', async ({ page }) => {
+  await page.goto('/exams/');
+  await page.getByRole('searchbox', { name: '試験を科目名・科目コードで検索' }).fill('MTH.C211');
+  const links = page.locator('[data-search-results] a.title');
+  await expect(links.first()).toBeVisible({ timeout: 15_000 });
+  for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
+    expect(href).toMatch(/^\/exams\//);
+  }
+});
