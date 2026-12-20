@@ -15,6 +15,7 @@ const { id, filter, label = t.search.label, placeholder = t.search.placeholder }
 <div class="search">
   <form
     role="search"
+    aria-label={label}
     data-search
     data-search-filter={filter}
     data-loading={t.search.loading}
