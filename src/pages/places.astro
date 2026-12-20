@@ -1,0 +1,246 @@
+---
+import CampusMap from '../components/CampusMap.astro';
+import { loadCampusMap, loadIndex, loadRooms } from '../data/isct-data';
+import { loadShops } from '../data/shops';
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { compareRoomCodes, createRoomLookup } from '../lib/rooms';
+import { buildingHref } from '../lib/routes';
+
+/** 段階1は理工学系のキャンパスだけ。 */
+const CAMPUSES = ['ookayama', 'suzukakedai', 'tamachi'] as const;
+
+const rooms = loadRooms();
+const map = loadCampusMap();
+const shops = loadShops();
+const lookup = createRoomLookup(rooms);
+const index = loadIndex();
+const mapsTs = Object.values(index.campusMap).at(-1)?.ts.slice(0, 10);
+
+const mapById = new Map(map.buildings.map((b) => [b.id, b]));
+const displayCode = (id: string) => mapById.get(id)?.codes[0];
+
+const campuses = CAMPUSES.map((key) => {
+  const name = rooms.campuses[key]?.ja ?? key;
+  const buildings = rooms.buildings
+    .filter((b) => b.campus === key)
+    .map((b) => ({
+      ...b,
+      code: displayCode(b.id),
+      rooms: rooms.rooms
+        .filter((r) => r.buildingId === b.id)
+        .sort((x, y) => compareRoomCodes(x.code ?? x.name?.ja ?? '', y.code ?? y.name?.ja ?? '')),
+    }))
+    .sort((a, b) =>
+      a.code && b.code
+        ? compareRoomCodes(a.code, b.code)
+        : a.code
+          ? -1
+          : b.code
+            ? 1
+            : a.name.ja.localeCompare(b.name.ja, 'ja'),
+    );
+  return {
+    key,
+    name,
+    buildings,
+    shapes: map.buildings.filter((b) => b.campus === key),
+    shops: shops.campuses.find((c) => c.campus === key),
+  };
+});
+
+const buildingLink = (name: string) => {
+  const r = lookup.read(name);
+  return r.kind === 'building' && r.buildingIds.length === 1 && r.buildingIds[0]
+    ? buildingHref(r.buildingIds[0])
+    : undefined;
+};
+const source = (id: string) => shops.sources.find((s) => s.id === id);
+---
+
+<BaseLayout title={t.places.title} description={t.places.description}>
+  <article class="prose">
+    <h1>{t.places.title}<span class="question">{t.places.question}</span></h1>
+    <p class="lead">{t.places.lead}</p>
+    <p class="meta">{t.places.findHint}</p>
+
+    <nav aria-label="キャンパス" class="campus-nav">
+      {campuses.map((c) => <a href={`#${c.key}`}>{c.name}</a>)}
+      <a href="#shops">{t.places.shopsHeading}</a>
+    </nav>
+
+    <h2 id="room-codes">{t.places.codeHeading}</h2>
+    <p>{t.places.codeBody}</p>
+
+    {
+      campuses.map((c) => (
+        <section aria-labelledby={c.key}>
+          <h2 id={c.key}>{t.places.buildingsHeading(c.name)}</h2>
+          {c.shapes.length > 1 && (
+            <CampusMap campusName={c.name} buildings={c.shapes} attribution={map.attribution} />
+          )}
+          <ul class="building-index">
+            {c.buildings
+              .filter((b) => b.code)
+              .map((b) => (
+                <li>
+                  <a href={buildingHref(b.id)} aria-label={`${b.code} ${b.name.ja}`}>
+                    {b.code}
+                  </a>
+                </li>
+              ))}
+          </ul>
+          {c.buildings.map((b) => (
+            <section class="building" id={`b-${b.id}`} aria-labelledby={`bh-${b.id}`}>
+              <h3 id={`bh-${b.id}`}>
+                {b.code && <span class="code">{b.code}</span>}
+                {b.name.ja}
+                {b.rooms.length > 0 && <span class="count">{t.places.roomCount(b.rooms.length)}</span>}
+              </h3>
+              {b.rooms.length > 0 && (
+                <ul class="rooms">
+                  {b.rooms.map((r) => (
+                    <li id={`r-${r.id}`}>
+                      {r.code && <span class="room-code">{r.code}</span>}
+                      {r.name && <span class="room-name">{r.name.ja}</span>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
+        </section>
+      ))
+    }
+
+    <h2 id="shops">{t.places.shopsHeading}</h2>
+    <p class="meta">{t.places.shopsNote}</p>
+    {
+      campuses
+        .filter((c) => c.shops)
+        .map((c) => {
+          const s = c.shops ? source(c.shops.sourceId) : undefined;
+          return (
+            <section aria-labelledby={`shops-${c.key}`}>
+              <h3 id={`shops-${c.key}`}>{c.name}</h3>
+              {(
+                [
+                  [t.places.restaurants, c.shops?.restaurants ?? []],
+                  [t.places.shops, c.shops?.shops ?? []],
+                ] as const
+              ).map(([label, list]) => (
+                <>
+                  <h4>{label}</h4>
+                  <ul>
+                    {list.map((p) => {
+                      const href = buildingLink(p.building);
+                      return (
+                        <li>
+                          {p.name}（{href ? <a href={href}>{p.building}</a> : p.building} {p.floor}）
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              ))}
+              {s && (
+                <p class="meta">
+                  出典：<a href={s.url} rel="noopener noreferrer">{s.title}</a>（{s.checkedOn} 確認）
+                </p>
+              )}
+            </section>
+          );
+        })
+    }
+
+    <h2 id="sources">{t.places.sourcesHeading}</h2>
+    <p>{t.places.sourceNote}</p>
+    {mapsTs && <p class="meta">Isct-Data のキャンパスマップの更新：{mapsTs}</p>}
+  </article>
+</BaseLayout>
+
+<style>
+  .question {
+    margin-inline-start: 0.6rem;
+    font-size: var(--text-lg);
+    color: var(--fg-muted);
+  }
+
+  .campus-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+  }
+
+  .building-index {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .building-index a {
+    display: inline-block;
+    min-width: 2.75rem;
+    padding: 0.35rem 0.5rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    text-align: center;
+    text-decoration: none;
+    font-size: var(--text-sm);
+  }
+
+  .building h3 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: baseline;
+  }
+
+  .building:target h3 {
+    color: var(--accent);
+  }
+
+  .code {
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+  }
+
+  .count {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 0.1rem 0.75rem;
+    margin-top: 0.4rem;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .rooms li {
+    display: flex;
+    gap: 0.4rem;
+    padding: 0.15rem 0.3rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .rooms li:target {
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+
+  .room-code {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .room-name {
+    color: var(--fg-secondary);
+  }
+</style>

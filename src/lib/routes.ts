@@ -17,3 +17,7 @@ export const ENTRANCES = [
   'places',
   'howto',
 ] as const satisfies readonly RouteKey[];
+
+/** 場所のページの建物・教室への固定のリンク。 */
+export const buildingHref = (id: string) => `${ROUTES.places}#b-${id}`;
+export const roomHref = (id: string) => `${ROUTES.places}#r-${id}`;
