@@ -1,0 +1,151 @@
+---
+import ExamTable from '../components/ExamTable.astro';
+import { loadYears, type Timetable } from '../data/isct-data';
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { academicYearOf, tokyoDate } from '../lib/dates';
+import { quarterKey } from '../lib/exams';
+
+const today = tokyoDate(new Date());
+const years = loadYears();
+
+type Level = 'undergraduate' | 'graduate';
+interface QuarterData {
+  key: string;
+  year: number;
+  quarter: string;
+  exams: Partial<Record<Level, Timetable>>;
+  classes: Partial<Record<Level, Timetable>>;
+}
+
+const quarters = new Map<string, QuarterData>();
+function put(
+  year: number,
+  files: { source: string; data: Timetable }[],
+  kind: 'exams' | 'classes',
+) {
+  for (const { source, data } of files) {
+    const level: Level = source.includes('/graduate/') ? 'graduate' : 'undergraduate';
+    const quarter = data.entries[0]?.quarter ?? source.match(/(\d)q\.json$/)?.[1]?.concat('Q');
+    if (!quarter) continue;
+    const key = quarterKey(year, quarter);
+    const q = quarters.get(key) ?? { key, year, quarter, exams: {}, classes: {} };
+    q[kind][level] = data;
+    quarters.set(key, q);
+  }
+}
+for (const y of years) {
+  put(y.year, y.exams, 'exams');
+  put(y.year, y.examWeekClasses, 'classes');
+}
+const withExams = [...quarters.values()]
+  .filter((q) => q.exams.undergraduate)
+  .sort((a, b) => b.key.localeCompare(a.key));
+
+// 今のクォーター（今日を含むクォーター）。
+const thisYear = years.find((y) => y.year === academicYearOf(today));
+const currentQuarter = Object.entries(thisYear?.calendar?.quarters ?? {}).find(
+  ([, r]) => r && r.start <= today && today <= r.end,
+)?.[0];
+const currentKey =
+  thisYear && currentQuarter ? quarterKey(thisYear.year, currentQuarter) : undefined;
+const latest = withExams[0];
+const currentPublished = currentKey !== undefined && latest?.key === currentKey;
+const older = withExams.slice(1);
+
+const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
+const sourcesOf = (q: QuarterData) =>
+  [q.exams.undergraduate, q.classes.undergraduate, q.exams.graduate]
+    .flatMap((d) => d?.source ?? [])
+    .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i);
+---
+
+<BaseLayout title={t.exams.title} description={t.exams.description}>
+  <article class="prose">
+    <h1>{t.exams.title}<span class="question">{t.exams.question}</span></h1>
+    <p class="lead">{t.exams.lead}</p>
+    <p class="meta">{t.exams.findHint}</p>
+
+    {
+      currentQuarter && !currentPublished && thisYear && (
+        <p class="pending">{t.exams.notPublished(`${thisYear.year}年度 ${currentQuarter}`)}</p>
+      )
+    }
+
+    {
+      latest && (
+        <section aria-labelledby={`q-${latest.key}`}>
+          <h2 id={`q-${latest.key}`}>{t.exams.examsHeading(label(latest))}</h2>
+          <p class="meta">{t.exams.slotNote}</p>
+          <ExamTable entries={latest.exams.undergraduate?.entries ?? []} />
+
+          {latest.classes.undergraduate && latest.classes.undergraduate.entries.length > 0 && (
+            <>
+              <h2 id={`c-${latest.key}`}>{t.exams.classesHeading(label(latest))}</h2>
+              <ExamTable entries={latest.classes.undergraduate.entries} />
+            </>
+          )}
+
+          {latest.exams.graduate && (
+            <details>
+              <summary>{t.exams.graduateHeading(label(latest))}</summary>
+              <ExamTable entries={latest.exams.graduate.entries} level={4} />
+            </details>
+          )}
+
+          <h3>{t.exams.sourcesHeading}</h3>
+          <ul>
+            <li>{t.exams.sourceNote}</li>
+            {sourcesOf(latest).map((s) => (
+              <li>
+                <a href={s.landingPageUrl ?? s.url} rel="noopener noreferrer">{s.title}</a>
+              </li>
+            ))}
+            <li>{t.exams.missingNote}</li>
+          </ul>
+        </section>
+      )
+    }
+
+    {
+      older.length > 0 && (
+        <>
+          <h2 id="older">{t.exams.olderHeading}</h2>
+          {older.map((q) => (
+            <details>
+              <summary>{t.exams.examsHeading(label(q))}</summary>
+              <ExamTable entries={q.exams.undergraduate?.entries ?? []} level={4} />
+            </details>
+          ))}
+        </>
+      )
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .question {
+    margin-inline-start: 0.6rem;
+    font-size: var(--text-lg);
+    color: var(--fg-muted);
+  }
+
+  .pending {
+    padding: 0.6rem 0.8rem;
+    border: 1px solid var(--notice-border);
+    border-radius: var(--radius-md);
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+    font-size: var(--text-sm);
+  }
+
+  details {
+    margin-top: 1rem;
+  }
+
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--fg-secondary);
+  }
+</style>
