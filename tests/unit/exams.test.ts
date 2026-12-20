@@ -1,0 +1,42 @@
+import { describe, expect, it } from 'vitest';
+import { baseCourseCode, formatSlot, groupByDate, roomList } from '../../src/lib/exams';
+
+const base = {
+  id: 'a',
+  quarter: '3Q',
+  courseCode: 'LAL.C203-04',
+  status: 'scheduled' as const,
+  date: '2026-11-25',
+  label: { ja: '中国語初級３ C04' },
+};
+
+describe('試験の表示', () => {
+  it('時限か時刻で枠を書く', () => {
+    expect(formatSlot({ ...base, periods: [1, 2] })).toBe('1〜2限');
+    expect(formatSlot({ ...base, periods: [3, 3] })).toBe('3限');
+    expect(formatSlot({ ...base, startTime: '13:30', endTime: '15:10' })).toBe('13:30〜15:10');
+  });
+
+  it('教室は rooms を優先し、なければ room を区切る', () => {
+    expect(roomList({ ...base, room: { ja: 'M-110,M-178' } })).toEqual(['M-110', 'M-178']);
+    expect(roomList({ ...base, room: { ja: 'x' }, rooms: [{ ja: 'W9-325' }] })).toEqual(['W9-325']);
+    expect(roomList({ ...base, room: null })).toEqual([]);
+  });
+
+  it('日付ごとにまとめ、時限の順に並べる', () => {
+    const groups = groupByDate([
+      { ...base, id: '1', date: '2026-11-26', periods: [1, 2] },
+      { ...base, id: '2', date: '2026-11-25', periods: [5, 6] },
+      { ...base, id: '3', date: '2026-11-25', periods: [1, 2] },
+    ]);
+    expect(groups.map((g) => [g.date, g.entries.map((e) => e.id)])).toEqual([
+      ['2026-11-25', ['3', '2']],
+      ['2026-11-26', ['1']],
+    ]);
+  });
+
+  it('科目コードのクラス番号を外す', () => {
+    expect(baseCourseCode('LAL.C203-04')).toBe('LAL.C203');
+    expect(baseCourseCode('MTH.C211')).toBe('MTH.C211');
+  });
+});

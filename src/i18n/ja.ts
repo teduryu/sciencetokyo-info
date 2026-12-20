@@ -42,6 +42,28 @@ export const ja = {
     deadlineNote: '履修申告の期限は、公式の資料を読んで手で書いています（学士課程）。',
     noData: 'この年度の日程はまだありません。',
   },
+  exams: {
+    title: '試験',
+    question: '私の試験はいつどこ？',
+    description:
+      '東京科学大学（理工学系）の学士課程の期末試験の日時と教室を、科目名と科目コードで探せます。',
+    lead: '学士課程の期末試験と、試験期間中にある授業の日時と教室です。科目名か科目コードで探してください。',
+    findHint: 'ブラウザのページ内検索（⌘F / Ctrl+F）でも科目名・科目コードで探せます。',
+    slotNote:
+      '時限は公式の時間割で割り当てられた枠です。試験の正確な開始・終了時刻は授業の案内（LMS など）で確かめてください。',
+    examsHeading: (q: string) => `${q} の期末試験`,
+    classesHeading: (q: string) => `${q} の試験期間中の授業`,
+    graduateHeading: (q: string) => `大学院の ${q} の期末試験`,
+    notPublished: (q: string) =>
+      `${q} の期末試験の時間割はまだ取り込まれていません。公式に出て Isct-Data に入ると、翌朝までにここに載ります。`,
+    cancelled: '中止',
+    noRoom: '教室は未定',
+    count: (n: number) => `${n} 件`,
+    sourcesHeading: '出典',
+    sourceNote: 'この時間割は Isct-Data が公式の PDF から作ったデータです。',
+    missingNote: '載っていない試験は、公式の時間割と授業の案内で確かめてください。',
+    olderHeading: 'これまでのクォーター',
+  },
   notFound: {
     title: 'ページが見つかりませんでした',
     body: 'お探しのページは移動または削除された可能性があります。',
