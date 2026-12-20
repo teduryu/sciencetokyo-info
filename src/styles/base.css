@@ -1,0 +1,51 @@
+@layer base {
+  body {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-canvas);
+    color: var(--fg-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-kerning: normal;
+    /*
+     * 和文と英数字の間は、手でスペースを入れずにブラウザに少し空けてもらう（teduryu-web と同じ）。
+     * 対応していないブラウザ（Firefox など）では空かない。
+     */
+    text-autospace: normal;
+    /* タップしたときの灰色の四角は出さず、各部品の :active の色で手応えを出す */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--fg-primary);
+    line-height: 1.32;
+    letter-spacing: -0.025em;
+    font-weight: 600;
+    text-wrap: balance;
+    font-feature-settings: "palt";
+  }
+
+  /*
+   * 段落は前から詰めて折り返す（pretty の指定は使わない）。Safari の pretty は段落全体の行の長さを
+   * そろえようとして、まだ入る行も手前で折っていた（teduryu-web で iPhone で確かめた）。
+   */
+
+  code,
+  pre {
+    font-family: var(--font-mono);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  .shell {
+    width: min(100% - (var(--gutter) * 2), var(--measure-layout));
+    margin-inline: auto;
+  }
+}

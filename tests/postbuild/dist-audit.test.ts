@@ -1,0 +1,53 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { SITE } from '../../src/config/site';
+import { walkFiles } from '../helpers/files';
+
+const DIST_DIR = path.join(process.cwd(), 'dist');
+const htmlFiles = () => walkFiles(DIST_DIR, ['.html']);
+
+describe('ビルド後の dist/ の検査', () => {
+  it('index.html と 404.html とこのサイトについてがある', () => {
+    for (const required of ['index.html', '404.html', 'about/index.html']) {
+      expect(fs.existsSync(path.join(DIST_DIR, required)), `Missing ${required}`).toBe(true);
+    }
+  });
+
+  it('どのページにも「非公式」の表示と報告先がある', () => {
+    for (const file of htmlFiles()) {
+      const html = fs.readFileSync(file, 'utf8');
+      expect(html, `非公式の表示がない: ${file}`).toMatch(/<aside class="unofficial[^"]*"/);
+      expect(html, `タイトルに非公式がない: ${file}`).toMatch(/<title>[^<]*非公式[^<]*<\/title>/);
+      expect(html, `報告先のメールがない: ${file}`).toContain(`mailto:${SITE.report.email}`);
+    }
+  });
+
+  it('検索に載せない間は全ページに noindex がある', () => {
+    if (SITE.indexable) return;
+    for (const file of htmlFiles()) {
+      expect(fs.readFileSync(file, 'utf8'), `noindex がない: ${file}`).toContain(
+        '<meta name="robots" content="noindex">',
+      );
+    }
+  });
+
+  it('外部の script を読まない', () => {
+    for (const file of htmlFiles()) {
+      const html = fs.readFileSync(file, 'utf8');
+      for (const [, src] of html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+        expect(src, `Non-local <script src> in ${file}`).toMatch(/^\//);
+      }
+    }
+  });
+
+  it('サイト内リンクは末尾スラッシュ付き（ファイルへのリンクを除く）', () => {
+    for (const file of htmlFiles()) {
+      const html = fs.readFileSync(file, 'utf8');
+      for (const [, href] of html.matchAll(/<a\b[^>]*\bhref="(\/[^"#?]*)/gi)) {
+        if (!href || /\.[a-z0-9]+$/i.test(href)) continue;
+        expect(href, `Link without trailing slash in ${file}`).toMatch(/\/$/);
+      }
+    }
+  });
+});
