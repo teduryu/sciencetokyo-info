@@ -1,0 +1,89 @@
+name: Sync Isct-Data
+
+# Isct-Data の公開データを毎日写す。検査に通れば main に直接コミットし、そのまま本番へ配信する
+# （データの取り込みだけはマージを待たない。2026-12-20 決定）。取得や検査に失敗したら何も書かず、
+# 前のデータのまま配信を続ける。コードや文章の変更はここでは入れない。
+# データに変更がなくても毎日作り直して配信する（日程の「今月」などビルドした日で決まる表示を新しくするため）。
+on:
+  schedule:
+    - cron: "0 20 * * *" # 毎日 05:00 JST
+  workflow_dispatch:
+
+concurrency:
+  group: sync-data
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - uses: ./.github/actions/setup
+
+      # 取得や検査に失敗しても止めず、前のデータのまま作り直して配信する。
+      - name: Fetch and verify Isct-Data
+        id: fetch
+        continue-on-error: true
+        run: node scripts/sync-isct-data.ts
+
+      - name: Warn when the fetch failed
+        if: steps.fetch.outcome == 'failure'
+        run: echo "::warning::Isct-Data の取得か検査に失敗しました。前のデータのまま配信します。"
+
+      - name: Check what changed
+        id: diff
+        run: |
+          if git status --porcelain -- data/isct-data | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Isct-Data に変更はありません。"
+          fi
+          # 写し以外のファイルが変わっていたら止める（このワークフローはデータしか入れない）。
+          if git status --porcelain | grep -v ' data/isct-data/' | grep -q .; then
+            git status --porcelain
+            echo "::error::data/isct-data/ 以外のファイルが変わりました。"
+            exit 1
+          fi
+
+      - name: Run full verification gate
+        run: pnpm verify
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & axe a11y checks
+        run: pnpm test:e2e
+
+      - name: Commit data to main
+        if: steps.diff.outputs.changed == 'true'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/isct-data
+          git commit -m "data: Isct-Data を取り込む（$(TZ=Asia/Tokyo date +%Y-%m-%d)）"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Upload verified build
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # GITHUB_TOKEN のプッシュでは ci.yml が動かないので、ここから本番へ配信する。
+  deploy:
+    needs: sync
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit

@@ -1,6 +1,6 @@
 name: Deploy Cloudflare Workers
 
-# 単独では動かない。ci.yml の verify-and-e2e が成功した後に、ci.yml から呼ばれる。
+# 単独では動かない。ci.yml の verify-and-e2e か、sync-data.yml の sync が成功した後に呼ばれる。
 on:
   workflow_call:
 
@@ -72,7 +72,8 @@ jobs:
             --body "Cloudflare Workers Preview (noindex): ${{ steps.upload.outputs.url }}"
 
   deploy-production:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # main への push（ci.yml）と、毎日のデータ取り込み（sync-data.yml の schedule・手動実行）。
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     concurrency:
       group: deploy-production
