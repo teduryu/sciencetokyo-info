@@ -26,6 +26,22 @@ export const ja = {
     textLink: 'このサイトの issue',
     mailLead: 'GitHub がなければメールでも受け付けます',
   },
+  schedule: {
+    title: '日程',
+    question: 'いつ？',
+    description:
+      '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとの 1 本の時系列にまとめています。',
+    lead: '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとに並べています。',
+    thisMonth: '今月',
+    earlierMonths: 'これより前の月',
+    nextYear: (year: number) => `${year}年度の日程`,
+    builtOn: (date: string) => `${date} 時点の表示です。`,
+    sourcesHeading: '出典',
+    checkedOn: (date: string) => `${date} 確認`,
+    isctDataNote: '授業期間・試験期間・休み・振替・行事は Isct-Data のデータから作っています。',
+    deadlineNote: '履修申告の期限は、公式の資料を読んで手で書いています（学士課程）。',
+    noData: 'この年度の日程はまだありません。',
+  },
   notFound: {
     title: 'ページが見つかりませんでした',
     body: 'お探しのページは移動または削除された可能性があります。',
