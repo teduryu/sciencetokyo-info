@@ -3,6 +3,7 @@ name: Sync Isct-Data
 # Isct-Data の公開データを毎日写す。検査に通れば main に直接コミットし、そのまま本番へ配信する
 # （データの取り込みだけはマージを待たない。2026-12-20 決定）。取得や検査に失敗したら何も書かず、
 # 前のデータのまま配信を続ける。コードや文章の変更はここでは入れない。
+# データに変更がなくても毎日作り直して配信する（日程の「今月」などビルドした日で決まる表示を新しくするため）。
 on:
   schedule:
     - cron: "0 20 * * *" # 毎日 05:00 JST
@@ -17,8 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    outputs:
-      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -26,8 +25,15 @@ jobs:
 
       - uses: ./.github/actions/setup
 
+      # 取得や検査に失敗しても止めず、前のデータのまま作り直して配信する。
       - name: Fetch and verify Isct-Data
+        id: fetch
+        continue-on-error: true
         run: node scripts/sync-isct-data.ts
+
+      - name: Warn when the fetch failed
+        if: steps.fetch.outcome == 'failure'
+        run: echo "::warning::Isct-Data の取得か検査に失敗しました。前のデータのまま配信します。"
 
       - name: Check what changed
         id: diff
@@ -45,20 +51,16 @@ jobs:
             exit 1
           fi
 
-      - name: Run full verification gate with the new data
-        if: steps.diff.outputs.changed == 'true'
+      - name: Run full verification gate
         run: pnpm verify
 
       - name: Install Playwright Chromium
-        if: steps.diff.outputs.changed == 'true'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Run Playwright E2E & axe a11y checks
-        if: steps.diff.outputs.changed == 'true'
         run: pnpm test:e2e
 
       - name: Commit data to main
-        id: commit
         if: steps.diff.outputs.changed == 'true'
         run: |
           git config user.name 'github-actions[bot]'
@@ -67,10 +69,8 @@ jobs:
           git commit -m "data: Isct-Data を取り込む（$(TZ=Asia/Tokyo date +%Y-%m-%d)）"
           git pull --rebase origin main
           git push origin HEAD:main
-          echo "changed=true" >> "$GITHUB_OUTPUT"
 
       - name: Upload verified build
-        if: steps.diff.outputs.changed == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: dist
@@ -82,7 +82,6 @@ jobs:
   # GITHUB_TOKEN のプッシュでは ci.yml が動かないので、ここから本番へ配信する。
   deploy:
     needs: sync
-    if: needs.sync.outputs.changed == 'true'
     permissions:
       contents: read
       pull-requests: write
