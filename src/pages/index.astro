@@ -1,13 +1,242 @@
 ---
+import Search from '../components/Search.astro';
+import { loadDeadlines } from '../data/deadlines';
+import { loadYears } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { academicYearOf, addDays, daysBetween, formatDay, tokyoDate } from '../lib/dates';
+import { ENTRANCES, ROUTES } from '../lib/routes';
+import { buildSchedule } from '../lib/schedule';
+import { dayStatus, dayStatuses, upcomingDeadlines } from '../lib/today';
+
+const today = tokyoDate(new Date());
+const years = loadYears();
+const calendars = years.flatMap((y) => (y.calendar ? [y.calendar] : []));
+
+// 前日から 60 日分を用意する。毎日作り直すので、ふつうは今日がこの中にある。
+const statuses = dayStatuses(addDays(today, -1), 62, calendars);
+const todayStatus = dayStatus(today, calendars);
+
+const thisYear = academicYearOf(today);
+const scheduleItems = [thisYear, thisYear + 1].flatMap((year) => {
+  const y = years.find((v) => v.year === year);
+  if (!y?.calendar) return [];
+  return buildSchedule(y.calendar, [], loadDeadlines(year).items);
+});
+const deadlines = upcomingDeadlines(scheduleItems, addDays(today, -1));
+const nextDeadline = deadlines.find((d) => d.end >= today);
+
+// <script> の中に置くので、"<" は書き換えて閉じタグにならないようにする。
+const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.schedule }).replaceAll(
+  '<',
+  '\\u003c',
+);
 ---
 
 <BaseLayout>
-  <section class="prose">
-    <h1>{t.siteName}</h1>
-    <p class="lead">
-      理工学系の学部生向けに、授業日程・期末試験・場所・システムの使い方を探しやすく並べ直す非公式の案内サイトです。いまは準備中です。
-    </p>
-  </section>
+  <div class="home">
+    <section class="intro">
+      <h1>{t.siteName}</h1>
+      <p class="lead">{t.home.lead}</p>
+    </section>
+
+    <section class="today" data-today data-kind={todayStatus.kind} aria-labelledby="today">
+      <h2 id="today">
+        {t.home.todayHeading}
+        <span class="date" data-today-date>{formatDay(today, true)}</span>
+      </h2>
+      <p class="status" data-today-text>{todayStatus.text}</p>
+      <p class="deadline" hidden={!nextDeadline}>
+        <span class="label">{t.home.nextDeadline}</span>
+        <a data-deadline-link href={nextDeadline ? `${ROUTES.schedule}#${nextDeadline.id}` : ROUTES.schedule}>
+          {nextDeadline ? `${formatDay(nextDeadline.end)} ${nextDeadline.label}` : ''}
+        </a>
+        <span class="left" data-deadline-left>
+          {nextDeadline ? t.home.daysLeft(daysBetween(today, nextDeadline.end)) : ''}
+        </span>
+      </p>
+      <p class="meta" data-deadline-none hidden={Boolean(nextDeadline)}>{t.home.noDeadline}</p>
+      <p class="meta" data-today-built>{t.home.builtNote(formatDay(today, true))}</p>
+    </section>
+
+    <section class="exam-search" data-exam-search hidden={todayStatus.kind !== 'exam'} aria-labelledby="exam-search">
+      <h2 id="exam-search">{t.home.examSearchHeading}</h2>
+      <Search
+        id="exam-q"
+        filter={t.exams.title}
+        label={t.search.examLabel}
+        placeholder={t.search.examPlaceholder}
+      />
+    </section>
+
+    <section class="site-search" aria-label={t.search.label}>
+      <Search id="q" />
+    </section>
+
+    <nav class="entrances" aria-labelledby="entrances">
+      <h2 id="entrances" class="visually-hidden">{t.home.entrancesHeading}</h2>
+      <ul>
+        {
+          ENTRANCES.map((key) => (
+            <li>
+              <a href={ROUTES[key]}>
+                <span class="name">{t.nav[key]}</span>
+                <span class="question">{t.questions[key]}</span>
+                <span class="note">{t.entranceNotes[key]}</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+  <script type="application/json" id="today-data" set:html={todayData} />
 </BaseLayout>
+
+<script>
+  import '../scripts/today';
+</script>
+
+<style>
+  .home {
+    display: grid;
+    gap: var(--space-section);
+  }
+
+  .intro {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  h1 {
+    font-size: var(--font-size-page-title);
+  }
+
+  .lead {
+    color: var(--fg-secondary);
+  }
+
+  .today {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-subtle);
+  }
+
+  .today h2 {
+    display: flex;
+    gap: 0.75rem;
+    align-items: baseline;
+    font-size: var(--text-lg);
+  }
+
+  .date {
+    font-size: var(--text-base);
+    font-weight: 400;
+    color: var(--fg-secondary);
+  }
+
+  .status {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .deadline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+    align-items: baseline;
+  }
+
+  .deadline .label {
+    padding: 0 0.45rem;
+    border: 1px solid var(--notice-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .deadline a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .left {
+    font-size: var(--text-sm);
+    color: var(--fg-secondary);
+  }
+
+  .meta {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .exam-search,
+  .site-search {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .exam-search h2 {
+    font-size: var(--text-lg);
+  }
+
+  .entrances ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .entrances a {
+    display: grid;
+    gap: 0.2rem;
+    height: 100%;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    transition:
+      border-color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease;
+  }
+
+  .entrances a:active {
+    background-color: var(--bg-subtle);
+  }
+
+  @media (hover: hover) {
+    .entrances a:hover {
+      border-color: var(--accent);
+    }
+  }
+
+  .name {
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .question {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .note {
+    font-size: var(--text-sm);
+    color: var(--fg-secondary);
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

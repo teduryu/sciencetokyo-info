@@ -1,5 +1,6 @@
 ---
 import ExamTable from '../components/ExamTable.astro';
+import Search from '../components/Search.astro';
 import { loadYears, type Timetable } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -60,10 +61,16 @@ const sourcesOf = (q: QuarterData) =>
     .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i);
 ---
 
-<BaseLayout title={t.exams.title} description={t.exams.description}>
+<BaseLayout title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
   <article class="prose">
     <h1>{t.exams.title}<span class="question">{t.exams.question}</span></h1>
     <p class="lead">{t.exams.lead}</p>
+    <Search
+      id="exam-page-q"
+      filter={t.exams.title}
+      label={t.search.examLabel}
+      placeholder={t.search.examPlaceholder}
+    />
     <p class="meta">{t.exams.findHint}</p>
 
     {

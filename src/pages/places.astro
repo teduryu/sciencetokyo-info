@@ -58,7 +58,7 @@ const buildingLink = (name: string) => {
 const source = (id: string) => shops.sources.find((s) => s.id === id);
 ---
 
-<BaseLayout title={t.places.title} description={t.places.description}>
+<BaseLayout title={t.places.title} searchPage={t.places.title} description={t.places.description}>
   <article class="prose">
     <h1>{t.places.title}<span class="question">{t.places.question}</span></h1>
     <p class="lead">{t.places.lead}</p>
@@ -100,7 +100,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
               {b.rooms.length > 0 && (
                 <ul class="rooms">
                   {b.rooms.map((r) => (
-                    <li id={`r-${r.id}`}>
+                    <li
+                      id={`r-${r.id}`}
+                      data-aliases={r.aliases.join(' ')}
+                      data-pagefind-index-attrs="data-aliases"
+                    >
                       {r.code && <span class="room-code">{r.code}</span>}
                       {r.name && <span class="room-name">{r.name.ja}</span>}
                     </li>

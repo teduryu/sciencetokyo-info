@@ -1,0 +1,114 @@
+/**
+ * サイト内検索（Pagefind）。検索欄に触れたときに初めて索引を読み込む。
+ * 見出しごとの結果（sub_results）を出し、開くとその節に飛ぶ。
+ */
+import { type ExcerptPart, parseExcerpt } from '../lib/excerpt';
+
+interface SubResult {
+  title: string;
+  url: string;
+  excerpt: string;
+}
+interface ResultData {
+  url: string;
+  meta: { title?: string };
+  excerpt: string;
+  sub_results?: SubResult[];
+}
+interface Pagefind {
+  options: (o: Record<string, unknown>) => Promise<void>;
+  debouncedSearch: (
+    q: string,
+    o?: { filters?: Record<string, string> },
+    ms?: number,
+  ) => Promise<{ results: { data: () => Promise<ResultData> }[] } | null>;
+}
+
+let loading: Promise<Pagefind> | undefined;
+function pagefind(): Promise<Pagefind> {
+  loading ??= (async () => {
+    const url = '/pagefind/pagefind.js';
+    const pf = (await import(/* @vite-ignore */ url)) as Pagefind;
+    await pf.options({ excerptLength: 24 });
+    return pf;
+  })();
+  return loading;
+}
+
+function excerptNode(html: string): HTMLElement {
+  const p = document.createElement('p');
+  p.className = 'excerpt';
+  for (const part of parseExcerpt(html) as ExcerptPart[]) {
+    if (part.mark) {
+      const m = document.createElement('mark');
+      m.textContent = part.text;
+      p.append(m);
+    } else {
+      p.append(document.createTextNode(part.text));
+    }
+  }
+  return p;
+}
+
+function link(href: string, text: string, className: string): HTMLAnchorElement {
+  const a = document.createElement('a');
+  a.href = href;
+  a.textContent = text;
+  a.className = className;
+  return a;
+}
+
+function render(list: HTMLElement, results: ResultData[]) {
+  list.replaceChildren();
+  for (const r of results) {
+    const subs = (r.sub_results ?? []).filter((s) => s.url !== r.url).slice(0, 4);
+    const items =
+      subs.length > 0 ? subs : [{ title: r.meta.title ?? r.url, url: r.url, excerpt: r.excerpt }];
+    for (const s of items) {
+      const li = document.createElement('li');
+      li.append(link(s.url, s.title, 'title'));
+      const page = document.createElement('span');
+      page.className = 'page';
+      page.textContent = r.meta.title ?? '';
+      li.append(page, excerptNode(s.excerpt));
+      list.append(li);
+    }
+  }
+}
+
+for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search]')) {
+  const input = form.querySelector<HTMLInputElement>('input[type="search"]');
+  const list = form.parentElement?.querySelector<HTMLElement>('[data-search-results]');
+  const status = form.parentElement?.querySelector<HTMLElement>('[data-search-status]');
+  if (!input || !list || !status) continue;
+  const filter = form.dataset.searchFilter;
+  form.hidden = false;
+  form.parentElement?.querySelector('[data-search-noscript]')?.remove();
+
+  const run = async () => {
+    const q = input.value.trim();
+    if (!q) {
+      list.replaceChildren();
+      status.textContent = '';
+      return;
+    }
+    status.textContent = form.dataset.loading ?? '';
+    try {
+      const pf = await pagefind();
+      const search = await pf.debouncedSearch(q, filter ? { filters: { page: filter } } : {}, 250);
+      if (search === null) return; // 新しい入力で取り消された
+      const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
+      render(list, data);
+      status.textContent = data.length === 0 ? (form.dataset.empty ?? '') : '';
+    } catch {
+      status.textContent = form.dataset.error ?? '';
+    }
+  };
+
+  input.addEventListener('focus', () => void pagefind().catch(() => undefined), { once: true });
+  input.addEventListener('input', () => void run());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    void run();
+  });
+}

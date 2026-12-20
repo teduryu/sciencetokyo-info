@@ -38,6 +38,29 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
+  it('JS は検索と「今日」の切り替えだけで、トップと試験のページにだけある', () => {
+    const allowed = new Set(['index.html', 'exams/index.html']);
+    for (const file of htmlFiles()) {
+      const html = fs.readFileSync(file, 'utf8');
+      const rel = path.relative(DIST_DIR, file);
+      const modules = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(
+        ([, attrs]) => !/type=["']application\/json["']/i.test(attrs ?? ''),
+      );
+      if (!allowed.has(rel)) {
+        expect(modules.length, `Unexpected <script> in ${rel}`).toBe(0);
+        continue;
+      }
+      const bytes = modules.reduce((sum, [, , body]) => sum + Buffer.byteLength(body ?? ''), 0);
+      expect(bytes, `JS budget exceeded on ${rel}`).toBeLessThanOrEqual(6 * 1024);
+    }
+  });
+
+  it('Pagefind の索引ができていて、CSP が WebAssembly を許している', () => {
+    expect(fs.existsSync(path.join(DIST_DIR, 'pagefind/pagefind.js'))).toBe(true);
+    const html = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+    expect(html).toMatch(/script-src[^;"]*'wasm-unsafe-eval'/);
+  });
+
   it('外部の script を読まない', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');

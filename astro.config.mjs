@@ -14,6 +14,10 @@ export default defineConfig({
         "object-src 'none'",
         "base-uri 'self'",
       ],
+      // Pagefind の検索は WebAssembly を使う（JS は検索と「今日」の切り替えだけ。ADR 0001）。
+      scriptDirective: {
+        resources: ["'self'", "'wasm-unsafe-eval'"],
+      },
     },
   },
 });
