@@ -47,8 +47,18 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         id: upload
         run: |
-          OUTPUT=$(pnpm exec wrangler versions upload --message "PR #${{ github.event.pull_request.number }}" 2>&1)
+          # 失敗しても出力をログに残してから判断する（$(...) のまま -e で止まると理由が見えない）。
+          STATUS=0
+          OUTPUT=$(pnpm exec wrangler versions upload --message "PR #${{ github.event.pull_request.number }}" 2>&1) || STATUS=$?
           echo "$OUTPUT"
+          if [ "$STATUS" -ne 0 ]; then
+            # プレビュー版は既にある Worker にしか上げられない。最初の本番配信（main へのマージ）までは飛ばす。
+            if echo "$OUTPUT" | grep -qiE 'does not exist|10007|not found'; then
+              echo "::warning::Worker がまだないので、プレビューは最初の本番配信の後から出します。"
+              exit 0
+            fi
+            exit "$STATUS"
+          fi
           PREVIEW_URL=$(echo "$OUTPUT" | grep -Eo 'https://[a-zA-Z0-9.-]+\.workers\.dev' | head -n 1 || true)
           echo "url=$PREVIEW_URL" >> "$GITHUB_OUTPUT"
 
