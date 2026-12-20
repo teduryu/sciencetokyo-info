@@ -1,0 +1,13 @@
+---
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { ROUTES } from '../lib/routes';
+---
+
+<BaseLayout title="404" description={t.notFound.body} noindex={true}>
+  <section class="prose">
+    <h1>{t.notFound.title}</h1>
+    <p class="lead">{t.notFound.body}</p>
+    <p><a href={ROUTES.home}>{t.notFound.back}</a></p>
+  </section>
+</BaseLayout>

@@ -1,0 +1,93 @@
+---
+import '../styles/main.css';
+import ReportFooter from '../components/ReportFooter.astro';
+import UnofficialNotice from '../components/UnofficialNotice.astro';
+import { PALETTE } from '../config/palette';
+import { SITE } from '../config/site';
+import { t } from '../i18n';
+import { ROUTES } from '../lib/routes';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** 404 のように常に検索に載せないページ。SITE.indexable が false の間は全ページが noindex。 */
+  noindex?: boolean;
+}
+
+const { title, description = t.siteDescription, noindex = false } = Astro.props;
+const pageTitle = title
+  ? `${title}（${t.unofficial.badge}）— ${t.siteName}`
+  : `${t.siteName}（${t.unofficial.badge}）`;
+const pathname = Astro.url.pathname;
+const baseUrl = Astro.site ?? SITE.url;
+const canonicalUrl = new URL(pathname, baseUrl).toString();
+const robotsNoindex = noindex || !SITE.indexable;
+const isHome = pathname === ROUTES.home;
+---
+
+<!doctype html>
+<html lang={SITE.lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    {!noindex && <link rel="canonical" href={canonicalUrl} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content={PALETTE.themeColor.light} media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content={PALETTE.themeColor.dark} media="(prefers-color-scheme: dark)" />
+    {robotsNoindex && <meta name="robots" content="noindex" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={t.siteName} />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+  </head>
+  <body>
+    <header class="shell site-top">
+      {isHome ? (
+        <p class="site-name">{t.siteName}</p>
+      ) : (
+        <a class="site-name tap-target" href={ROUTES.home}>{t.siteName}</a>
+      )}
+      <UnofficialNotice />
+    </header>
+    <main class="shell site-main">
+      <slot />
+    </main>
+    <ReportFooter />
+  </body>
+</html>
+
+<style>
+  .site-top {
+    display: grid;
+    gap: 0.75rem;
+    padding-top: clamp(1rem, 4vw, 2rem);
+  }
+
+  .site-name {
+    justify-self: start;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--fg-secondary);
+    transition: color var(--duration-fast) ease;
+  }
+
+  a.site-name:active {
+    color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    a.site-name:hover {
+      color: var(--accent);
+    }
+  }
+
+  .site-main {
+    flex: 1;
+    padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(3rem, 6vw, 4.5rem);
+  }
+</style>

@@ -1,0 +1,84 @@
+@layer tokens {
+  :root {
+    /* OS の明暗設定に合わせる（teduryu-web の ADR 0008 と同じ）。切り替えボタンや JS は置かない。 */
+    color-scheme: light dark;
+
+    /* Typography (System Font Stack) */
+    --font-sans:
+      -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN",
+      "Yu Gothic UI", "BIZ UDPGothic", Meiryo, sans-serif;
+    --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+    /* Surfaces */
+    --bg-canvas: oklch(0.995 0.001 260);
+    --bg-subtle: oklch(0.962 0.003 260);
+    --bg-elevated: oklch(1 0 0);
+
+    /* Ink */
+    --fg-primary: oklch(0.16 0.005 260);
+    --fg-secondary: oklch(0.37 0.006 260);
+    --fg-muted: oklch(0.51 0.006 260);
+
+    /* Hairlines & Accent */
+    --border-subtle: oklch(0.93 0.003 260);
+    --border-strong: oklch(0.76 0.006 260);
+    --accent: oklch(0.44 0.12 255);
+
+    /* 「非公式」の表示（このサイトだけの追加。どのページにも大きく出す） */
+    --notice-bg: oklch(0.965 0.045 85);
+    --notice-fg: oklch(0.36 0.08 65);
+    --notice-border: oklch(0.83 0.1 80);
+
+    /* 影と背面の暗幕（ライトでは文字色、ダークでは黒を薄めて使う） */
+    --shadow-ink: oklch(0.16 0.005 260);
+
+    /* Radius（3 段） */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+
+    /* Motion */
+    --duration-fast: 140ms;
+
+    /*
+     * Type scale（4 段とページの見出し）。太さは 400 と 600 の 2 つだけにする。
+     * iPhone のヒラギノは W3 と W6 の 2 段なので、550 は 600 と同じに見えていた。
+     */
+    --text-xs: 0.82rem;
+    --text-sm: 0.88rem;
+    --text-base: 1rem;
+    --text-lg: 1.2rem;
+    --font-size-page-title: clamp(1.5rem, 3vw, 1.95rem);
+
+    /* Measure & Rhythm（teduryu-web と同じ。16px で 1 行およそ 39 字） */
+    --measure-layout: 39rem;
+    --gutter: clamp(1.25rem, 5vw, 2.5rem);
+    --space-section: clamp(2.5rem, 5.5vw, 3.75rem);
+  }
+
+  /*
+   * ダークモード（teduryu-web の ADR 0008 と同じ決まり）。色のトークンの値だけを入れ替え、使う側は変えない。
+   * 明度（L）を反転させ、色相（260）とアクセントの色相（255）はライトと同じにする。
+   */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg-canvas: oklch(0.18 0.005 260);
+      --bg-subtle: oklch(0.235 0.006 260);
+      --bg-elevated: oklch(0.27 0.006 260);
+
+      --fg-primary: oklch(0.93 0.004 260);
+      --fg-secondary: oklch(0.8 0.006 260);
+      --fg-muted: oklch(0.68 0.006 260);
+
+      --border-subtle: oklch(0.3 0.006 260);
+      --border-strong: oklch(0.47 0.008 260);
+      --accent: oklch(0.77 0.11 255);
+
+      --notice-bg: oklch(0.26 0.04 75);
+      --notice-fg: oklch(0.89 0.08 85);
+      --notice-border: oklch(0.46 0.08 75);
+
+      --shadow-ink: oklch(0 0 0);
+    }
+  }
+}

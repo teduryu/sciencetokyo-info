@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# PR では古い実行を取り消して最新だけを検査する。main では取り消さない（本番の配信を途中で止めないため）。
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify-and-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+
+      - name: Run full verification gate (lint / typecheck / unit / build / postbuild)
+        run: pnpm verify
+
+      - name: Flag protected file changes on PR
+        if: github.event_name == 'pull_request'
+        run: |
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          if echo "$CHANGED" | grep -E '^(public/_headers|wrangler\.jsonc|src/config/site\.ts|\.github/workflows/)'; then
+            echo "::warning::保護ファイルが変わっています。PR 本文に理由と影響範囲を書いてください。"
+          fi
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E & axe a11y checks
+        run: pnpm test:e2e
+
+      # 検査を通ったビルドそのものを配信に渡す（配信側で作り直さない）。
+      - name: Upload verified build
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # 上の検査がすべて通ったときだけ、プレビューまたは本番へ公開する。
+  deploy:
+    needs: verify-and-e2e
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/deploy.yml
+    secrets: inherit
