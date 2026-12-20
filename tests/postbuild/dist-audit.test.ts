@@ -8,8 +8,8 @@ const DIST_DIR = path.join(process.cwd(), 'dist');
 const htmlFiles = () => walkFiles(DIST_DIR, ['.html']);
 
 describe('ビルド後の dist/ の検査', () => {
-  it('index.html と 404.html とこのサイトについてがある', () => {
-    for (const required of ['index.html', '404.html', 'about/index.html']) {
+  it('必要なページがある', () => {
+    for (const required of ['index.html', '404.html', 'about/index.html', 'schedule/index.html']) {
       expect(fs.existsSync(path.join(DIST_DIR, required)), `Missing ${required}`).toBe(true);
     }
   });
