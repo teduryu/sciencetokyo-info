@@ -37,6 +37,14 @@ test('トップに今日の状態と入口 4 つがある', async ({ page }) => 
   }
 });
 
+test('試験期間でない日は、トップに試験の検索欄を出さない', async ({ page }) => {
+  // 2026-12-21（月）は 4Q の授業期間で、試験期間ではない
+  await page.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00'));
+  await page.goto('/');
+  await expect(page.locator('[data-today-text]')).not.toBeEmpty();
+  await expect(page.locator('[data-exam-search]')).toBeHidden();
+});
+
 test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {
   await page.goto('/');
   const box = page.getByRole('searchbox', { name: 'サイト内を検索' });
