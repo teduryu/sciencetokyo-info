@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const ROUTES = ['/', '/about/', '/schedule/', '/exams/', '/places/'] as const;
+const ROUTES = ['/', '/about/', '/schedule/', '/exams/', '/places/', '/howto/'] as const;
 
 for (const route of ROUTES) {
   test(`${route} が描画され、非公式の表示があり、a11y 違反と横スクロールがない`, async ({
