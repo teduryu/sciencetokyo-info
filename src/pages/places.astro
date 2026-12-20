@@ -84,7 +84,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
               .filter((b) => b.code)
               .map((b) => (
                 <li>
-                  <a href={buildingHref(b.id)} aria-label={b.name.ja}>
+                  <a href={buildingHref(b.id)} aria-label={`${b.code} ${b.name.ja}`}>
                     {b.code}
                   </a>
                 </li>
