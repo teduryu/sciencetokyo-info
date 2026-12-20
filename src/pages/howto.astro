@@ -1,0 +1,119 @@
+---
+import { loadDeadlines } from '../data/deadlines';
+import { loadHowto } from '../data/howto';
+import { loadShops } from '../data/shops';
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { academicYearOf, tokyoDate } from '../lib/dates';
+import { ROUTES } from '../lib/routes';
+import { staleSources } from '../lib/stale';
+
+const howto = loadHowto();
+const sourceOf = (id: string) => howto.sources.find((s) => s.id === id);
+
+// 手書きの項目（使い方・食堂と店・履修の期限）で確認日が古い出典は、ビルドのログで知らせる。
+const today = tokyoDate(new Date());
+const handWritten = [
+  ...howto.sources,
+  ...loadShops().sources,
+  ...(loadDeadlines(academicYearOf(today)).file?.sources ?? []),
+];
+for (const s of staleSources(handWritten, today)) {
+  console.warn(
+    `[出典] 「${s.title}」の確認日 ${s.checkedOn} が古くなっています。見直してください。`,
+  );
+}
+---
+
+<BaseLayout title={t.howto.title} description={t.howto.description}>
+  <article class="prose">
+    <h1>{t.howto.title}<span class="question">{t.howto.question}</span></h1>
+    <p class="lead">{t.howto.lead}</p>
+
+    <nav aria-label="目次" class="toc">
+      <ol>
+        {
+          howto.sections.map((section) => (
+            <li>
+              <a href={`#${section.id}`}>{section.title}</a>
+            </li>
+          ))
+        }
+      </ol>
+    </nav>
+
+    {
+      howto.sections.map((section) => (
+        <section aria-labelledby={section.id}>
+          <h2 id={section.id}>
+            <a href={`#${section.id}`}>{section.title}</a>
+          </h2>
+          {section.items.map((item) => {
+            const s = sourceOf(item.sourceId);
+            return (
+              <section class="item" aria-labelledby={item.id}>
+                <h3 id={item.id}>
+                  <a href={`#${item.id}`}>{item.title}</a>
+                </h3>
+                <p>{item.body}</p>
+                {item.id === 'registration-how' && (
+                  <p>
+                    <a href={ROUTES.schedule}>日程のページで期限を見る</a>
+                  </p>
+                )}
+                {item.links.length > 0 && (
+                  <ul>
+                    {item.links.map((l) => (
+                      <li>
+                        <a href={l.url} rel="noopener noreferrer">{l.title}</a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p class="meta">
+                  {t.howto.alsoKnownAs}：{item.aliases.join('、')}
+                </p>
+                {s && (
+                  <p class="meta">
+                    <a href={s.url} rel="noopener noreferrer">{t.howto.source(s.title, s.checkedOn)}</a>
+                  </p>
+                )}
+              </section>
+            );
+          })}
+        </section>
+      ))
+    }
+  </article>
+</BaseLayout>
+
+<style>
+  .question {
+    margin-inline-start: 0.6rem;
+    font-size: var(--text-lg);
+    color: var(--fg-muted);
+  }
+
+  h2 a,
+  h3 a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .toc ol {
+    padding-inline-start: 1.4em;
+  }
+
+  .item {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .item:target h3 {
+    color: var(--accent);
+  }
+
+  .meta a {
+    color: inherit;
+  }
+</style>
