@@ -55,6 +55,10 @@ test('試験期間でない日は、トップに試験の検索欄を出さな�
   await page.goto('/');
   await expect(page.locator('[data-today-text]')).not.toBeEmpty();
   await expect(page.locator('[data-exam-search]')).toBeHidden();
+  // この先の予定は 3 件まで。最初は 12/23 の申告取消の締切
+  const upcoming = page.locator('[data-upcoming-list] li');
+  await expect(upcoming).toHaveCount(3);
+  await expect(upcoming.first()).toContainText('12/23');
 });
 
 test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {

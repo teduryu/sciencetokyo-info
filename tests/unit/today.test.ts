@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { parseExcerpt } from '../../src/lib/excerpt';
-import { dayStatus, dayStatuses, upcomingDeadlines } from '../../src/lib/today';
+import {
+  dayStatus,
+  dayStatuses,
+  pickUpcoming,
+  untilText,
+  upcomingDate,
+  upcomingItems,
+} from '../../src/lib/today';
 
 const calendar = {
   quarters: {
@@ -66,36 +73,83 @@ describe('今日の状態', () => {
     ]);
   });
 
-  it('期限は締切の早い順に、今日以降のものだけ', () => {
+  it('この先の予定は、期限は締切の日、ほかは始まりの日で並べ、授業期間は出さない', () => {
     const source = { title: 's', url: 'https://example.com', checkedOn: '2026-12-20' };
     const items = [
+      { id: 'c', start: '2026-12-01', end: '2027-02-01', kind: 'class' as const, label: 'C' },
       {
-        id: 'b',
-        start: '2027-01-14',
-        end: '2027-01-14',
-        kind: 'deadline' as const,
-        label: 'B',
-        source,
-      },
-      {
-        id: 'a',
-        start: '2026-12-23',
+        id: 'd',
+        start: '2026-12-10',
         end: '2026-12-23',
         kind: 'deadline' as const,
-        label: 'A',
+        label: 'D',
         source,
       },
-      {
-        id: 'x',
-        start: '2026-11-10',
-        end: '2026-11-10',
-        kind: 'deadline' as const,
-        label: 'X',
-        source,
-      },
-      { id: 'c', start: '2026-12-21', end: '2026-12-21', kind: 'class' as const, label: 'C' },
+      { id: 'w', start: '2026-12-26', end: '2027-01-04', kind: 'break' as const, label: 'W' },
+      { id: 'e', start: '2027-02-01', end: '2027-02-08', kind: 'exam' as const, label: 'E' },
+      { id: 'old', start: '2026-12-01', end: '2026-12-01', kind: 'holiday' as const, label: 'O' },
+      { id: 'ny', start: '2027-01-01', end: '2027-01-01', kind: 'holiday' as const, label: '元日' },
     ];
-    expect(upcomingDeadlines(items, '2026-12-20').map((d) => d.id)).toEqual(['a', 'b']);
+    const up = upcomingItems(items, '2026-12-20');
+    expect(up.map((i) => [i.id, i.on])).toEqual([
+      ['d', '2026-12-23'],
+      ['w', '2026-12-26'],
+      ['e', '2027-02-01'],
+    ]);
+    expect(pickUpcoming(up, '2026-12-24', 3).map((i) => i.id)).toEqual(['w', 'e']);
+    expect(pickUpcoming(up, '2026-12-20', 2).map((i) => i.id)).toEqual(['d', 'w']);
+    expect(up.slice(0, 2).map(upcomingDate)).toEqual(['12/23（水）', '12/26（土）〜1/4（月）']);
+  });
+
+  it('同じ日なら期限を先に出す', () => {
+    const source = { title: 's', url: 'https://example.com', checkedOn: '2026-12-20' };
+    const items = [
+      { id: 'h', start: '2027-01-11', end: '2027-01-11', kind: 'holiday' as const, label: 'H' },
+      {
+        id: 'd',
+        start: '2027-01-11',
+        end: '2027-01-11',
+        kind: 'deadline' as const,
+        label: 'D',
+        source,
+      },
+    ];
+    expect(upcomingItems(items, '2027-01-01').map((i) => i.id)).toEqual(['d', 'h']);
+  });
+
+  it('予定までの言い方', () => {
+    const words = {
+      left: 'あと {n} 日',
+      todayEnd: '今日まで',
+      todayStart: '今日から',
+      todayOnly: '今日',
+    };
+    const base = { id: 'x', label: 'X' };
+    const deadline = {
+      ...base,
+      kind: 'deadline' as const,
+      on: '2026-12-23',
+      start: '2026-12-23',
+      end: '2026-12-23',
+    };
+    const range = {
+      ...base,
+      kind: 'break' as const,
+      on: '2026-12-26',
+      start: '2026-12-26',
+      end: '2027-01-04',
+    };
+    const day = {
+      ...base,
+      kind: 'holiday' as const,
+      on: '2027-01-11',
+      start: '2027-01-11',
+      end: '2027-01-11',
+    };
+    expect(untilText(deadline, '2026-12-21', words)).toBe('あと 2 日');
+    expect(untilText(deadline, '2026-12-23', words)).toBe('今日まで');
+    expect(untilText(range, '2026-12-26', words)).toBe('今日から');
+    expect(untilText(day, '2027-01-11', words)).toBe('今日');
   });
 });
 

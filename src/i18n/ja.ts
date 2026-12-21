@@ -119,14 +119,22 @@ export const ja = {
     checkedOn: (date: string) => `${date} 確認`,
   },
   home: {
-    lead: '理工学系の学部生向けに、授業日程・期末試験・場所・システムの使い方を探しやすく並べ直した非公式の案内です。',
     todayHeading: '今日',
-    nextDeadline: '次の期限',
-    daysLeft: (n: number) => (n === 0 ? '今日まで' : `あと ${n} 日`),
-    noDeadline: '載せている期限はありません。',
+    upcomingHeading: 'この先の予定',
+    /** 予定までの日数の言い方。{n} に日数が入る。トップのスクリプトにもこのまま渡す。 */
+    untilWords: {
+      left: 'あと {n} 日',
+      todayEnd: '今日まで',
+      todayStart: '今日から',
+      todayOnly: '今日',
+    },
+    noUpcoming: '載せている予定はありません。',
     builtNote: (date: string) => `${date} に作った表示です。`,
     examSearchHeading: '試験を探す',
     entrancesHeading: '入口',
+    shortcutsHeading: '公式の入口',
+    shortcutsNote: 'Science Tokyo LMS は Science Tokyo ポータルから開きます。',
+    shortcutsSource: (date: string) => `出典（${date} 確認）`,
   },
   search: {
     label: 'サイト内を検索',
