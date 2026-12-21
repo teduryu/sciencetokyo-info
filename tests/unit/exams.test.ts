@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { baseCourseCode, formatSlot, groupByDate, roomList } from '../../src/lib/exams';
+import {
+  baseCourseCode,
+  dateRangeOf,
+  formatSlot,
+  groupByDate,
+  groupBySlot,
+  roomList,
+} from '../../src/lib/exams';
 
 const base = {
   id: 'a',
@@ -33,6 +40,29 @@ describe('試験の表示', () => {
       ['2026-11-25', ['3', '2']],
       ['2026-11-26', ['1']],
     ]);
+  });
+
+  it('1 日分を時限ごとにまとめる', () => {
+    const slots = groupBySlot([
+      { ...base, id: '1', periods: [1, 2] },
+      { ...base, id: '2', periods: [1, 2] },
+      { ...base, id: '3', periods: [3, 4] },
+    ]);
+    expect(slots.map((s) => [s.slot, s.entries.map((e) => e.id)])).toEqual([
+      ['1〜2限', ['1', '2']],
+      ['3〜4限', ['3']],
+    ]);
+  });
+
+  it('一覧の最初と最後の日付を返す', () => {
+    expect(dateRangeOf([])).toBeUndefined();
+    expect(
+      dateRangeOf([
+        { ...base, id: '1', date: '2026-12-02' },
+        { ...base, id: '2', date: '2026-11-25' },
+        { ...base, id: '3', date: '2026-11-28' },
+      ]),
+    ).toEqual({ start: '2026-11-25', end: '2026-12-02' });
   });
 
   it('科目コードのクラス番号を外す', () => {
