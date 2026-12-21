@@ -23,7 +23,7 @@ describe('ビルド後の dist/ の検査', () => {
   it('どのページにも「非公式」の表示と報告先がある', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
-      expect(html, `非公式の表示がない: ${file}`).toMatch(/<aside class="unofficial[^"]*"/);
+      expect(html, `非公式の表示がない: ${file}`).toMatch(/data-unofficial\b[^>]*>非公式<\/a>/);
       expect(html, `タイトルに非公式がない: ${file}`).toMatch(/<title>[^<]*非公式[^<]*<\/title>/);
       expect(html, `報告先のメールがない: ${file}`).toContain(`mailto:${SITE.report.email}`);
     }

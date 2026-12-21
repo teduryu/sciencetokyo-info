@@ -9,7 +9,7 @@ for (const route of ROUTES) {
   }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: '非公式' })).toBeVisible();
+    await expect(page.locator('header').getByRole('link', { name: '非公式' })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -23,7 +23,7 @@ for (const route of ROUTES) {
 
 test('非公式の表示から「このサイトについて」を開ける', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('complementary', { name: '非公式' }).getByRole('link').click();
+  await page.locator('header').getByRole('link', { name: '非公式' }).click();
   await expect(page).toHaveURL(/\/about\/$/);
 });
 

@@ -1,6 +1,7 @@
 ---
 import { SITE } from '../config/site';
 import { t } from '../i18n';
+import { ROUTES } from '../lib/routes';
 ---
 
 <footer class="shell report">
@@ -16,6 +17,10 @@ import { t } from '../i18n';
       {t.report.mailLead}：<a href={`mailto:${SITE.report.email}`}>{SITE.report.email}</a>
     </li>
   </ul>
+  <p class="unofficial-note">
+    {t.unofficial.note}
+    <a href={ROUTES.about}>{t.unofficial.aboutLink}</a>
+  </p>
 </footer>
 
 <style>
@@ -45,6 +50,17 @@ import { t } from '../i18n';
     text-decoration: underline;
     text-underline-offset: 0.2em;
     overflow-wrap: anywhere;
+  }
+
+  .unofficial-note {
+    margin-top: 0.5rem;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .unofficial-note a {
+    color: inherit;
+    white-space: nowrap;
   }
 
   @media print {
