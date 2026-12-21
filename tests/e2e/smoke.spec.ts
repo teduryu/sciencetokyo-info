@@ -44,12 +44,9 @@ test('どのページにもナビがあり、今いるページが分かる', as
   await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: '場所' }).click();
   await expect(page).toHaveURL(/\/places\/$/);
-  await page
-    .getByRole('navigation', { name: 'サイトのページ' })
-    .getByRole('link', { name: '検索' })
-    .click();
-  await expect(page).toHaveURL(/\/#search$/);
-  await expect(page.getByRole('searchbox', { name: 'サイト内を検索' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'サイトのページ' }).getByRole('link', { name: '検索' }),
+  ).toHaveCount(0);
 });
 
 test('試験期間でない日は、トップに試験の検索欄を出さない', async ({ page }) => {

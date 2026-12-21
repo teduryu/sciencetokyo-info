@@ -129,7 +129,6 @@ export const ja = {
     placesLabel: '教室番号・建物の名前で検索',
     placesPlaceholder: '例：W9-323、本館、西8号館',
     button: '検索',
-    navLink: '検索',
     loading: '検索しています…',
     empty: '見つかりませんでした。別の言い方でも試してください。',
     error: '検索を読み込めませんでした。',
