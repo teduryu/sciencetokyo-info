@@ -1,59 +1,196 @@
 ---
 import { t } from '../i18n';
-import { formatMonth, formatRange } from '../lib/dates';
-import { KIND_LABELS, type MonthGroup } from '../lib/schedule';
+import { formatMonth, formatRange, weekdayName } from '../lib/dates';
+import {
+  buildMonthCalendar,
+  KIND_LABELS,
+  type MonthGroup,
+  type ScheduleItem,
+  splitMonthItems,
+} from '../lib/schedule';
 
 interface Props {
   months: MonthGroup[];
+  /** 月をまたぐ期間をカレンダーへ反映するための年度内全項目。 */
+  allItems: ScheduleItem[];
   /** 今月の "YYYY-MM"。見出しに「今月」を付ける。 */
   current?: string | undefined;
+  /** 今日の "YYYY-MM-DD"。カレンダー上で今日を強調する。 */
+  today?: string | undefined;
 }
 
-const { months, current } = Astro.props;
+const { months, allItems, current, today } = Astro.props;
+const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
 ---
 
-{
-  months.map((month) => (
-    <section class="month" aria-labelledby={`m-${month.key}`}>
-      <h2 id={`m-${month.key}`}>
-        <a href={`#m-${month.key}`}>{formatMonth(month.key)}</a>
-        {month.key === current && <span class="current">{t.schedule.thisMonth}</span>}
-      </h2>
-      <ol class="items">
-        {month.items.map((item) => (
-          <li id={item.id} class:list={['item', `kind-${item.kind}`]}>
-            <span class="tag">{KIND_LABELS[item.kind]}</span>
-            <span class="when">{formatRange(item.start, item.end)}</span>
-            <span class="what">
-              {item.label}
-              {item.note && <span class="note">{item.note}</span>}
-              {item.source && (
-                <a class="source" href={item.source.url} rel="noopener noreferrer">
-                  出典（{t.schedule.checkedOn(item.source.checkedOn)}）
-                </a>
+<div class="months">
+  {
+    months.map((month) => {
+      const monthLabel = formatMonth(month.key);
+      const weeks = buildMonthCalendar(month.key, allItems, month.items, today);
+      const { periods, events } = splitMonthItems(month.items);
+
+      return (
+        <section class="month-card" aria-labelledby={`m-${month.key}`}>
+          <header class="month-head">
+            <h2 id={`m-${month.key}`}>
+              <a href={`#m-${month.key}`}>{monthLabel}</a>
+              {month.key === current && <span class="current">{t.schedule.thisMonth}</span>}
+            </h2>
+          </header>
+
+          <div class="month-body">
+            <div class="cal-col">
+              <table class="cal" aria-label={t.schedule.calendarLabel(monthLabel)}>
+                <thead>
+                  <tr>
+                    {WEEKDAY_HEADERS.map((name, i) => (
+                      <th scope="col" class:list={[{ sun: i === 0, sat: i === 6 }]}>
+                        {name}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {weeks.map((week) => (
+                    <tr>
+                      {week.map((cell) => {
+                        if (!cell) return <td class="empty" aria-hidden="true" />;
+                        const isOff =
+                          cell.primaryKind === 'break' || cell.primaryKind === 'holiday';
+                        const cls = [
+                          'day',
+                          {
+                            today: cell.isToday,
+                            sun: cell.weekday === 0,
+                            sat: cell.weekday === 6,
+                            'has-deadline': cell.primaryKind === 'deadline',
+                            'has-exam': cell.primaryKind === 'exam',
+                            'has-replacement': cell.primaryKind === 'replacement',
+                            'is-off': isOff,
+                            'has-event': cell.primaryKind === 'event',
+                          },
+                        ];
+                        const title = cell.labels.length > 0 ? cell.labels.join(' / ') : undefined;
+
+                        return (
+                          <td class:list={cls}>
+                            {cell.anchorId ? (
+                              <a
+                                href={`#${cell.anchorId}`}
+                                title={title}
+                                aria-label={title ? `${cell.day}日 ${title}` : `${cell.day}日`}
+                              >
+                                {cell.day}
+                              </a>
+                            ) : (
+                              <span title={title}>{cell.day}</span>
+                            )}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <ul class="legend" aria-hidden="true">
+                <li>
+                  <span class="swatch sw-deadline" />
+                  {KIND_LABELS.deadline}
+                </li>
+                <li>
+                  <span class="swatch sw-exam" />
+                  {KIND_LABELS.exam}
+                </li>
+                <li>
+                  <span class="swatch sw-replacement" />
+                  {KIND_LABELS.replacement}
+                </li>
+                <li>
+                  <span class="swatch sw-off" />
+                  {t.schedule.legendOff}
+                </li>
+              </ul>
+            </div>
+
+            <div class="list-col">
+              {periods.length > 0 && (
+                <ul class="periods">
+                  {periods.map((item) => (
+                    <li id={item.id} class:list={['period', `kind-${item.kind}`]}>
+                      <span class="tag">{KIND_LABELS[item.kind]}</span>
+                      <span class="period-when">{formatRange(item.start, item.end)}</span>
+                      <span class="period-label">{item.label}</span>
+                    </li>
+                  ))}
+                </ul>
               )}
-            </span>
-          </li>
-        ))}
-      </ol>
-    </section>
-  ))
-}
+
+              {events.length > 0 && (
+                <ol class="events">
+                  {events.map((item) => (
+                    <li id={item.id} class:list={['event', `kind-${item.kind}`]}>
+                      <div class="event-meta">
+                        <span class="when">{formatRange(item.start, item.end)}</span>
+                        <span class="tag">{KIND_LABELS[item.kind]}</span>
+                      </div>
+                      <div class="what">
+                        <span class="label">{item.label}</span>
+                        {item.note && <span class="note">{item.note}</span>}
+                        {item.source && (
+                          <a class="source" href={item.source.url} rel="noopener noreferrer">
+                            出典（{t.schedule.checkedOn(item.source.checkedOn)}）
+                          </a>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        </section>
+      );
+    })
+  }
+</div>
 
 <style>
-  .month h2 {
-    display: flex;
-    gap: 0.6rem;
-    align-items: baseline;
+  .months {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1.25rem;
   }
 
-  .month h2 a {
+  .month-card {
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-canvas);
+    overflow: hidden;
+  }
+
+  .month-head {
+    padding: 0.65rem 1rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: var(--bg-subtle);
+  }
+
+  .month-head h2 {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    margin: 0;
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .month-head h2 a {
     color: inherit;
     text-decoration: none;
   }
 
   .current {
-    padding: 0 0.45rem;
+    padding: 0.05rem 0.45rem;
     border-radius: var(--radius-sm);
     background-color: var(--accent);
     color: var(--bg-canvas);
@@ -61,58 +198,249 @@ const { months, current } = Astro.props;
     font-weight: 600;
   }
 
-  .items {
+  .month-body {
     display: grid;
-    gap: 0.1rem;
-    margin-top: 0.6rem;
+    gap: 1.25rem;
+    padding: 1rem;
+  }
+
+  @media (min-width: 48rem) {
+    .month-body {
+      grid-template-columns: 18rem minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+  }
+
+  /* ── 月間カレンダー ── */
+  .cal-col {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
+  }
+
+  .cal {
+    width: 100%;
+    margin: 0;
+    border-collapse: separate;
+    border-spacing: 2px;
+    table-layout: fixed;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cal th,
+  .cal td {
     padding: 0;
-    list-style: none;
+    border: none;
+    text-align: center;
+    vertical-align: middle;
   }
 
-  .item {
-    display: grid;
-    /* 「12/31（木）〜1/10（日）」まで 1 行に収まる幅。狭いと次の列とくっつく。 */
-    grid-template-columns: 3.2rem minmax(11.5rem, max-content) 1fr;
-    gap: 0.6rem;
-    align-items: baseline;
-    padding: 0.5rem 0.6rem;
-    border-radius: var(--radius-md);
-  }
-
-  .item:target {
-    background-color: var(--bg-subtle);
-  }
-
-  @media (max-width: 34rem) {
-    .item {
-      grid-template-columns: 3.2rem 1fr;
-    }
-
-    .what {
-      grid-column: 1 / -1;
-    }
-  }
-
-  .tag {
-    justify-self: start;
-    padding: 0 0.4rem;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-sm);
-    color: var(--fg-secondary);
+  .cal th {
+    padding-bottom: 0.3rem;
     font-size: var(--text-xs);
-    white-space: nowrap;
+    font-weight: 600;
+    color: var(--fg-muted);
   }
 
-  .kind-deadline .tag {
+  .cal td.day > span,
+  .cal td.day > a {
+    display: grid;
+    place-items: center;
+    min-height: 2rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+    color: var(--fg-primary);
+    text-decoration: none;
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .cal td.day.sun > span,
+  .cal td.day.sun > a,
+  .cal td.day.sat > span,
+  .cal td.day.sat > a {
+    color: var(--fg-secondary);
+  }
+
+  .cal td.day.is-off > span,
+  .cal td.day.is-off > a {
+    background-color: var(--bg-subtle);
+    color: var(--fg-muted);
+  }
+
+  .cal td.day.has-event > span,
+  .cal td.day.has-event > a {
+    border-color: var(--border-subtle);
+  }
+
+  .cal td.day.has-replacement > span,
+  .cal td.day.has-replacement > a {
+    border-color: var(--border-strong);
+    background-color: var(--bg-elevated);
+    color: var(--fg-primary);
+    font-weight: 600;
+  }
+
+  .cal td.day.has-exam > span,
+  .cal td.day.has-exam > a {
+    border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+    background-color: color-mix(in oklch, var(--accent) 12%, transparent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .cal td.day.has-deadline > span,
+  .cal td.day.has-deadline > a {
     border-color: var(--notice-border);
     background-color: var(--notice-bg);
     color: var(--notice-fg);
     font-weight: 600;
   }
 
-  .kind-exam .tag {
-    border-color: var(--accent);
-    color: var(--accent);
+  .cal td.day.today > span,
+  .cal td.day.today > a {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+    font-weight: 600;
+  }
+
+  @media (hover: hover) {
+    .cal td.day > a:hover {
+      border-color: var(--accent);
+    }
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+    margin: 0;
+    padding: 0.25rem 0 0;
+    list-style: none;
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
+  }
+
+  .legend li {
+    display: inline-flex;
+    gap: 0.3rem;
+    align-items: center;
+  }
+
+  .swatch {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+  }
+
+  .sw-deadline {
+    border-color: var(--notice-border);
+    background-color: var(--notice-bg);
+  }
+
+  .sw-exam {
+    border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+    background-color: color-mix(in oklch, var(--accent) 12%, transparent);
+  }
+
+  .sw-replacement {
+    border-color: var(--border-strong);
+    background-color: var(--bg-elevated);
+  }
+
+  .sw-off {
+    border-color: var(--border-subtle);
+    background-color: var(--bg-subtle);
+  }
+
+  /* ── 期間サマリー（授業・試験） ── */
+  .list-col {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    min-width: 0;
+  }
+
+  .periods {
+    display: grid;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.6rem;
+    align-items: baseline;
+    padding: 0.45rem 0.7rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background-color: var(--bg-subtle);
+    font-size: var(--text-sm);
+  }
+
+  .period.kind-exam {
+    border-color: color-mix(in oklch, var(--accent) 45%, transparent);
+    background-color: color-mix(in oklch, var(--accent) 8%, transparent);
+  }
+
+  .period-when {
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+
+  .period-label {
+    font-weight: 600;
+    color: var(--fg-primary);
+  }
+
+  /* ── 個別の予定リスト ── */
+  .events {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .event {
+    display: grid;
+    gap: 0.2rem 0.75rem;
+    padding: 0.6rem 0.65rem;
+    border-bottom: 1px solid var(--border-subtle);
+    border-inline-start: 3px solid transparent;
+  }
+
+  @media (min-width: 34rem) {
+    .event {
+      grid-template-columns: minmax(10.5rem, auto) minmax(0, 1fr);
+      align-items: baseline;
+    }
+  }
+
+  .event:target,
+  .period:target {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .event-meta {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  @media (min-width: 34rem) {
+    .event-meta {
+      justify-content: flex-start;
+    }
   }
 
   .when {
@@ -122,9 +450,74 @@ const { months, current } = Astro.props;
     white-space: nowrap;
   }
 
+  .tag {
+    flex: none;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--fg-secondary);
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
   .what {
     display: grid;
     gap: 0.15rem;
+    min-width: 0;
+  }
+
+  .label {
+    font-size: var(--text-base);
+    color: var(--fg-primary);
+  }
+
+  /* 重要度ごとの強弱 */
+  .event.kind-deadline {
+    border-inline-start-color: var(--notice-border);
+    background-color: var(--notice-bg);
+  }
+
+  .kind-deadline .tag {
+    border-color: var(--notice-border);
+    background-color: var(--bg-canvas);
+    color: var(--notice-fg);
+    font-weight: 600;
+  }
+
+  .kind-deadline .label {
+    font-weight: 600;
+    color: var(--notice-fg);
+  }
+
+  .kind-exam .tag {
+    border-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .event.kind-replacement {
+    border-inline-start-color: var(--border-strong);
+  }
+
+  .kind-replacement .tag,
+  .kind-break .tag {
+    font-weight: 600;
+    color: var(--fg-primary);
+  }
+
+  .kind-replacement .label {
+    font-weight: 600;
+  }
+
+  .kind-holiday .tag,
+  .kind-event .tag {
+    border-color: var(--border-subtle);
+    color: var(--fg-muted);
+  }
+
+  .kind-holiday .label,
+  .kind-event .label {
+    color: var(--fg-secondary);
   }
 
   .note,
