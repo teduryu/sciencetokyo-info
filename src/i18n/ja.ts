@@ -40,6 +40,7 @@ export const ja = {
     lead: '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとに並べています。',
     thisMonth: '今月',
     quartersHeading: (year: number) => `${year}年度のクォーター`,
+    quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
     currentQuarter: '今期',
     quarterCol: 'クォーター',
     teachingCol: '授業期間',

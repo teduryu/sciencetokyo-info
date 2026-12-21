@@ -55,7 +55,12 @@ const tsOf = (key: string) => {
         <section class="quarters" aria-labelledby="quarters">
           <h2 id="quarters">{t.schedule.quartersHeading(thisYear)}</h2>
           {/* スマホ幅では表が横に流れるので、キーボードでも動かせるようにする。 */}
-          <div class="table-wrap" tabindex="0" role="region" aria-labelledby="quarters">
+          <div
+            class="table-wrap"
+            tabindex="0"
+            role="region"
+            aria-label={t.schedule.quartersTableLabel(thisYear)}
+          >
             <table class="quarter-table">
               <thead>
                 <tr>
