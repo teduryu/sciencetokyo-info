@@ -10,7 +10,7 @@
 4. **色・文字・ダークモード**：teduryu-web と同じ。色は `src/styles/tokens.css` の OKLCH トークンだけを使い、直書きしない。ダークは `prefers-color-scheme: dark` でトークンの値を入れ替えるだけ。システムフォントのみ。
 5. **文言の置き場所**：画面の文言は `src/i18n/ja.ts` に置く（英語を後で足すため）。サイト内 URL は `src/lib/routes.ts`、名義・URL・報告先は `src/config/site.ts` だけに書く。
 6. **正確さ**：手書きの項目には出典の URL と確認日を必須にする。日付・期限は本文に手で書かず、データから作る。
-7. **検索に載せない間**：`SITE.indexable` が `false` の間は全ページに noindex。公開のときに `public/_headers` の `X-Robots-Tag` と一緒に外す。
+7. **検索**：本番は 2026-12-21 から検索に載せている（`SITE.indexable: true`）。PR のプレビューは `deploy.yml` が配信の前に `X-Robots-Tag: noindex` を足すので載らない。`indexable` を `false` に戻すときは `public/_headers` に `X-Robots-Tag: noindex` を足す。
 
 ## 2. データ
 

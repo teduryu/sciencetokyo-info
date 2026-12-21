@@ -4,10 +4,11 @@ export const SITE = {
   lang: 'ja',
   locale: 'ja_JP',
   /**
-   * 検索に載せるか。段階1がそろうまで false にして、全ページに noindex を付ける。
-   * true にするときは public/_headers の X-Robots-Tag も外す（tests/unit/architecture.test.ts で検査）。
+   * 検索に載せるか。段階1がそろった 2026-12-21 に true にした（ADR 0001）。
+   * false に戻すときは public/_headers に X-Robots-Tag: noindex を足す（tests/unit/architecture.test.ts で検査）。
+   * PR のプレビューは deploy.yml が配信の前に noindex を足すので、ここに関係なく検索に載らない。
    */
-  indexable: false,
+  indexable: true,
   /** 誤りの報告先。GitHub のない学生はメールで送れる。 */
   report: {
     email: 'sciencetokyoexam@gmail.com',

@@ -11,6 +11,7 @@
 - 誤りの報告は issue（データは Isct-Data、案内文はこのリポジトリ）とメール（sciencetokyoexam@gmail.com）。
 - ライセンスはコード MIT、文章 CC BY 4.0。Isct-Data の写しは対象外。
 - リポジトリは個人の `teduryu` に非公開で作り、段階1がそろったら公開にする。それまでは全ページに noindex。公開の期限は決めない。
+  - 2026-12-21：段階1がそろい、Ryota さんが公開を決めた。本番の noindex を外した。PR のプレビューは noindex のまま。
 
 ## 理由
 
