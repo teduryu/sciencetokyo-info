@@ -70,6 +70,7 @@ export const ja = {
       `${q} の期末試験の時間割はまだ取り込まれていません。公式に出て Isct-Data に入ると、翌朝までにここに載ります。`,
     cancelled: '中止',
     noRoom: '教室は未定',
+    searchContext: (day: string, slot: string, rooms: string) => `${day} ${slot}・${rooms}`,
     count: (n: number) => `${n} 件`,
     sourcesHeading: '出典',
     sourceNote: 'この時間割は Isct-Data が公式の PDF から作ったデータです。',

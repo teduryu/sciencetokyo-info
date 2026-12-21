@@ -58,10 +58,16 @@ function link(href: string, text: string, className: string): HTMLAnchorElement 
   return a;
 }
 
-function render(list: HTMLElement, results: ResultData[]) {
+/**
+ * 1 ページから出す見出しの数。サイト全体の検索ではページを並べるので少なく、
+ * 1 ページに絞った検索（試験）では科目がそのまま答えなので多く出す。
+ */
+const SUBS_PER_PAGE = { site: 4, filtered: 30 } as const;
+
+function render(list: HTMLElement, results: ResultData[], maxSubs: number) {
   list.replaceChildren();
   for (const r of results) {
-    const subs = (r.sub_results ?? []).filter((s) => s.url !== r.url).slice(0, 4);
+    const subs = (r.sub_results ?? []).filter((s) => s.url !== r.url).slice(0, maxSubs);
     const items =
       subs.length > 0 ? subs : [{ title: r.meta.title ?? r.url, url: r.url, excerpt: r.excerpt }];
     for (const s of items) {
@@ -98,7 +104,7 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search]
       const search = await pf.debouncedSearch(q, filter ? { filters: { page: filter } } : {}, 250);
       if (search === null) return; // 新しい入力で取り消された
       const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
-      render(list, data);
+      render(list, data, filter ? SUBS_PER_PAGE.filtered : SUBS_PER_PAGE.site);
       status.textContent = data.length === 0 ? (form.dataset.empty ?? '') : '';
     } catch {
       status.textContent = form.dataset.error ?? '';

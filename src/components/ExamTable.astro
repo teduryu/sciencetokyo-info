@@ -14,6 +14,9 @@ interface Props {
 
 const { entries, level = 3 } = Astro.props;
 const Heading = level === 3 ? 'h3' : 'h4';
+// 科目名も見出しにして id を付ける。Pagefind は id のある見出しごとに結果を分けるので、
+// 検索すると日ごとの塊ではなく科目ごとに出る。
+const CourseHeading = level === 3 ? 'h4' : 'h5';
 const days = groupByDate(entries);
 const lookup = createRoomLookup(loadRooms());
 
@@ -39,17 +42,21 @@ function roomLink(text: string): string | undefined {
         {day.entries.map((e) => {
           const rooms = roomList(e);
           return (
-            <li id={`e-${e.id}`} class:list={['row', { cancelled: e.status === 'cancelled' }]}>
-              <span class="slot">{formatSlot(e)}</span>
+            <li class:list={['row', { cancelled: e.status === 'cancelled' }]}>
+              <span class="slot" data-pagefind-ignore>{formatSlot(e)}</span>
               <span class="course">
-                <span class="name">
+                <CourseHeading id={`e-${e.id}`} class="name">
                   {e.label.ja}
                   {e.status === 'cancelled' && <strong class="status">{t.exams.cancelled}</strong>}
+                </CourseHeading>
+                {/* 検索の抜粋に日時と教室を出すための文。画面と読み上げには出さない。 */}
+                <span class="for-search" aria-hidden="true">
+                  {t.exams.searchContext(formatDay(day.date), formatSlot(e), rooms.join('、') || t.exams.noRoom)}
                 </span>
                 <code class="code">{e.courseCode}</code>
                 {e.notes && <span class="note">{e.notes.ja}</span>}
               </span>
-              <span class="rooms">
+              <span class="rooms" data-pagefind-ignore>
                 {rooms.length > 0
                   ? rooms.map((room, i) => {
                       const href = roomLink(room);
@@ -104,7 +111,7 @@ function roomLink(text: string): string | undefined {
     border-bottom: 1px solid var(--border-subtle);
   }
 
-  .row:target {
+  .row:has(.name:target) {
     background-color: var(--bg-subtle);
     border-radius: var(--radius-md);
   }
@@ -138,8 +145,26 @@ function roomLink(text: string): string | undefined {
   }
 
   .course {
+    position: relative;
     display: grid;
     gap: 0.1rem;
+  }
+
+  .name {
+    font-size: var(--text-base);
+    font-weight: 400;
+    letter-spacing: normal;
+    line-height: inherit;
+    scroll-margin-top: 1rem;
+  }
+
+  .for-search {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .code {

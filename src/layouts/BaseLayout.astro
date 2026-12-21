@@ -60,6 +60,7 @@ const isHome = pathname === ROUTES.home;
       class="shell site-main"
       data-pagefind-body={searchPage ? '' : undefined}
       data-pagefind-filter={searchPage ? `page:${searchPage}` : undefined}
+      data-pagefind-meta={searchPage ? `title:${searchPage}` : undefined}
     >
       <slot />
     </main>
