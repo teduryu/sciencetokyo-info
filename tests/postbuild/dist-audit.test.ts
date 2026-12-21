@@ -20,13 +20,19 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
-  it('どのページにも「非公式」の表示と報告先がある', () => {
+  it('どのページにも「非公式」の表示があり、「このサイトについて」に報告先がある', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
       expect(html, `非公式の表示がない: ${file}`).toMatch(/data-unofficial\b[^>]*>非公式<\/a>/);
       expect(html, `タイトルに非公式がない: ${file}`).toMatch(/<title>[^<]*非公式[^<]*<\/title>/);
-      expect(html, `報告先のメールがない: ${file}`).toContain(`mailto:${SITE.report.email}`);
+      expect(html, `フッターに /about/ リンクがない: ${file}`).toMatch(
+        /<footer[\s\S]*href="\/about\/"[\s\S]*<\/footer>/,
+      );
     }
+    const aboutHtml = fs.readFileSync(path.join(DIST_DIR, 'about/index.html'), 'utf8');
+    expect(aboutHtml, '報告先のメールがない: about/index.html').toContain(
+      `mailto:${SITE.report.email}`,
+    );
   });
 
   it('noindex は検索に載せるかの設定に合っている（404 は常に noindex）', () => {
