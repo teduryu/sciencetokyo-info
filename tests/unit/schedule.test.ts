@@ -5,6 +5,7 @@ import {
   buildSchedule,
   groupByMonth,
   nextDeadline,
+  nextDeadlineEntry,
   splitMonthItems,
 } from '../../src/lib/schedule';
 
@@ -96,5 +97,20 @@ describe('日程の時系列', () => {
     expect(jan14?.isToday).toBe(true);
     expect(jan14?.primaryKind).toBe('deadline');
     expect(jan14?.anchorId).toBe('deadline-add');
+  });
+});
+
+describe('次の履修の期限', () => {
+  const items = [
+    { id: 'open', date: '2026-09-28', endDate: '2026-10-17' },
+    { id: 'cancel', date: '2026-12-23' },
+    { id: 'add', date: '2027-01-14' },
+  ];
+
+  it('今日以降で最も近い期限を返し、期間のものは終わりの日まで含める', () => {
+    expect(nextDeadlineEntry(items, '2026-12-21')?.id).toBe('cancel');
+    expect(nextDeadlineEntry(items, '2026-12-23')?.id).toBe('cancel');
+    expect(nextDeadlineEntry(items, '2026-10-01')?.id).toBe('open');
+    expect(nextDeadlineEntry(items, '2027-02-01')).toBeUndefined();
   });
 });
