@@ -84,9 +84,41 @@ export function dateRangeOf(entries: ExamLike[]): { start: string; end: string }
   return { start, end };
 }
 
+/** 並べ替えの鍵。始まりが同じなら終わりの早い順にし、同じ枠が 1 か所にまとまるようにする。 */
 function startKey(entry: ExamLike): string {
-  if (entry.periods) return `p${String(entry.periods[0]).padStart(2, '0')}`;
-  return `t${entry.startTime ?? ''}`;
+  if (entry.periods) {
+    const [a, b] = entry.periods;
+    return `p${String(a).padStart(2, '0')}-${String(b).padStart(2, '0')}`;
+  }
+  return `t${(entry.startTime ?? '').padStart(5, '0')}-${(entry.endTime ?? '').padStart(5, '0')}`;
+}
+
+/** 公式の時間割の 2 時限ずつの枠（1〜2 限 8:50〜10:30 など）。 */
+export interface PeriodPair {
+  periods: [number, number];
+  start: string;
+  end: string;
+}
+
+/**
+ * 時限の範囲を時刻にする（"3〜8限" → "10:45〜17:05"）。公式の表は 2 時限ずつなので、
+ * 枠の切れ目で始まって終わる範囲だけを時刻にし、それ以外（2〜4限など）は出さない。
+ */
+export function periodTime(
+  periods: [number, number] | undefined,
+  pairs: PeriodPair[],
+): string | undefined {
+  if (!periods) return undefined;
+  const [a, b] = periods;
+  const first = pairs.find((p) => p.periods[0] === a);
+  const last = pairs.find((p) => p.periods[1] === b);
+  if (!first || !last || a > b) return undefined;
+  return `${first.start}〜${last.end}`;
+}
+
+/** その日以降で最初の日付（試験の日のうち、開いておく日）。なければ undefined。 */
+export function firstDateFrom(dates: string[], from: string): string | undefined {
+  return [...dates].sort().find((d) => d >= from);
 }
 
 /** 科目コードの基本部分（"LAL.C203-04" → "LAL.C203"）。検索の別名に使う。 */

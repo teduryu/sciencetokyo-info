@@ -60,22 +60,26 @@ export const ja = {
     title: '試験',
     description:
       '東京科学大学（理工学系）の学士課程の期末試験の日時と教室を、科目名と科目コードで探せます。',
-    lead: '学士課程の期末試験と、試験期間中にある授業の日時と教室です。科目名か科目コードで探してください。',
-    findHint: 'ブラウザのページ内検索（⌘F / Ctrl+F）でも科目名・科目コードで探せます。',
     slotNote:
-      '時限は公式の時間割で割り当てられた枠です。試験の正確な開始・終了時刻は授業の案内（LMS など）で確かめてください。',
+      '時刻は公式の時間割の時限の時刻です。試験の正確な開始・終了時刻は授業の案内（LMS など）で確かめてください。',
     examsHeading: (q: string) => `${q} の期末試験`,
     classesHeading: (q: string) => `${q} の試験期間中の授業`,
     graduateHeading: (q: string) => `大学院の ${q} の期末試験`,
-    notPublished: (q: string) =>
-      `${q} の期末試験の時間割はまだ取り込まれていません。公式に出て Isct-Data に入ると、翌朝までにここに載ります。`,
+    notPublished: '時間割は、公式に出たら翌朝までにここに載ります。',
+    classesNote: '試験期間中も授業をする科目です（英語の演習など）。',
+    graduateNote: '大学院の授業を取る学部生向けです。',
+    classKind: '授業',
     cancelled: '中止',
     noRoom: '教室は未定',
-    searchContext: (day: string, slot: string, rooms: string) => `${day} ${slot}・${rooms}`,
+    /** 検索結果の題（科目名）と 2 行目（日時と教室）の区切り。search.ts と同じ文字。 */
+    searchSeparator: '｜',
+    searchContext: (context: string, day: string, slot: string, rooms: string) =>
+      `${context}・${day} ${slot}・${rooms}`,
     count: (n: number) => `${n} 件`,
     sourcesHeading: '出典',
     sourceNote: 'この時間割は Isct-Data が公式の PDF から作ったデータです。',
     missingNote: '載っていない試験は、公式の時間割と授業の案内で確かめてください。',
+    periodSource: (checkedOn: string) => `時限の時刻、${checkedOn} 確認`,
     olderHeading: 'これまでのクォーター',
   },
   places: {

@@ -117,6 +117,13 @@ const { id, filter, label = t.search.label, placeholder = t.search.placeholder }
     color: var(--fg-muted);
   }
 
+  .results :global(.context) {
+    margin: 0;
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-secondary);
+  }
+
   .results :global(.excerpt) {
     font-size: var(--text-sm);
     color: var(--fg-secondary);
