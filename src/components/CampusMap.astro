@@ -2,8 +2,8 @@
 /**
  * キャンパスの地図。背景（道・線路・駅・緑地。OpenStreetMap）と建物の形をビルドで SVG に焼き込む。
  * 拡大は CSS だけの 3 段の切り替え、移動は枠の中のスクロール。JS は使わない（ADR 0007）。
- * 建物を押すと #b-<id> に飛び、同じ .campus-layout の中の欄がその建物を出す。選んだ建物の色は
- * :has(:target) で変える（建物ごとの規則をここで作る）。
+ * 建物を押すと #b-<id> に飛び、同じ .campus-layout の中の欄がその建物を出す。選んだ建物の色は、
+ * 地図より前にある兄弟の欄が :target かどうかで変える（建物ごとの規則をここで作る）。
  */
 import type { CampusMap } from '../data/isct-data';
 import type { MapBackground } from '../data/map-background';
@@ -56,12 +56,12 @@ const stations = (background?.stations ?? []).map((s) => {
 
 /**
  * 選んだ建物に色を付ける規則。欄（class="sel-<建物の class>"）が :target か、その中の教室が :target のとき。
- * 欄の側は buildingPanelClass() で同じ名前を付ける。
+ * 欄は地図（.campus-map）より前の兄弟に置く（places.astro）。
  */
 const highlight = shapes
   .map(
     (s) =>
-      `.campus-layout:has(.sel-${s.cls}:target,.sel-${s.cls} :target) .${s.cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`,
+      `.sel-${s.cls}:target~.campus-map .${s.cls},.sel-${s.cls}:has(:target)~.campus-map .${s.cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`,
   )
   .join('\n');
 
