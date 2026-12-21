@@ -78,7 +78,6 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
             <li>
               <a href={ROUTES[key]}>
                 <span class="name">{t.nav[key]}</span>
-                <span class="question">{t.questions[key]}</span>
                 <span class="note">{t.entranceNotes[key]}</span>
               </a>
             </li>
@@ -218,11 +217,6 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 
   .name {
     font-size: var(--text-lg);
-    font-weight: 600;
-  }
-
-  .question {
-    color: var(--accent);
     font-weight: 600;
   }
 

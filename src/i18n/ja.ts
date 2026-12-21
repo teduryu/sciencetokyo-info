@@ -9,22 +9,15 @@ export const ja = {
   unofficial: {
     badge: '非公式',
     note: '大学の公式サイトではありません。大事なことは必ず公式の元ページで確かめてください。',
-    shortNote: '大学の公式サイトではありません。必ず公式の元ページで確かめてください。',
     aboutLink: 'このサイトについて',
   },
   navLabel: 'サイトのページ',
   nav: {
-    home: 'トップ',
+    home: 'ホーム',
     schedule: '日程',
     exams: '試験',
     places: '場所',
     howto: '使い方',
-  },
-  questions: {
-    schedule: 'いつ？',
-    exams: '私の試験はいつどこ？',
-    places: 'どこ？',
-    howto: 'どうやる？',
   },
   entranceNotes: {
     schedule: '授業期間・試験期間・休みと振替・履修の期限',
@@ -42,11 +35,19 @@ export const ja = {
   },
   schedule: {
     title: '日程',
-    question: 'いつ？',
     description:
       '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとの 1 本の時系列にまとめています。',
     lead: '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとに並べています。',
     thisMonth: '今月',
+    quartersHeading: (year: number) => `${year}年度のクォーター`,
+    quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
+    currentQuarter: '今期',
+    quarterCol: 'クォーター',
+    teachingCol: '授業期間',
+    examCol: '期末試験・補講',
+    monthJumpLabel: '月へ移動',
+    calendarLabel: (month: string) => `${month}のカレンダー`,
+    legendOff: '休み・祝日',
     earlierMonths: 'これより前の月',
     nextYear: (year: number) => `${year}年度の日程`,
     builtOn: (date: string) => `${date} 時点の表示です。`,
@@ -58,7 +59,6 @@ export const ja = {
   },
   exams: {
     title: '試験',
-    question: '私の試験はいつどこ？',
     description:
       '東京科学大学（理工学系）の学士課程の期末試験の日時と教室を、科目名と科目コードで探せます。',
     lead: '学士課程の期末試験と、試験期間中にある授業の日時と教室です。科目名か科目コードで探してください。',
@@ -81,7 +81,6 @@ export const ja = {
   },
   places: {
     title: '場所',
-    question: 'どこ？',
     description:
       '東京科学大学の大岡山・すずかけ台・田町キャンパスの建物と教室、教室番号の読み方、学内の食堂と店をまとめています。',
     lead: '教室番号から建物を探せます。キャンパスごとの建物の地図と、学内の食堂・店も載せています。',
@@ -95,6 +94,8 @@ export const ja = {
     toMap: (campus: string) => `${campus}の地図へ`,
     roomContext: (building: string, campus: string) => `${building}（${campus}キャンパス）`,
     noRooms: '教室表に載っている教室はありません。',
+    otherBuildings: (n: number) => `その他の建物（${n} 棟・教室表の記載なし）`,
+    campusNavLabel: 'キャンパスと施設',
     shopsHeading: '食堂・店',
     shopsNote: '営業時間と休業日は変わるので、公式の案内で確かめてください。',
     restaurants: 'レストラン',
@@ -105,7 +106,6 @@ export const ja = {
   },
   howto: {
     title: '使い方',
-    question: 'どうやる？',
     description:
       '東京科学大学（理工学系）のポータル・LMS・教務Webシステム・シラバスの入口と使い分け、履修申告、証明書と届出の窓口をまとめています。',
     lead: '学内システムの入口と使い分け、履修申告、証明書と届出の窓口です。各項目の下に、もとにした公式のページと確かめた日を書いています。',
@@ -130,7 +130,6 @@ export const ja = {
     placesLabel: '教室番号・建物の名前で検索',
     placesPlaceholder: '例：W9-323、本館、西8号館',
     button: '検索',
-    navLink: '検索',
     loading: '検索しています…',
     empty: '見つかりませんでした。別の言い方でも試してください。',
     error: '検索を読み込めませんでした。',

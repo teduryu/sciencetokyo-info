@@ -37,13 +37,18 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       登録はいりません。アクセス解析や広告はなく、閲覧の記録も取りません。サイト内の検索は、あなたの端末の中だけで動きます。
     </p>
 
-    <h2 id="report">誤りの報告</h2>
-    <p>
-      ページの下の「{t.report.heading}」から送れます。日程・試験・教室のデータの誤りは Isct-Data の報告フォームへ、案内文の誤りはこのサイトの
-      issue へお願いします。GitHub のアカウントがなければ
-      <a href={`mailto:${SITE.report.email}`}>{SITE.report.email}</a>
-      にメールで送ってください。
-    </p>
+    <h2 id="report">{t.report.heading}</h2>
+    <ul>
+      <li>
+        {t.report.data}：<a href={SITE.report.dataIssues} rel="noopener noreferrer">{t.report.dataLink}</a>
+      </li>
+      <li>
+        {t.report.text}：<a href={SITE.report.repoIssues} rel="noopener noreferrer">{t.report.textLink}</a>
+      </li>
+      <li>
+        {t.report.mailLead}：<a href={`mailto:${SITE.report.email}`}>{SITE.report.email}</a>
+      </li>
+    </ul>
 
     <h2 id="license">ライセンス</h2>
     <ul>

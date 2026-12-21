@@ -9,7 +9,7 @@ for (const route of ROUTES) {
   }) => {
     await page.goto(route);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await expect(page.getByRole('complementary', { name: '非公式' })).toBeVisible();
+    await expect(page.locator('header').getByRole('link', { name: '非公式' })).toBeVisible();
 
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -23,7 +23,7 @@ for (const route of ROUTES) {
 
 test('非公式の表示から「このサイトについて」を開ける', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('complementary', { name: '非公式' }).getByRole('link').click();
+  await page.locator('header').getByRole('link', { name: '非公式' }).click();
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
@@ -44,12 +44,9 @@ test('どのページにもナビがあり、今いるページが分かる', as
   await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: '場所' }).click();
   await expect(page).toHaveURL(/\/places\/$/);
-  await page
-    .getByRole('navigation', { name: 'サイトのページ' })
-    .getByRole('link', { name: '検索' })
-    .click();
-  await expect(page).toHaveURL(/\/#search$/);
-  await expect(page.getByRole('searchbox', { name: 'サイト内を検索' })).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'サイトのページ' }).getByRole('link', { name: '検索' }),
+  ).toHaveCount(0);
 });
 
 test('試験期間でない日は、トップに試験の検索欄を出さない', async ({ page }) => {
@@ -68,6 +65,17 @@ test('サイト内検索で教室番号から場所のページの節に行け�
   await expect(first).toBeVisible({ timeout: 15_000 });
   await first.click();
   await expect(page).toHaveURL(/\/places\/.*#/);
+  // 教室は閉じた建物のカードの中にある。飛んだ先の教室が見えている（カードが開いている）ことまで確かめる。
+  await expect(page.locator(':target')).toBeVisible();
+});
+
+test('地図や表から建物に飛ぶと、その建物のカードが目印つきで見える', async ({ page }) => {
+  await page.goto('/places/');
+  const link = page.locator('.building-index a').first();
+  const href = await link.getAttribute('href');
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`${href?.split('#')[1]}$`));
+  await expect(page.locator(':target')).toBeVisible();
 });
 
 test('試験のページの検索は試験のページだけを返す', async ({ page }) => {

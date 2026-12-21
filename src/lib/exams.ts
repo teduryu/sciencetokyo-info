@@ -38,6 +38,11 @@ export interface DayGroup<T> {
   entries: T[];
 }
 
+export interface SlotGroup<T> {
+  slot: string;
+  entries: T[];
+}
+
 /** 日付ごとにまとめ、同じ日の中は時限、科目コードの順に並べる。 */
 export function groupByDate<T extends ExamLike>(entries: T[]): DayGroup<T>[] {
   const sorted = [...entries].sort(
@@ -53,6 +58,30 @@ export function groupByDate<T extends ExamLike>(entries: T[]): DayGroup<T>[] {
     else groups.push({ date: entry.date, entries: [entry] });
   }
   return groups;
+}
+
+/** 1 日分の項目を時限（または時刻枠）ごとにまとめる。入力の並び順を保つ。 */
+export function groupBySlot<T extends ExamLike>(entries: T[]): SlotGroup<T>[] {
+  const groups: SlotGroup<T>[] = [];
+  for (const entry of entries) {
+    const slot = formatSlot(entry);
+    const last = groups.at(-1);
+    if (last && last.slot === slot) last.entries.push(entry);
+    else groups.push({ slot, entries: [entry] });
+  }
+  return groups;
+}
+
+/** 項目一覧の最初と最後の日付を返す。 */
+export function dateRangeOf(entries: ExamLike[]): { start: string; end: string } | undefined {
+  if (entries.length === 0) return undefined;
+  let start = entries[0]?.date ?? '';
+  let end = start;
+  for (const e of entries) {
+    if (e.date < start) start = e.date;
+    if (e.date > end) end = e.date;
+  }
+  return { start, end };
 }
 
 function startKey(entry: ExamLike): string {

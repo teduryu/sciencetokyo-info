@@ -27,7 +27,7 @@ for (const s of staleSources(handWritten, today)) {
 
 <BaseLayout title={t.howto.title} searchPage={t.howto.title} description={t.howto.description}>
   <article class="prose">
-    <h1>{t.howto.title}<span class="question">{t.howto.question}</span></h1>
+    <h1>{t.howto.title}</h1>
     <p class="lead">{t.howto.lead}</p>
 
     <nav aria-label="目次" class="toc">
@@ -88,12 +88,6 @@ for (const s of staleSources(handWritten, today)) {
 </BaseLayout>
 
 <style>
-  .question {
-    margin-inline-start: 0.6rem;
-    font-size: var(--text-lg);
-    color: var(--fg-muted);
-  }
-
   h2 a,
   h3 a {
     color: inherit;

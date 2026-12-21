@@ -4,8 +4,8 @@ import Search from '../components/Search.astro';
 import { loadYears, type Timetable } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { academicYearOf, tokyoDate } from '../lib/dates';
-import { quarterKey } from '../lib/exams';
+import { academicYearOf, formatRange, tokyoDate } from '../lib/dates';
+import { dateRangeOf, quarterKey } from '../lib/exams';
 
 const today = tokyoDate(new Date());
 const years = loadYears();
@@ -59,19 +59,26 @@ const sourcesOf = (q: QuarterData) =>
   [q.exams.undergraduate, q.classes.undergraduate, q.exams.graduate]
     .flatMap((d) => d?.source ?? [])
     .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i);
+
+const latestExamEntries = latest?.exams.undergraduate?.entries ?? [];
+const latestClassEntries = latest?.classes.undergraduate?.entries ?? [];
+const latestExamRange = dateRangeOf(latestExamEntries);
 ---
 
 <BaseLayout wide title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
   <article class="prose">
-    <h1>{t.exams.title}<span class="question">{t.exams.question}</span></h1>
+    <h1>{t.exams.title}</h1>
     <p class="lead">{t.exams.lead}</p>
-    <Search
-      id="exam-page-q"
-      filter={t.exams.title}
-      label={t.search.examLabel}
-      placeholder={t.search.examPlaceholder}
-    />
-    <p class="meta">{t.exams.findHint}</p>
+
+    <div class="search-panel">
+      <Search
+        id="exam-page-q"
+        filter={t.exams.title}
+        label={t.search.examLabel}
+        placeholder={t.search.examPlaceholder}
+      />
+      <p class="meta">{t.exams.findHint}</p>
+    </div>
 
     {
       currentQuarter && !currentPublished && thisYear && (
@@ -83,20 +90,32 @@ const sourcesOf = (q: QuarterData) =>
       latest && (
         <section aria-labelledby={`q-${latest.key}`}>
           <h2 id={`q-${latest.key}`}>{t.exams.examsHeading(label(latest))}</h2>
+          <p class="summary-meta">
+            {latestExamRange && (
+              <span>{formatRange(latestExamRange.start, latestExamRange.end)}</span>
+            )}
+            <span>{t.exams.count(latestExamEntries.length)}</span>
+          </p>
           <p class="meta">{t.exams.slotNote}</p>
-          <ExamTable entries={latest.exams.undergraduate?.entries ?? []} />
+          <ExamTable entries={latestExamEntries} />
 
-          {latest.classes.undergraduate && latest.classes.undergraduate.entries.length > 0 && (
-            <>
-              <h2 id={`c-${latest.key}`}>{t.exams.classesHeading(label(latest))}</h2>
-              <ExamTable entries={latest.classes.undergraduate.entries} />
-            </>
+          {latestClassEntries.length > 0 && (
+            <details class="section-toggle">
+              <summary id={`c-${latest.key}`}>
+                {t.exams.classesHeading(label(latest))}
+                <span class="toggle-count">{t.exams.count(latestClassEntries.length)}</span>
+              </summary>
+              <ExamTable entries={latestClassEntries} />
+            </details>
           )}
 
           {latest.exams.graduate && (
-            <details data-pagefind-ignore>
-              <summary>{t.exams.graduateHeading(label(latest))}</summary>
-              <ExamTable entries={latest.exams.graduate.entries} level={4} />
+            <details class="section-toggle" data-pagefind-ignore>
+              <summary>
+                {t.exams.graduateHeading(label(latest))}
+                <span class="toggle-count">{t.exams.count(latest.exams.graduate.entries.length)}</span>
+              </summary>
+              <ExamTable entries={latest.exams.graduate.entries} />
             </details>
           )}
 
@@ -119,9 +138,14 @@ const sourcesOf = (q: QuarterData) =>
         <>
           <h2 id="older">{t.exams.olderHeading}</h2>
           {older.map((q) => (
-            <details data-pagefind-ignore>
-              <summary>{t.exams.examsHeading(label(q))}</summary>
-              <ExamTable entries={q.exams.undergraduate?.entries ?? []} level={4} />
+            <details class="section-toggle" data-pagefind-ignore>
+              <summary>
+                {t.exams.examsHeading(label(q))}
+                <span class="toggle-count">
+                  {t.exams.count(q.exams.undergraduate?.entries.length ?? 0)}
+                </span>
+              </summary>
+              <ExamTable entries={q.exams.undergraduate?.entries ?? []} />
             </details>
           ))}
         </>
@@ -131,10 +155,19 @@ const sourcesOf = (q: QuarterData) =>
 </BaseLayout>
 
 <style>
-  .question {
-    margin-inline-start: 0.6rem;
-    font-size: var(--text-lg);
-    color: var(--fg-muted);
+  .search-panel {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1.25rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-subtle);
+    max-width: var(--measure-layout);
+  }
+
+  .search-panel .meta {
+    margin: 0;
   }
 
   .pending {
@@ -146,13 +179,34 @@ const sourcesOf = (q: QuarterData) =>
     font-size: var(--text-sm);
   }
 
-  details {
-    margin-top: 1rem;
+  .summary-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.85rem;
+    margin-top: 0.35rem;
+    font-size: var(--text-sm);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-secondary);
   }
 
-  summary {
+  .section-toggle {
+    margin-top: 1.25rem;
+  }
+
+  .section-toggle > summary {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
     cursor: pointer;
     font-weight: 600;
     color: var(--fg-secondary);
+  }
+
+  .toggle-count {
+    font-size: var(--text-xs);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    color: var(--fg-muted);
   }
 </style>

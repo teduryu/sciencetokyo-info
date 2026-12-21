@@ -1,4 +1,4 @@
-import { monthKey } from './dates';
+import { addDays, monthKey, weekdayIndex } from './dates';
 
 export type ScheduleKind =
   'class' | 'exam' | 'break' | 'replacement' | 'holiday' | 'event' | 'deadline';
@@ -36,6 +36,17 @@ const KIND_ORDER: ScheduleKind[] = [
   'holiday',
 ];
 
+/** カレンダーの日セルで強調する優先順位。授業日は背景を白く保ち、特別な日を浮かせる。 */
+const CALENDAR_PRIORITY: ScheduleKind[] = [
+  'deadline',
+  'exam',
+  'replacement',
+  'break',
+  'holiday',
+  'event',
+  'class',
+];
+
 export interface CalendarInput {
   quarters: Partial<Record<string, { start: string; end: string }>>;
   teachingRanges: Partial<Record<string, { start: string; end: string }[]>>;
@@ -61,6 +72,31 @@ export interface DeadlineInput {
 
 const QUARTERS = ['1Q', '2Q', '3Q', '4Q'] as const;
 
+export interface QuarterSummary {
+  quarter: (typeof QUARTERS)[number];
+  teaching: { start: string; end: string }[];
+  exam: { start: string; end: string }[];
+  current: boolean;
+}
+
+/** 1Q〜4Q の授業期間・期末試験期間の概要を作る。 */
+export function buildQuarterSummaries(calendar: CalendarInput, today?: string): QuarterSummary[] {
+  const result: QuarterSummary[] = [];
+  for (const quarter of QUARTERS) {
+    const teaching = calendar.teachingRanges[quarter] ?? [];
+    const exam = calendar.examRanges[quarter] ?? [];
+    const qRange = calendar.quarters[quarter];
+    if (teaching.length === 0 && exam.length === 0 && !qRange) continue;
+    const inRange = (r: { start: string; end: string }) =>
+      Boolean(today && r.start <= today && today <= r.end);
+    const current = Boolean(
+      (qRange && inRange(qRange)) || teaching.some(inRange) || exam.some(inRange),
+    );
+    result.push({ quarter, teaching, exam, current });
+  }
+  return result;
+}
+
 /** 授業期間・試験期間・休みと振替・行事・履修の期限を 1 本の時系列にする。 */
 export function buildSchedule(
   calendar: CalendarInput,
@@ -83,8 +119,8 @@ export function buildSchedule(
       const next = ranges[i + 1];
       if (next) {
         // 授業期間の切れ目（冬休みなど）。試験期間と重なる切れ目は試験期間の側で出す。
-        const gapStart = nextDay(range.end);
-        const gapEnd = prevDay(next.start);
+        const gapStart = addDays(range.end, 1);
+        const gapEnd = addDays(next.start, -1);
         const inExam = (calendar.examRanges[q] ?? []).some(
           (e) => e.start <= gapStart && gapEnd <= e.end,
         );
@@ -153,19 +189,11 @@ export function buildSchedule(
 /** 切れ目が、日ごとに載っている休み（祝日・授業休み）だけでできているなら、別に出さない。 */
 function isListedDayOff(calendar: CalendarInput, start: string, end: string): boolean {
   const listed = new Set(calendar.days.filter((d) => d.type !== 'replacement').map((d) => d.date));
-  for (let d = start; d <= end; d = nextDay(d)) {
+  for (let d = start; d <= end; d = addDays(d, 1)) {
     if (!listed.has(d)) return false;
   }
   return true;
 }
-
-function shift(date: string, days: number): string {
-  const [y, m, d] = date.split('-').map(Number);
-  const t = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, (d ?? 1) + days));
-  return t.toISOString().slice(0, 10);
-}
-const nextDay = (date: string) => shift(date, 1);
-const prevDay = (date: string) => shift(date, -1);
 
 export interface MonthGroup {
   key: string;
@@ -182,6 +210,92 @@ export function groupByMonth(items: ScheduleItem[]): MonthGroup[] {
   return [...groups.entries()]
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([key, list]) => ({ key, items: list }));
+}
+
+/** 月の項目を「期間（授業・試験）」と「個別の予定」に分ける。 */
+export function splitMonthItems(items: ScheduleItem[]): {
+  periods: ScheduleItem[];
+  events: ScheduleItem[];
+} {
+  const periods: ScheduleItem[] = [];
+  const events: ScheduleItem[] = [];
+  for (const item of items) {
+    if (item.kind === 'class' || item.kind === 'exam') {
+      periods.push(item);
+    } else {
+      events.push(item);
+    }
+  }
+  return { periods, events };
+}
+
+export interface CalendarDay {
+  date: string;
+  day: number;
+  weekday: number;
+  isToday: boolean;
+  kinds: ScheduleKind[];
+  primaryKind?: ScheduleKind;
+  /** この日に始まる同月の予定があれば、その先頭項目の id。 */
+  anchorId?: string;
+  labels: string[];
+}
+
+/** 指定月（"YYYY-MM"）の日曜始まり 7 列カレンダーを作る。月をまたぐ予定も反映する。 */
+export function buildMonthCalendar(
+  month: string,
+  allItems: ScheduleItem[],
+  monthItems: ScheduleItem[],
+  today?: string,
+): (CalendarDay | null)[][] {
+  const [y, m] = month.split('-').map(Number);
+  const year = y ?? 2000;
+  const mon = m ?? 1;
+  const daysInMonth = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+  const monthItemIds = new Set(monthItems.map((i) => i.id));
+
+  const cells: (CalendarDay | null)[] = [];
+  const firstDate = `${month}-01`;
+  const leading = weekdayIndex(firstDate);
+  for (let i = 0; i < leading; i++) cells.push(null);
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const date = `${month}-${String(day).padStart(2, '0')}`;
+    const weekday = weekdayIndex(date);
+    const active = allItems.filter((item) => item.start <= date && date <= item.end);
+    const kindSet = new Set(active.map((i) => i.kind));
+    const kinds = CALENDAR_PRIORITY.filter((k) => kindSet.has(k));
+    const primaryKind = kinds[0];
+
+    // 同月リスト上でこの日に始まる項目のうち、最も優先度の高いものへリンクする（授業期間より個別予定を優先）。
+    const startingToday = active
+      .filter((i) => i.start === date && monthItemIds.has(i.id))
+      .sort((a, b) => CALENDAR_PRIORITY.indexOf(a.kind) - CALENDAR_PRIORITY.indexOf(b.kind));
+    const anchorId = startingToday[0]?.id;
+
+    // ツールチップ／読み上げ用ラベル（授業期間以外の具体的な予定を優先して列挙）
+    const notable = active.filter((i) => i.kind !== 'class');
+    const labels = (notable.length > 0 ? notable : active).map((i) => i.label);
+
+    cells.push({
+      date,
+      day,
+      weekday,
+      isToday: date === today,
+      kinds,
+      ...(primaryKind ? { primaryKind } : {}),
+      ...(anchorId ? { anchorId } : {}),
+      labels,
+    });
+  }
+
+  while (cells.length % 7 !== 0) cells.push(null);
+
+  const weeks: (CalendarDay | null)[][] = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+  return weeks;
 }
 
 /** 今日より後に始まるか、今日を含む項目のうち、いちばん近い期限。 */

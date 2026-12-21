@@ -2,14 +2,18 @@
 import type { CampusMap } from '../data/isct-data';
 import { t } from '../i18n';
 import { fitProjection, type MultiPolygon, shapePath } from '../lib/map';
+import { buildingHref } from '../lib/routes';
 
 interface Props {
   campusName: string;
   buildings: CampusMap['buildings'];
   attribution: string[];
+  /** ページ内に一覧が存在する建物の id。一致する建物はクリックで移動できる。 */
+  linkedIds?: string[];
 }
 
-const { campusName, buildings, attribution } = Astro.props;
+const { campusName, buildings, attribution, linkedIds = [] } = Astro.props;
+const linkedSet = new Set(linkedIds);
 const projection = fitProjection(buildings.map((b) => b.footprint as MultiPolygon));
 const shapes = buildings.map((b) => ({
   id: b.id,
@@ -17,22 +21,47 @@ const shapes = buildings.map((b) => ({
   code: b.codes[0],
   d: shapePath(b.footprint as MultiPolygon, projection),
   center: projection.project(b.center),
+  linked: linkedSet.has(b.id),
 }));
 ---
 
 <figure class="campus-map">
   <svg
     viewBox={`0 0 ${projection.width} ${projection.height}`}
-    role="img"
     aria-label={t.places.mapLabel(campusName)}
     xmlns="http://www.w3.org/2000/svg"
   >
-    {shapes.map((s) => <path class="building" d={s.d} fill-rule="evenodd"><title>{s.name}</title></path>)}
+    {
+      shapes.map((s) =>
+        s.linked ? (
+          <a
+            href={buildingHref(s.id)}
+            class="building-link"
+            aria-label={s.code ? `${s.code} ${s.name}` : s.name}
+          >
+            <path class="building" d={s.d} fill-rule="evenodd">
+              <title>{s.code ? `${s.code} ${s.name}` : s.name}</title>
+            </path>
+          </a>
+        ) : (
+          <path class="building" d={s.d} fill-rule="evenodd">
+            <title>{s.name}</title>
+          </path>
+        ),
+      )
+    }
     {
       shapes
         .filter((s) => s.code)
         .map((s) => (
-          <text class="label" x={s.center[0]} y={s.center[1]} text-anchor="middle" dominant-baseline="central">
+          <text
+            class="label"
+            x={s.center[0]}
+            y={s.center[1]}
+            text-anchor="middle"
+            dominant-baseline="central"
+            aria-hidden="true"
+          >
             {s.code}
           </text>
         ))
@@ -55,7 +84,7 @@ const shapes = buildings.map((b) => ({
     width: 100%;
     height: auto;
     border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-lg);
     background-color: var(--bg-subtle);
   }
 
@@ -63,6 +92,30 @@ const shapes = buildings.map((b) => ({
     fill: var(--bg-elevated);
     stroke: var(--border-strong);
     stroke-width: 1;
+    transition:
+      fill var(--duration-fast) ease,
+      stroke var(--duration-fast) ease;
+  }
+
+  .building-link {
+    cursor: pointer;
+  }
+
+  .building-link:focus-visible {
+    outline: none;
+  }
+
+  .building-link:focus-visible .building {
+    fill: color-mix(in oklch, var(--accent) 14%, var(--bg-elevated));
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+
+  @media (hover: hover) {
+    .building-link:hover .building {
+      fill: color-mix(in oklch, var(--accent) 14%, var(--bg-elevated));
+      stroke: var(--accent);
+    }
   }
 
   .label {
@@ -73,6 +126,7 @@ const shapes = buildings.map((b) => ({
     paint-order: stroke;
     stroke: var(--bg-elevated);
     stroke-width: 3px;
+    pointer-events: none;
   }
 
   figcaption {

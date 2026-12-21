@@ -1,54 +1,32 @@
 ---
-import { SITE } from '../config/site';
 import { t } from '../i18n';
+import { ROUTES } from '../lib/routes';
 ---
 
-<footer class="shell report">
-  <h2>{t.report.heading}</h2>
-  <ul>
-    <li>
-      {t.report.data}：<a href={SITE.report.dataIssues} rel="noopener noreferrer">{t.report.dataLink}</a>
-    </li>
-    <li>
-      {t.report.text}：<a href={SITE.report.repoIssues} rel="noopener noreferrer">{t.report.textLink}</a>
-    </li>
-    <li>
-      {t.report.mailLead}：<a href={`mailto:${SITE.report.email}`}>{SITE.report.email}</a>
-    </li>
-  </ul>
+<footer class="shell site-footer">
+  <p class="unofficial-note">
+    {t.unofficial.note}
+    <a href={ROUTES.about}>{t.unofficial.aboutLink}</a>
+  </p>
 </footer>
 
 <style>
-  .report {
-    display: grid;
-    gap: 0.5rem;
-    padding-block: 1.5rem clamp(3rem, 6vw, 4.5rem);
+  .site-footer {
+    padding-block: 1.25rem 2rem;
     border-top: 1px solid var(--border-subtle);
-    font-size: var(--text-sm);
-    color: var(--fg-secondary);
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
   }
 
-  h2 {
-    font-size: var(--text-sm);
-    color: var(--fg-secondary);
-  }
-
-  ul {
-    display: grid;
-    gap: 0.25rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  a {
-    color: var(--accent);
+  .unofficial-note a {
+    color: inherit;
     text-decoration: underline;
     text-underline-offset: 0.2em;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
   }
 
   @media print {
-    .report {
+    .site-footer {
       display: none;
     }
   }

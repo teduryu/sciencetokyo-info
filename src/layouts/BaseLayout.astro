@@ -1,11 +1,10 @@
 ---
 import '../styles/main.css';
 import ReportFooter from '../components/ReportFooter.astro';
-import UnofficialNotice from '../components/UnofficialNotice.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
-import { ENTRANCES, ROUTES, SEARCH_ID } from '../lib/routes';
+import { ENTRANCES, ROUTES } from '../lib/routes';
 
 interface Props {
   title?: string;
@@ -34,7 +33,6 @@ const canonicalUrl = new URL(pathname, baseUrl).toString();
 const robotsNoindex = noindex || !SITE.indexable;
 const isHome = pathname === ROUTES.home;
 const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
-const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
 ---
 
 <!doctype html>
@@ -60,13 +58,21 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
   <body>
     <header class="site-top">
       <div class="shell top-bar">
-        {isHome ? (
-          <h1 class="site-name">{t.siteName}</h1>
-        ) : (
-          <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
-        )}
+        <div class="site-brand">
+          {isHome ? (
+            <h1 class="site-name">{t.siteName}</h1>
+          ) : (
+            <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
+          )}
+          <a class="unofficial-badge" data-unofficial href={ROUTES.about}>{t.unofficial.badge}</a>
+        </div>
         <nav class="site-nav" aria-label={t.navLabel}>
           <ul>
+            <li>
+              <a href={ROUTES.home} aria-current={isHome ? 'page' : undefined}>
+                {t.nav.home}
+              </a>
+            </li>
             {ENTRANCES.map((key) => (
               <li>
                 <a href={ROUTES[key]} aria-current={current === key ? 'page' : undefined}>
@@ -74,14 +80,8 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
                 </a>
               </li>
             ))}
-            <li>
-              <a href={searchHref}>{t.search.navLink}</a>
-            </li>
           </ul>
         </nav>
-      </div>
-      <div class="shell notice">
-        <UnofficialNotice compact={!isHome} />
       </div>
     </header>
     <main
@@ -97,11 +97,6 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
 </html>
 
 <style>
-  .site-top {
-    display: grid;
-    gap: 0.75rem;
-  }
-
   .top-bar {
     display: flex;
     flex-wrap: wrap;
@@ -110,6 +105,13 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
     justify-content: space-between;
     padding-top: clamp(0.5rem, 2vw, 1rem);
     border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .site-brand {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
   }
 
   .site-name {
@@ -128,6 +130,31 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
   @media (hover: hover) {
     a.site-name:hover {
       color: var(--accent);
+    }
+  }
+
+  .unofficial-badge {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border: 1px solid var(--notice-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: border-color var(--duration-fast) ease;
+  }
+
+  .unofficial-badge:active {
+    border-color: var(--notice-fg);
+  }
+
+  @media (hover: hover) {
+    .unofficial-badge:hover {
+      border-color: var(--notice-fg);
     }
   }
 
