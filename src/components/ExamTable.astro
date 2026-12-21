@@ -44,18 +44,19 @@ function roomLink(text: string): string | undefined {
           return (
             <li class:list={['row', { cancelled: e.status === 'cancelled' }]}>
               <span class="slot" data-pagefind-ignore>{formatSlot(e)}</span>
-              <span class="course">
+              <div class="course">
                 <CourseHeading id={`e-${e.id}`} class="name">
                   {e.label.ja}
                   {e.status === 'cancelled' && <strong class="status">{t.exams.cancelled}</strong>}
                 </CourseHeading>
                 {/* 検索の抜粋に日時と教室を出すための文。画面と読み上げには出さない。 */}
-                <span class="for-search" aria-hidden="true">
+                {/* 段落にするのは、Pagefind が前後の文と区切って抜粋に出すため。 */}
+                <p class="for-search" aria-hidden="true">
                   {t.exams.searchContext(formatDay(day.date), formatSlot(e), rooms.join('、') || t.exams.noRoom)}
-                </span>
+                </p>
                 <code class="code">{e.courseCode}</code>
                 {e.notes && <span class="note">{e.notes.ja}</span>}
-              </span>
+              </div>
               <span class="rooms" data-pagefind-ignore>
                 {rooms.length > 0
                   ? rooms.map((room, i) => {

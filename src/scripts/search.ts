@@ -8,7 +8,12 @@ interface SubResult {
   title: string;
   url: string;
   excerpt: string;
+  weighted_locations?: { balanced_score: number }[];
 }
+
+/** 見出しの中で一致した語の点数の合計。Pagefind は見出しをページの順に返すので、点数で並べ直す。 */
+const score = (s: SubResult) =>
+  (s.weighted_locations ?? []).reduce((sum, w) => sum + w.balanced_score, 0);
 interface ResultData {
   url: string;
   meta: { title?: string };
@@ -67,7 +72,11 @@ const SUBS_PER_PAGE = { site: 4, filtered: 30 } as const;
 function render(list: HTMLElement, results: ResultData[], maxSubs: number) {
   list.replaceChildren();
   for (const r of results) {
-    const subs = (r.sub_results ?? []).filter((s) => s.url !== r.url).slice(0, maxSubs);
+    // 点数が同じなら元の順（ページの順）を保つ。sort は安定。
+    const subs = (r.sub_results ?? [])
+      .filter((s) => s.url !== r.url)
+      .sort((a, b) => score(b) - score(a))
+      .slice(0, maxSubs);
     const items =
       subs.length > 0 ? subs : [{ title: r.meta.title ?? r.url, url: r.url, excerpt: r.excerpt }];
     for (const s of items) {
