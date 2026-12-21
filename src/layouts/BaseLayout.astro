@@ -14,9 +14,17 @@ interface Props {
   noindex?: boolean;
   /** サイト内検索（Pagefind）の絞り込みに使うページの名前。ないページは検索の対象にしない。 */
   searchPage?: string;
+  /** 表・一覧・地図を枠いっぱいに広げるページ（試験・場所・トップ）。ほかは文章の幅で左に寄せる。 */
+  wide?: boolean;
 }
 
-const { title, description = t.siteDescription, noindex = false, searchPage } = Astro.props;
+const {
+  title,
+  description = t.siteDescription,
+  noindex = false,
+  searchPage,
+  wide = false,
+} = Astro.props;
 const pageTitle = title
   ? `${title}（${t.unofficial.badge}）— ${t.siteName}`
   : `${t.siteName}（${t.unofficial.badge}）`;
@@ -77,7 +85,7 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
       </div>
     </header>
     <main
-      class="shell site-main"
+      class:list={['shell', 'site-main', wide ? 'wide' : 'narrow']}
       data-pagefind-body={searchPage ? '' : undefined}
       data-pagefind-filter={searchPage ? `page:${searchPage}` : undefined}
       data-pagefind-meta={searchPage ? `title:${searchPage}` : undefined}
@@ -154,6 +162,16 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
     .site-nav a:hover {
       color: var(--accent);
     }
+  }
+
+  /* 文章のページは 1 行およそ 39 字のまま、枠の左に寄せる（ナビと左端をそろえる） */
+  .site-main.narrow > :global(*) {
+    max-width: var(--measure-layout);
+  }
+
+  /* 広いページでも、段落は読みやすい長さに保つ */
+  .site-main.wide :global(p) {
+    max-width: var(--measure-layout);
   }
 
   .site-main {

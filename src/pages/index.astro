@@ -33,7 +33,7 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 );
 ---
 
-<BaseLayout>
+<BaseLayout wide>
   <div class="home">
     <p class="lead">{t.home.lead}</p>
 
@@ -102,6 +102,13 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 
   .site-search {
     scroll-margin-top: 1rem;
+  }
+
+  .lead,
+  .today,
+  .exam-search,
+  .site-search {
+    max-width: var(--measure-layout);
   }
 
   .lead {
@@ -180,7 +187,7 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 
   .entrances ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
     gap: 0.75rem;
     padding: 0;
     list-style: none;

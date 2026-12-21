@@ -52,6 +52,8 @@
 
     /* Measure & Rhythm（teduryu-web と同じ。16px で 1 行およそ 39 字） */
     --measure-layout: 39rem;
+    /* ページ全体の枠（ADR 0002）。文章は --measure-layout のまま、表・一覧・地図だけがここまで広がる。 */
+    --measure-wide: 64rem;
     --gutter: clamp(1.25rem, 5vw, 2.5rem);
     --space-section: clamp(2.5rem, 5.5vw, 3.75rem);
   }

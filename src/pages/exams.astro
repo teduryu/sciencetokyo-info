@@ -61,7 +61,7 @@ const sourcesOf = (q: QuarterData) =>
     .filter((s, i, all) => all.findIndex((o) => o.id === s.id) === i);
 ---
 
-<BaseLayout title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
+<BaseLayout wide title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
   <article class="prose">
     <h1>{t.exams.title}<span class="question">{t.exams.question}</span></h1>
     <p class="lead">{t.exams.lead}</p>
