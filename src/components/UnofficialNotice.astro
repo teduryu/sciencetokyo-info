@@ -1,12 +1,19 @@
 ---
 import { t } from '../i18n';
 import { ROUTES } from '../lib/routes';
+
+interface Props {
+  /** トップ以外では 1 行の細い帯にする（ADR 0002）。札と注意と「このサイトについて」は同じ。 */
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
 ---
 
-<aside class="unofficial" aria-label={t.unofficial.badge}>
+<aside class:list={['unofficial', { compact }]} aria-label={t.unofficial.badge}>
   <strong class="badge">{t.unofficial.badge}</strong>
   <p>
-    {t.unofficial.note}
+    {compact ? t.unofficial.shortNote : t.unofficial.note}
     <a href={ROUTES.about}>{t.unofficial.aboutLink}</a>
   </p>
 </aside>
@@ -36,6 +43,28 @@ import { ROUTES } from '../lib/routes';
   p {
     font-size: var(--text-sm);
     line-height: 1.7;
+  }
+
+  .compact {
+    gap: 0.6rem;
+    align-items: baseline;
+    padding: 0.3rem 0.7rem;
+  }
+
+  .compact .badge {
+    padding: 0 0.4rem;
+    font-size: var(--text-sm);
+  }
+
+  .compact p {
+    font-size: var(--text-xs);
+    line-height: 1.6;
+  }
+
+  .compact a {
+    display: inline-block;
+    padding-block: 0.35rem;
+    margin-block: -0.35rem;
   }
 
   a {

@@ -9,6 +9,7 @@ export const ja = {
   unofficial: {
     badge: '非公式',
     note: '大学の公式サイトではありません。大事なことは必ず公式の元ページで確かめてください。',
+    shortNote: '大学の公式サイトではありません。必ず公式の元ページで確かめてください。',
     aboutLink: 'このサイトについて',
   },
   navLabel: 'サイトのページ',
