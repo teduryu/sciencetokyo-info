@@ -149,3 +149,24 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search]
     void run();
   });
 }
+
+/**
+ * 結果から飛んだ先が閉じた <details> の中にあるときは、外側から開いて見せる。
+ * Chrome は自分で開くが、開かないブラウザ（古い Safari など）でも見えるようにする。
+ */
+function revealHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id) return;
+  const target = document.getElementById(id);
+  if (!target) return;
+  let closed = false;
+  for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+    if (!d.open) {
+      d.open = true;
+      closed = true;
+    }
+  }
+  if (closed) target.scrollIntoView();
+}
+window.addEventListener('hashchange', revealHash);
+revealHash();

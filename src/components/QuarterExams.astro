@@ -18,9 +18,19 @@ interface Props {
   openFrom?: string | undefined;
   /** 見出しのレベル。ページの節の中なら 3、「これまで」の中も 3。 */
   headingLevel?: 3 | 4;
+  /** 件数を期間の横に出すか（開閉の見出しに件数があるときは出さない）。 */
+  showCount?: boolean;
 }
 
-const { quarter, exams, classes, graduate, openFrom, headingLevel = 3 } = Astro.props;
+const {
+  quarter,
+  exams,
+  classes,
+  graduate,
+  openFrom,
+  headingLevel = 3,
+  showCount = true,
+} = Astro.props;
 const examEntries = exams.entries;
 const classEntries = classes?.entries ?? [];
 const range = dateRangeOf(examEntries);
@@ -33,7 +43,7 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
 
 <p class="summary-meta">
   {range && <span>{formatRange(range.start, range.end)}</span>}
-  <span>{t.exams.count(examEntries.length)}</span>
+  {showCount && <span>{t.exams.count(examEntries.length)}</span>}
 </p>
 <p class="meta">{t.exams.slotNote}</p>
 <ExamTable entries={examEntries} context={quarter} openFrom={openFrom} level={headingLevel} />
@@ -109,7 +119,24 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
 
   .section-toggle > summary {
     cursor: pointer;
+    list-style: none;
     color: var(--fg-secondary);
+  }
+
+  .section-toggle > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* 日のカードと同じ印で、開けることを示す */
+  .toggle-title::before {
+    content: '▸';
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    transition: transform var(--duration-fast) ease;
+  }
+
+  .section-toggle[open] .toggle-title::before {
+    transform: rotate(90deg);
   }
 
   .toggle-title {

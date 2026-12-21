@@ -130,6 +130,7 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
                     exams={q.exams.undergraduate}
                     classes={q.classes.undergraduate}
                     graduate={q.exams.graduate}
+                    showCount={false}
                   />
                 </details>
               ),
@@ -181,8 +182,25 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
     gap: 0.5rem;
     align-items: baseline;
     cursor: pointer;
+    list-style: none;
     font-weight: 600;
     color: var(--fg-secondary);
+  }
+
+  .older-quarter > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* 日のカードと同じ印で、開けることを示す */
+  .older-quarter > summary::before {
+    content: '▸';
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    transition: transform var(--duration-fast) ease;
+  }
+
+  .older-quarter[open] > summary::before {
+    transform: rotate(90deg);
   }
 
   .toggle-count {
