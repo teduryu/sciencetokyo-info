@@ -37,7 +37,6 @@ export const ja = {
     title: '日程',
     description:
       '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとの 1 本の時系列にまとめています。',
-    lead: '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとに並べています。',
     thisMonth: '今月',
     quartersHeading: (year: number) => `${year}年度のクォーター`,
     quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
@@ -50,7 +49,7 @@ export const ja = {
     legendOff: '休み・祝日',
     earlierMonths: 'これより前の月',
     nextYear: (year: number) => `${year}年度の日程`,
-    builtOn: (date: string) => `${date} 時点の表示です。`,
+    builtOn: (date: string) => `${date}更新`,
     sourcesHeading: '出典',
     checkedOn: (date: string) => `${date} 確認`,
     isctDataNote: '授業期間・試験期間・休み・振替・行事は Isct-Data のデータから作っています。',
