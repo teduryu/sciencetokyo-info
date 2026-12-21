@@ -1,121 +1,312 @@
 ---
+/**
+ * キャンパスの地図。背景（道・線路・駅・緑地。OpenStreetMap）と建物の形をビルドで SVG に焼き込む。
+ * 拡大は CSS だけの 3 段の切り替え、移動は枠の中のスクロール。JS は使わない（ADR 0007）。
+ * 建物を押すと #b-<id> に飛び、同じ .campus-layout の中の欄がその建物を出す。選んだ建物の色は
+ * :has(:target) で変える（建物ごとの規則をここで作る）。
+ */
 import type { CampusMap } from '../data/isct-data';
+import type { MapBackground } from '../data/map-background';
 import { t } from '../i18n';
-import { fitProjection, type MultiPolygon, shapePath } from '../lib/map';
+import {
+  bboxShape,
+  fitProjection,
+  type MultiPolygon,
+  type Position,
+  type Projection,
+  shapePath,
+} from '../lib/map';
 import { buildingHref } from '../lib/routes';
 
 interface Props {
+  campusKey: string;
   campusName: string;
   buildings: CampusMap['buildings'];
+  background?: MapBackground | undefined;
   attribution: string[];
-  /** ページ内に一覧が存在する建物の id。一致する建物はクリックで移動できる。 */
-  linkedIds?: string[];
 }
 
-const { campusName, buildings, attribution, linkedIds = [] } = Astro.props;
-const linkedSet = new Set(linkedIds);
-const projection = fitProjection(buildings.map((b) => b.footprint as MultiPolygon));
-const shapes = buildings.map((b) => ({
+const { campusKey, campusName, buildings, background, attribution } = Astro.props;
+const frame = background
+  ? [bboxShape(background.bbox)]
+  : buildings.map((b) => b.footprint as MultiPolygon);
+const projection: Projection = fitProjection(frame, 1000, 0);
+const line = (coords: Position[]) =>
+  coords.map((p, i) => `${i === 0 ? 'M' : 'L'}${projection.project(p).join(' ')}`).join('');
+
+const shapes = buildings.map((b, i) => ({
   id: b.id,
+  cls: `bld-${campusKey}-${i}`,
   name: b.name.ja,
   code: b.codes[0],
   d: shapePath(b.footprint as MultiPolygon, projection),
   center: projection.project(b.center),
-  linked: linkedSet.has(b.id),
 }));
+const areas = (background?.areas ?? []).map((a) => ({
+  kind: a.kind,
+  d: shapePath([a.rings], projection),
+}));
+const lines = (background?.lines ?? []).map((l) => ({ kind: l.kind, d: line(l.coords) }));
+const stations = (background?.stations ?? []).map((s) => ({
+  name: s.name.endsWith('駅') ? s.name : `${s.name}駅`,
+  at: projection.project(s.coord),
+}));
+
+/** 選んだ建物に色を付ける規則。欄の #b-<id> が :target か、その中の教室が :target のとき。 */
+const highlight = shapes
+  .map(
+    (s) =>
+      `.campus-layout:has(#b-${s.id}:target,#b-${s.id} :target) .${s.cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`,
+  )
+  .join('\n');
+
+const zoomName = `zoom-${campusKey}`;
+const ZOOMS = [
+  { level: 1, label: t.places.zoomAll },
+  { level: 2, label: t.places.zoomTimes(2) },
+  { level: 4, label: t.places.zoomTimes(4) },
+] as const;
+const credit = background ? background.source.attribution : attribution.join(' / ');
 ---
 
-<figure class="campus-map">
-  <svg
-    viewBox={`0 0 ${projection.width} ${projection.height}`}
-    aria-label={t.places.mapLabel(campusName)}
-    xmlns="http://www.w3.org/2000/svg"
-  >
+<figure class="campus-map" data-campus={campusKey}>
+  <fieldset class="zoom">
+    <legend class="visually-hidden">{t.places.zoomLegend(campusName)}</legend>
     {
-      shapes.map((s) =>
-        s.linked ? (
-          <a
-            href={buildingHref(s.id)}
-            class="building-link"
-            aria-label={s.code ? `${s.code} ${s.name}` : s.name}
-          >
-            <path class="building" d={s.d} fill-rule="evenodd">
+      ZOOMS.map((z) => (
+        <>
+          <input
+            class:list={['zoom-input', `z${z.level}`]}
+            type="radio"
+            name={zoomName}
+            id={`${zoomName}-${z.level}`}
+            checked={z.level === 1}
+          />
+          <label for={`${zoomName}-${z.level}`}>{z.label}</label>
+        </>
+      ))
+    }
+  </fieldset>
+  <div class="scroller" tabindex="0" role="region" aria-label={t.places.mapScrollLabel(campusName)}>
+    <svg
+      viewBox={`0 0 ${projection.width} ${projection.height}`}
+      aria-label={t.places.mapLabel(campusName)}
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <g class="bg" aria-hidden="true">
+        {areas.map((a) => <path class={`area area-${a.kind}`} d={a.d} fill-rule="evenodd" />)}
+        {lines.map((l) => <path class={`line line-${l.kind}`} d={l.d} />)}
+      </g>
+      {
+        shapes.map((s) => (
+          <a href={buildingHref(s.id)} aria-label={s.code ? `${s.code} ${s.name}` : s.name}>
+            <path class:list={['building', s.cls]} d={s.d} fill-rule="evenodd">
               <title>{s.code ? `${s.code} ${s.name}` : s.name}</title>
             </path>
           </a>
-        ) : (
-          <path class="building" d={s.d} fill-rule="evenodd">
-            <title>{s.name}</title>
-          </path>
-        ),
-      )
-    }
-    {
-      shapes
-        .filter((s) => s.code)
-        .map((s) => (
-          <text
-            class="label"
-            x={s.center[0]}
-            y={s.center[1]}
-            text-anchor="middle"
-            dominant-baseline="central"
-            aria-hidden="true"
-          >
-            {s.code}
-          </text>
         ))
-    }
-  </svg>
+      }
+      <g class="labels" aria-hidden="true">
+        {
+          stations.map((s) => (
+            <g class="station">
+              <circle cx={s.at[0]} cy={s.at[1]} r="7" />
+              <text x={s.at[0] + 12} y={s.at[1]} dominant-baseline="central">
+                {s.name}
+              </text>
+            </g>
+          ))
+        }
+        {
+          shapes
+            .filter((s) => s.code)
+            .map((s) => (
+              <text
+                class="label"
+                x={s.center[0]}
+                y={s.center[1]}
+                text-anchor="middle"
+                dominant-baseline="central"
+              >
+                {s.code}
+              </text>
+            ))
+        }
+      </g>
+    </svg>
+  </div>
   <figcaption>
     {t.places.mapNote}
-    <span class="attribution">{attribution.join(' / ')}</span>
+    <span class="attribution">{credit}</span>
   </figcaption>
+  <style is:inline set:html={highlight}></style>
 </figure>
 
 <style>
   .campus-map {
+    --map-selected-fill: color-mix(in oklch, var(--accent) 22%, var(--bg-elevated));
     display: grid;
     gap: 0.4rem;
-    margin-block: 0.75rem;
+    min-width: 0;
+    margin: 0;
+  }
+
+  .zoom {
+    display: inline-flex;
+    justify-self: start;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+  }
+
+  .zoom-input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .zoom label {
+    padding: 0.25rem 0.75rem;
+    background-color: var(--bg-canvas);
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease;
+  }
+
+  .zoom label + .zoom-input + label {
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .zoom-input:checked + label {
+    background-color: var(--accent);
+    color: var(--bg-elevated);
+    font-weight: 600;
+  }
+
+  .zoom-input:focus-visible + label {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+
+  .scroller {
+    max-height: min(70vh, 40rem);
+    overflow: auto;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background-color: var(--map-ground);
+    overscroll-behavior: contain;
+  }
+
+  .scroller:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   svg {
+    display: block;
     width: 100%;
     height: auto;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-subtle);
+  }
+
+  .campus-map:has(.z2:checked) svg {
+    width: 200%;
+  }
+
+  .campus-map:has(.z4:checked) svg {
+    width: 400%;
+  }
+
+  .area {
+    stroke: none;
+  }
+
+  .area-campus {
+    fill: var(--map-campus);
+  }
+
+  .area-green,
+  .area-pitch {
+    fill: var(--map-green);
+  }
+
+  .area-water {
+    fill: var(--map-water);
+  }
+
+  .line {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .line-major {
+    stroke: var(--map-road);
+    stroke-width: 6px;
+  }
+
+  .line-street {
+    stroke: var(--map-road);
+    stroke-width: 3px;
+  }
+
+  .line-path {
+    stroke: var(--map-path);
+    stroke-width: 1px;
+    stroke-dasharray: 3 3;
+  }
+
+  .line-rail {
+    stroke: var(--map-rail);
+    stroke-width: 3px;
+  }
+
+  .line-railTunnel {
+    stroke: var(--map-rail);
+    stroke-width: 2px;
+    stroke-dasharray: 6 4;
+    opacity: 0.6;
+  }
+
+  .line-waterline {
+    stroke: var(--map-water);
+    stroke-width: 2px;
   }
 
   .building {
     fill: var(--bg-elevated);
     stroke: var(--border-strong);
-    stroke-width: 1;
+    stroke-width: 1px;
+    vector-effect: non-scaling-stroke;
+    cursor: pointer;
     transition:
       fill var(--duration-fast) ease,
       stroke var(--duration-fast) ease;
   }
 
-  .building-link {
-    cursor: pointer;
-  }
-
-  .building-link:focus-visible {
+  a:focus-visible {
     outline: none;
   }
 
-  .building-link:focus-visible .building {
-    fill: color-mix(in oklch, var(--accent) 14%, var(--bg-elevated));
+  a:focus-visible .building {
+    fill: var(--map-selected-fill);
     stroke: var(--accent);
-    stroke-width: 2;
+    stroke-width: 2.5px;
   }
 
   @media (hover: hover) {
-    .building-link:hover .building {
-      fill: color-mix(in oklch, var(--accent) 14%, var(--bg-elevated));
+    a:hover .building {
       stroke: var(--accent);
     }
+  }
+
+  .labels {
+    pointer-events: none;
   }
 
   .label {
@@ -126,7 +317,23 @@ const shapes = buildings.map((b) => ({
     paint-order: stroke;
     stroke: var(--bg-elevated);
     stroke-width: 3px;
-    pointer-events: none;
+  }
+
+  .station circle {
+    fill: var(--bg-elevated);
+    stroke: var(--map-rail);
+    stroke-width: 3px;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .station text {
+    fill: var(--fg-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: 600;
+    paint-order: stroke;
+    stroke: var(--bg-elevated);
+    stroke-width: 4px;
   }
 
   figcaption {
@@ -136,5 +343,14 @@ const shapes = buildings.map((b) => ({
 
   .attribution {
     margin-inline-start: 0.5rem;
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 </style>

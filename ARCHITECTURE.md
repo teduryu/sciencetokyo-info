@@ -28,6 +28,7 @@
 
 - `pnpm sync:data`（`scripts/sync-isct-data.ts`）が Isct-Data の `index.json` を `index.sha256` で、使う各ファイルを `index.json` の `hash`（JSON は正規化した形、gzip はバイト）で確かめ、すべて通ったときだけ `data/isct-data/` を入れ替える。1 つでも失敗したら何も書かない。
 - 写すのは校暦・重要日程・期末試験・試験期間中の授業・個別の授業日程（全年度）と、教室表（版 1）・キャンパスマップ（版 3）。授業カタログ・学系・科目は段階1では写さない。地図と教室表は版を決めて読み、新しい版が出ても勝手に切り替えない（`src/lib/isct-hash.ts`）。
+- 場所のページの地図は、Isct-Data のキャンパスマップの建物の形と、`content/map-background/` の背景（OpenStreetMap から `scripts/fetch-map-background.ts` で取り出した道・線路・駅・緑地）を、ビルドで 1 枚の SVG にする（`src/components/CampusMap.astro`）。拡大は CSS の 3 段、建物の選択は `:target` で、JS は使わない（ADR 0007）。
 - `src/data/isct-data.ts` がビルド時に読み、使う部分の形を zod で確かめる。形が違えばビルドが止まる。
 - `.github/workflows/sync-data.yml` が毎日 05:00 JST に動く。`pnpm verify` と E2E を通し、変更があれば main に直接コミットする。変更がなくても毎日作り直して本番へ配信する（ビルドした日で決まる表示を新しくするため）（GITHUB_TOKEN のプッシュでは `ci.yml` が動かないため、このワークフローから `deploy.yml` を呼ぶ）。
 

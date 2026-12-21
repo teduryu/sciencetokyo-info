@@ -73,13 +73,24 @@ test('サイト内検索で教室番号から場所のページの節に行け�
   await expect(page.locator(':target')).toBeVisible();
 });
 
-test('地図や表から建物に飛ぶと、その建物のカードが目印つきで見える', async ({ page }) => {
+test('地図の横の一覧から建物を選ぶと、その建物の部屋が横の欄に出る', async ({ page }) => {
   await page.goto('/places/');
   const link = page.locator('.building-index a').first();
   const href = await link.getAttribute('href');
   await link.click();
   await expect(page).toHaveURL(new RegExp(`${href?.split('#')[1]}$`));
   await expect(page.locator(':target')).toBeVisible();
+  // 一覧は隠れ、建物の欄に戻るリンクがある
+  await expect(page.locator('.panel-index').first()).toBeHidden();
+});
+
+test('地図は JS なしで 2 倍に拡大できる', async ({ page }) => {
+  await page.goto('/places/');
+  const map = page.locator('.campus-map').first();
+  const before = (await map.locator('svg').boundingBox())?.width ?? 0;
+  await map.getByText('2倍', { exact: true }).click();
+  const after = (await map.locator('svg').boundingBox())?.width ?? 0;
+  expect(after).toBeGreaterThan(before * 1.5);
 });
 
 test('試験のページの検索は試験のページだけを返す', async ({ page }) => {

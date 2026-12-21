@@ -1,0 +1,107 @@
+---
+/**
+ * 建物の部屋の一覧。教室番号は id 付きの見出しにする（Pagefind は見出しごとに結果を分けるので、
+ * 「W9-323」で探すとその教室に直接飛べる）。教室の別名は索引にだけ入れる。
+ */
+import { t } from '../i18n';
+
+interface Props {
+  rooms: {
+    id: string;
+    code?: string | undefined;
+    name?: { ja: string } | undefined;
+    aliases: string[];
+  }[];
+  building: string;
+  campus: string;
+}
+
+const { rooms, building, campus } = Astro.props;
+---
+
+<ul class="rooms">
+  {
+    rooms.map((r) => (
+      <li>
+        <h3
+          id={`r-${r.id}`}
+          class:list={['room-code', { 'name-only': !r.code }]}
+          data-aliases={r.aliases.join(' ')}
+          data-pagefind-index-attrs="data-aliases"
+        >
+          {r.code ?? r.name?.ja}
+        </h3>
+        {r.code && r.name && <span class="room-name">{r.name.ja}</span>}
+        <p class="for-search" aria-hidden="true">
+          {t.places.roomContext(building, campus)}
+        </p>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .rooms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.2rem 0.75rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-sm);
+  }
+
+  .rooms li {
+    position: relative;
+    display: flex;
+    gap: 0.4rem;
+    min-width: 0;
+    padding: 0.2rem 0.35rem;
+    border-radius: var(--radius-sm);
+  }
+
+  .rooms li:has(:target) {
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+
+  .rooms li:has(:target) .room-code,
+  .rooms li:has(:target) .room-name {
+    color: var(--notice-fg);
+  }
+
+  /* 教室番号は途中で折らない。番号のない部屋は名前なので折ってよい */
+  .room-code {
+    flex: none;
+    margin: 0;
+    white-space: nowrap;
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    letter-spacing: normal;
+    line-height: inherit;
+    scroll-margin-top: 2rem;
+  }
+
+  .room-code.name-only {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .room-name {
+    min-width: 0;
+    color: var(--fg-secondary);
+    overflow-wrap: anywhere;
+  }
+
+  .for-search {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

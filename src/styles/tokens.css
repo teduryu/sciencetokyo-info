@@ -29,6 +29,15 @@
     --notice-fg: oklch(0.36 0.08 65);
     --notice-border: oklch(0.83 0.1 80);
 
+    /* 場所のページの地図の背景（このサイトだけの追加。ADR 0007） */
+    --map-ground: oklch(0.975 0.004 95);
+    --map-campus: oklch(0.955 0.012 95);
+    --map-green: oklch(0.92 0.05 145);
+    --map-water: oklch(0.86 0.05 230);
+    --map-road: oklch(0.88 0.006 260);
+    --map-path: oklch(0.7 0.01 260);
+    --map-rail: oklch(0.55 0.02 260);
+
     /* 影と背面の暗幕（ライトでは文字色、ダークでは黒を薄めて使う） */
     --shadow-ink: oklch(0.16 0.005 260);
 
@@ -79,6 +88,14 @@
       --notice-bg: oklch(0.26 0.04 75);
       --notice-fg: oklch(0.89 0.08 85);
       --notice-border: oklch(0.46 0.08 75);
+
+      --map-ground: oklch(0.2 0.005 260);
+      --map-campus: oklch(0.23 0.008 95);
+      --map-green: oklch(0.29 0.04 145);
+      --map-water: oklch(0.33 0.05 230);
+      --map-road: oklch(0.36 0.006 260);
+      --map-path: oklch(0.5 0.01 260);
+      --map-rail: oklch(0.65 0.02 260);
 
       --shadow-ink: oklch(0 0 0);
     }
