@@ -55,7 +55,7 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
         {isHome ? (
           <h1 class="site-name">{t.siteName}</h1>
         ) : (
-          <a class="site-name tap-target" href={ROUTES.home}>{t.siteName}</a>
+          <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
         )}
         <nav class="site-nav" aria-label={t.navLabel}>
           <ul>
@@ -97,7 +97,7 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
   .top-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.5rem;
+    gap: 0.25rem 1.5rem;
     align-items: center;
     justify-content: space-between;
     padding-top: clamp(0.5rem, 2vw, 1rem);
@@ -105,6 +105,7 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
   }
 
   .site-name {
+    padding-block: 0.5rem;
     font-size: var(--text-base);
     font-weight: 600;
     letter-spacing: normal;
