@@ -91,6 +91,7 @@ export const ja = {
     mapNote: '建物の形だけの静的な地図です。記号のある建物に記号を書いています。',
     buildingsHeading: (campus: string) => `${campus}の建物と教室`,
     roomCount: (n: number) => `教室 ${n}`,
+    toMap: (campus: string) => `${campus}の地図へ`,
     noRooms: '教室表に載っている教室はありません。',
     shopsHeading: '食堂・店',
     shopsNote: '営業時間と休業日は変わるので、公式の案内で確かめてください。',
