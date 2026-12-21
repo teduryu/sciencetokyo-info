@@ -47,8 +47,6 @@ const tsOf = (key: string) => {
 <BaseLayout wide title={t.schedule.title} searchPage={t.schedule.title} description={t.schedule.description}>
   <article class="prose">
     <h1>{t.schedule.title}</h1>
-    <p class="lead">{t.schedule.lead}</p>
-    <p class="meta">{t.schedule.builtOn(formatDay(today, true))}</p>
 
     {
       current && current.quarters.length > 0 && (
@@ -73,8 +71,10 @@ const tsOf = (key: string) => {
                 {current.quarters.map((q) => (
                   <tr class:list={[{ current: q.current }]}>
                     <th scope="row">
-                      {q.quarter}
-                      {q.current && <span class="q-badge">{t.schedule.currentQuarter}</span>}
+                      <span class="q-name">
+                        {q.quarter}
+                        {q.current && <span class="q-badge">{t.schedule.currentQuarter}</span>}
+                      </span>
                     </th>
                     <td>
                       {q.teaching.map((r) => (
@@ -169,6 +169,7 @@ const tsOf = (key: string) => {
         ))
       }
     </ul>
+    <p class="meta updated">{t.schedule.builtOn(formatDay(today, true))}</p>
   </article>
 </BaseLayout>
 
@@ -229,12 +230,16 @@ const tsOf = (key: string) => {
     background-color: var(--bg-subtle);
   }
 
+  /* th は表のセルのままにして、行の高さまで伸ばす（flex にすると罫線と背景がずれる）。 */
   .quarter-table tbody th {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
     font-weight: 600;
     white-space: nowrap;
+  }
+
+  .q-name {
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
   }
 
   .q-badge {
@@ -289,6 +294,10 @@ const tsOf = (key: string) => {
       border-color: var(--accent);
       color: var(--accent);
     }
+  }
+
+  .updated {
+    margin-top: 1.5rem;
   }
 
   details {
