@@ -276,12 +276,6 @@ function roomLink(text: string): string | undefined {
     .row {
       grid-template-columns: minmax(0, 1fr) 12rem;
     }
-
-    .rooms,
-    .where {
-      justify-self: start;
-      text-align: start;
-    }
   }
 
   /* PC の広い枠では、建物の名前まで 1 列に収める */
@@ -361,5 +355,14 @@ function roomLink(text: string): string | undefined {
 
   .cancelled .name {
     color: var(--fg-muted);
+  }
+
+  /* 広い幅では、教室と建物を列の左にそろえて表のように読む（狭い幅は右端に寄せる）。 */
+  @media (min-width: 34rem) {
+    .rooms,
+    .where {
+      justify-self: start;
+      text-align: start;
+    }
   }
 </style>
