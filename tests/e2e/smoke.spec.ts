@@ -65,6 +65,17 @@ test('サイト内検索で教室番号から場所のページの節に行け�
   await expect(first).toBeVisible({ timeout: 15_000 });
   await first.click();
   await expect(page).toHaveURL(/\/places\/.*#/);
+  // 教室は閉じた建物のカードの中にある。飛んだ先の教室が見えている（カードが開いている）ことまで確かめる。
+  await expect(page.locator(':target')).toBeVisible();
+});
+
+test('地図や表から建物に飛ぶと、その建物のカードが目印つきで見える', async ({ page }) => {
+  await page.goto('/places/');
+  const link = page.locator('.building-index a').first();
+  const href = await link.getAttribute('href');
+  await link.click();
+  await expect(page).toHaveURL(new RegExp(`${href?.split('#')[1]}$`));
+  await expect(page.locator(':target')).toBeVisible();
 });
 
 test('試験のページの検索は試験のページだけを返す', async ({ page }) => {

@@ -18,7 +18,7 @@ export const ENTRANCES = [
   'howto',
 ] as const satisfies readonly RouteKey[];
 
-/** トップのサイト内検索の節の id。ナビの「検索」から飛ぶ。 */
+/** トップのサイト内検索の節の id。 */
 export const SEARCH_ID = 'search';
 
 /** 場所のページの建物・教室への固定のリンク。 */
