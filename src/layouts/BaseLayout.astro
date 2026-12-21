@@ -5,7 +5,7 @@ import UnofficialNotice from '../components/UnofficialNotice.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
-import { ROUTES } from '../lib/routes';
+import { ENTRANCES, ROUTES, SEARCH_ID } from '../lib/routes';
 
 interface Props {
   title?: string;
@@ -25,6 +25,8 @@ const baseUrl = Astro.site ?? SITE.url;
 const canonicalUrl = new URL(pathname, baseUrl).toString();
 const robotsNoindex = noindex || !SITE.indexable;
 const isHome = pathname === ROUTES.home;
+const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
+const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
 ---
 
 <!doctype html>
@@ -48,13 +50,31 @@ const isHome = pathname === ROUTES.home;
     <meta property="og:url" content={canonicalUrl} />
   </head>
   <body>
-    <header class="shell site-top">
-      {isHome ? (
-        <p class="site-name">{t.siteName}</p>
-      ) : (
-        <a class="site-name tap-target" href={ROUTES.home}>{t.siteName}</a>
-      )}
-      <UnofficialNotice />
+    <header class="site-top">
+      <div class="shell top-bar">
+        {isHome ? (
+          <h1 class="site-name">{t.siteName}</h1>
+        ) : (
+          <a class="site-name tap-target" href={ROUTES.home}>{t.siteName}</a>
+        )}
+        <nav class="site-nav" aria-label={t.navLabel}>
+          <ul>
+            {ENTRANCES.map((key) => (
+              <li>
+                <a href={ROUTES[key]} aria-current={current === key ? 'page' : undefined}>
+                  {t.nav[key]}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href={searchHref}>{t.search.navLink}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+      <div class="shell notice">
+        <UnofficialNotice />
+      </div>
     </header>
     <main
       class="shell site-main"
@@ -72,14 +92,23 @@ const isHome = pathname === ROUTES.home;
   .site-top {
     display: grid;
     gap: 0.75rem;
-    padding-top: clamp(1rem, 4vw, 2rem);
+  }
+
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: clamp(0.5rem, 2vw, 1rem);
+    border-bottom: 1px solid var(--border-subtle);
   }
 
   .site-name {
-    justify-self: start;
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     font-weight: 600;
-    color: var(--fg-secondary);
+    letter-spacing: normal;
+    color: var(--fg-primary);
     transition: color var(--duration-fast) ease;
   }
 
@@ -89,6 +118,40 @@ const isHome = pathname === ROUTES.home;
 
   @media (hover: hover) {
     a.site-name:hover {
+      color: var(--accent);
+    }
+  }
+
+  .site-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    margin-inline: -0.6rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* タップできる高さを約 44px にし、今いるページは下線と色で示す */
+  .site-nav a {
+    display: block;
+    padding: 0.7rem 0.6rem 0.6rem;
+    border-bottom: 2px solid transparent;
+    color: var(--fg-secondary);
+    text-decoration: none;
+    transition: color var(--duration-fast) ease;
+  }
+
+  .site-nav a[aria-current='page'] {
+    border-bottom-color: var(--accent);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .site-nav a:active {
+    color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .site-nav a:hover {
       color: var(--accent);
     }
   }

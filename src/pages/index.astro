@@ -5,7 +5,7 @@ import { loadYears } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { academicYearOf, addDays, daysBetween, formatDay, tokyoDate } from '../lib/dates';
-import { ENTRANCES, ROUTES } from '../lib/routes';
+import { ENTRANCES, ROUTES, SEARCH_ID } from '../lib/routes';
 import { buildSchedule } from '../lib/schedule';
 import { dayStatus, dayStatuses, upcomingDeadlines } from '../lib/today';
 
@@ -35,10 +35,7 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 
 <BaseLayout>
   <div class="home">
-    <section class="intro">
-      <h1>{t.siteName}</h1>
-      <p class="lead">{t.home.lead}</p>
-    </section>
+    <p class="lead">{t.home.lead}</p>
 
     <section class="today" data-today data-kind={todayStatus.kind} aria-labelledby="today">
       <h2 id="today">
@@ -69,7 +66,7 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
       />
     </section>
 
-    <section class="site-search" aria-label={t.search.label}>
+    <section class="site-search" id={SEARCH_ID} aria-label={t.search.label}>
       <Search id="q" />
     </section>
 
@@ -100,16 +97,11 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 <style>
   .home {
     display: grid;
-    gap: var(--space-section);
+    gap: 2rem;
   }
 
-  .intro {
-    display: grid;
-    gap: 0.75rem;
-  }
-
-  h1 {
-    font-size: var(--font-size-page-title);
+  .site-search {
+    scroll-margin-top: 1rem;
   }
 
   .lead {
@@ -196,6 +188,7 @@ const todayData = JSON.stringify({ statuses, deadlines, deadlineHref: ROUTES.sch
 
   .entrances a {
     display: grid;
+    align-content: start;
     gap: 0.2rem;
     height: 100%;
     padding: 1rem 1.1rem;
