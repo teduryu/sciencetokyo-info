@@ -119,6 +119,13 @@ function roomLink(text: string): string | undefined {
     border-radius: var(--radius-md);
   }
 
+  /* PC の広い枠では、建物の名前まで 1 列に収める */
+  @media (min-width: 56rem) {
+    .row {
+      grid-template-columns: 5rem minmax(0, 1fr) 16rem;
+    }
+  }
+
   @media (max-width: 34rem) {
     .row {
       grid-template-columns: 4.6rem 1fr;
