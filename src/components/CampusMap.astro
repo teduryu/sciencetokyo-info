@@ -210,6 +210,8 @@ const credit = background ? background.source.attribution : attribution.join(' /
   svg {
     display: block;
     width: 100%;
+    /* reset.css の max-width: 100% を外して、枠より大きく描けるようにする */
+    max-width: none;
     height: auto;
   }
 
