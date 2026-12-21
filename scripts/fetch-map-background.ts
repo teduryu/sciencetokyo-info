@@ -13,7 +13,14 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { type Position, roundPosition, simplifyLine } from '../src/lib/map.ts';
 
-const ENDPOINT = process.env.OVERPASS_URL ?? 'https://overpass-api.de/api/interpreter';
+/** 混んでいて断られたら次の Overpass へ回す。 */
+const ENDPOINTS = process.env.OVERPASS_URL
+  ? [process.env.OVERPASS_URL]
+  : [
+      'https://overpass-api.de/api/interpreter',
+      'https://overpass.private.coffee/api/interpreter',
+      'https://overpass.kumi.systems/api/interpreter',
+    ];
 const OUT_DIR = path.resolve('content/map-background');
 const CAMPUSES: Record<string, { margin: [number, number] }> = {
   ookayama: { margin: [0.0012, 0.001] },
@@ -107,18 +114,36 @@ const toPositions = (g: OsmGeom[]): Position[] => g.map((p) => roundPosition([p.
 const closed = (ps: Position[]) =>
   ps.length > 3 && ps[0]?.[0] === ps.at(-1)?.[0] && ps[0]?.[1] === ps.at(-1)?.[1];
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function overpass(campus: string, q: string): Promise<{ elements: OsmElement[] }> {
+  const errors: string[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    for (const endpoint of ENDPOINTS) {
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'User-Agent': 'sciencetokyo-info map background (static site build)',
+          },
+          body: new URLSearchParams({ data: q }),
+        });
+        if (res.ok) return (await res.json()) as { elements: OsmElement[] };
+        errors.push(`${endpoint}: HTTP ${res.status}`);
+      } catch (e) {
+        errors.push(`${endpoint}: ${(e as Error).message}`);
+      }
+      await sleep(5000);
+    }
+    await sleep(20000 * (attempt + 1));
+  }
+  throw new Error(`${campus}: ${errors.join(' / ')}`);
+}
+
 async function fetchCampus(campus: string, margin: [number, number]) {
   const bbox = bboxOf(campus, margin);
-  const res = await fetch(ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': 'sciencetokyo-info map background (static site build)',
-    },
-    body: new URLSearchParams({ data: query(bbox) }),
-  });
-  if (!res.ok) throw new Error(`${campus}: HTTP ${res.status}`);
-  const json = (await res.json()) as { elements: OsmElement[] };
+  const json = await overpass(campus, query(bbox));
 
   const lines: { kind: Kind; coords: Position[] }[] = [];
   const areas: { kind: AreaKind; rings: Position[][] }[] = [];
@@ -179,7 +204,7 @@ async function main(): Promise<void> {
       `${campus}: areas ${data.areas.length}, lines ${data.lines.length}, stations ${data.stations.length}`,
     );
     // Overpass の利用の決まりに合わせて、続けて問い合わせない。
-    await new Promise((r) => setTimeout(r, 5000));
+    await sleep(5000);
   }
 }
 
