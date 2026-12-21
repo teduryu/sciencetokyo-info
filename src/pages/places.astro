@@ -92,11 +92,19 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
           </ul>
           {c.buildings.map((b) => (
             <section class="building" id={`b-${b.id}`} aria-labelledby={`bh-${b.id}`}>
-              <h3 id={`bh-${b.id}`}>
-                {b.code && <span class="code">{b.code}</span>}
-                {b.name.ja}
-                {b.rooms.length > 0 && <span class="count">{t.places.roomCount(b.rooms.length)}</span>}
-              </h3>
+              {/* 教室に飛んだときも建物とキャンパスが見えるように、見出しは節の上に留める。 */}
+              <div class="building-head">
+                <h3 id={`bh-${b.id}`}>
+                  {b.code && <span class="code">{b.code}</span>}
+                  {b.name.ja}
+                  {b.rooms.length > 0 && <span class="count">{t.places.roomCount(b.rooms.length)}</span>}
+                </h3>
+                {c.shapes.length > 1 && (
+                  <a class="to-map" href={`#${c.key}`}>
+                    {t.places.toMap(c.name)}
+                  </a>
+                )}
+              </div>
               {b.rooms.length > 0 && (
                 <ul class="rooms">
                   {b.rooms.map((r) => (
@@ -195,6 +203,29 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     font-size: var(--text-sm);
   }
 
+  .building-head {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    background-color: var(--bg-canvas);
+  }
+
+  .building-head h3 {
+    margin-top: 0;
+  }
+
+  .to-map {
+    font-size: var(--text-xs);
+  }
+
   .building h3 {
     display: flex;
     flex-wrap: wrap;
@@ -228,6 +259,8 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .rooms li {
+    /* 留めた建物の見出しの下に隠れないように */
+    scroll-margin-top: 6rem;
     display: flex;
     gap: 0.4rem;
     padding: 0.15rem 0.3rem;

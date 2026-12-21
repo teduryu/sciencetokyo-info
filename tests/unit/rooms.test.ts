@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { loadRooms } from '../../src/data/isct-data';
-import { compareRoomCodes, createRoomLookup, roomKey } from '../../src/lib/rooms';
+import {
+  compareRoomCodes,
+  createPlaceResolver,
+  createRoomLookup,
+  roomKey,
+} from '../../src/lib/rooms';
 
 const table = {
   buildings: [{ id: 'b6', aliases: ['南6号館', 'S6'] }],
@@ -49,5 +54,32 @@ describe('教室の引き方（Isct-Data の docs/rooms.md）', () => {
     for (const item of [...rooms.rooms, ...rooms.buildings]) {
       for (const alias of item.aliases) expect(roomKey(alias)).toBe(alias);
     }
+  });
+});
+
+describe('教室から建物名とキャンパスを引く', () => {
+  const { placesOf } = createPlaceResolver({
+    campuses: { ookayama: { ja: '大岡山' } },
+    buildings: [
+      { id: 'bm', campus: 'ookayama', name: { ja: '本館' }, aliases: ['本館', 'M'] },
+      { id: 'bw9', campus: 'ookayama', name: { ja: '大岡山西9号館' }, aliases: ['西9号館', 'W9'] },
+    ],
+    rooms: [
+      { id: 'rm1', buildingId: 'bm', aliases: ['M-374'] },
+      { id: 'rw1', buildingId: 'bw9', aliases: ['W9-323'] },
+      { id: 'rw2', buildingId: 'bw9', aliases: ['W9-324'] },
+    ],
+    lists: [],
+    notRooms: ['オンライン'],
+  });
+
+  it('建物名にキャンパス名が含まれなければ後ろに付け、含まれれば重複させない', () => {
+    expect(placesOf(['M-374'])).toEqual(['本館（大岡山）']);
+    expect(placesOf(['W9-323'])).toEqual(['大岡山西9号館']);
+  });
+
+  it('同じ建物の教室が複数あっても 1 つにまとめ、建物名指定や不明な書き方も扱う', () => {
+    expect(placesOf(['W9-323', 'W9-324'])).toEqual(['大岡山西9号館']);
+    expect(placesOf(['本館', 'オンライン', '不明'])).toEqual(['本館（大岡山）']);
   });
 });

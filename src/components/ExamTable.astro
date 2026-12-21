@@ -3,7 +3,7 @@ import { loadRooms } from '../data/isct-data';
 import { t } from '../i18n';
 import { formatDay } from '../lib/dates';
 import { type ExamLike, formatSlot, groupByDate, roomList } from '../lib/exams';
-import { createRoomLookup } from '../lib/rooms';
+import { createPlaceResolver } from '../lib/rooms';
 import { buildingHref, roomHref } from '../lib/routes';
 
 interface Props {
@@ -18,7 +18,7 @@ const Heading = level === 3 ? 'h3' : 'h4';
 // 検索すると日ごとの塊ではなく科目ごとに出る。
 const CourseHeading = level === 3 ? 'h4' : 'h5';
 const days = groupByDate(entries);
-const lookup = createRoomLookup(loadRooms());
+const { lookup, placesOf } = createPlaceResolver(loadRooms());
 
 /** 教室表で 1 つの教室か建物に決まる書き方だけ、場所のページへつなぐ。 */
 function roomLink(text: string): string | undefined {
@@ -41,6 +41,7 @@ function roomLink(text: string): string | undefined {
       <ol class="rows">
         {day.entries.map((e) => {
           const rooms = roomList(e);
+          const places = placesOf(rooms);
           return (
             <li class:list={['row', { cancelled: e.status === 'cancelled' }]}>
               <span class="slot" data-pagefind-ignore>{formatSlot(e)}</span>
@@ -69,6 +70,7 @@ function roomLink(text: string): string | undefined {
                       );
                     })
                   : t.exams.noRoom}
+                {places.length > 0 && <span class="where">{places.join('、')}</span>}
               </span>
             </li>
           );
@@ -135,7 +137,15 @@ function roomLink(text: string): string | undefined {
   }
 
   .rooms {
+    display: grid;
+    align-content: start;
+    gap: 0.1rem;
     overflow-wrap: anywhere;
+  }
+
+  .where {
+    font-size: var(--text-xs);
+    color: var(--fg-muted);
   }
 
   .rooms a {
