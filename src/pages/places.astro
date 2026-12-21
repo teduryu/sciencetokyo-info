@@ -121,7 +121,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
                       */}
                       <h4
                         id={`r-${r.id}`}
-                        class="room-code"
+                        class:list={['room-code', { 'name-only': !r.code }]}
                         data-aliases={r.aliases.join(' ')}
                         data-pagefind-index-attrs="data-aliases"
                       >
@@ -286,6 +286,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     color: var(--notice-fg);
   }
 
+  /* 教室番号は途中で折らない。番号のない部屋は名前なので折ってよい */
   .room-code {
     flex: none;
     white-space: nowrap;
@@ -300,6 +301,19 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .rooms li {
     position: relative;
+    min-width: 0;
+  }
+
+  .room-code.name-only {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .room-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .for-search {
