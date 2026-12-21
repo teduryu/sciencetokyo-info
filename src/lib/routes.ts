@@ -24,3 +24,8 @@ export const SEARCH_ID = 'search';
 /** 場所のページの建物・教室への固定のリンク。 */
 export const buildingHref = (id: string) => `${ROUTES.places}#b-${id}`;
 export const roomHref = (id: string) => `${ROUTES.places}#r-${id}`;
+
+/** 場所のページの地図で、建物の形に付ける class。横の欄には sel- を前に付けた class を付け、選んだ建物に色を付ける。 */
+export function buildingShapeClass(campus: string, index: number): string {
+  return `bld-${campus}-${index}`;
+}

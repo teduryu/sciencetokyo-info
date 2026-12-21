@@ -8,7 +8,7 @@ import { loadShops } from '../data/shops';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { compareRoomCodes, createRoomLookup, roomIdsUsed, splitByUse } from '../lib/rooms';
-import { buildingHref } from '../lib/routes';
+import { buildingHref, buildingShapeClass } from '../lib/routes';
 
 /** 段階1は理工学系のキャンパスだけ。 */
 const CAMPUSES = ['ookayama', 'suzukakedai', 'tamachi'] as const;
@@ -70,6 +70,16 @@ const campuses = CAMPUSES.map((key) => {
     withRooms,
     mapOnly,
     shapes: map.buildings.filter((b) => b.campus === key),
+    /** 建物の欄に付ける class（地図の形と同じ番号）。地図にない建物は付けない。 */
+    panelClass: (() => {
+      const index = new Map(
+        map.buildings.filter((b) => b.campus === key).map((b, i) => [b.id, i] as const),
+      );
+      return (id: string) => {
+        const i = index.get(id);
+        return i === undefined ? undefined : `sel-${buildingShapeClass(key, i)}`;
+      };
+    })(),
     background: loadMapBackground(key),
     shops: shops.campuses.find((c) => c.campus === key),
   };
@@ -142,7 +152,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
               {c.buildings.map((b) => {
                 const split = splitByUse(b.rooms, usedIds);
                 return (
-                  <section class="building-panel" id={`b-${b.id}`} aria-label={b.name.ja}>
+                  <section
+                    class:list={['building-panel', c.panelClass(b.id)]}
+                    id={`b-${b.id}`}
+                    aria-label={b.name.ja}
+                  >
                     <p class="panel-head">
                       <span class="building-title">
                         {b.code && <span class="code">{b.code}</span>}
@@ -173,7 +187,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
                 );
               })}
               {c.mapOnly.map((b) => (
-                <section class="building-panel" id={`b-${b.id}`} aria-label={b.name.ja}>
+                <section
+                  class:list={['building-panel', c.panelClass(b.id)]}
+                  id={`b-${b.id}`}
+                  aria-label={b.name.ja}
+                >
                   <p class="panel-head">
                     <span class="building-title">
                       {b.code && <span class="code">{b.code}</span>}

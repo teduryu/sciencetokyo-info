@@ -16,7 +16,7 @@ import {
   type Projection,
   shapePath,
 } from '../lib/map';
-import { buildingHref } from '../lib/routes';
+import { buildingHref, buildingShapeClass } from '../lib/routes';
 
 interface Props {
   campusKey: string;
@@ -36,7 +36,7 @@ const line = (coords: Position[]) =>
 
 const shapes = buildings.map((b, i) => ({
   id: b.id,
-  cls: `bld-${campusKey}-${i}`,
+  cls: buildingShapeClass(campusKey, i),
   name: b.name.ja,
   code: b.codes[0],
   d: shapePath(b.footprint as MultiPolygon, projection),
@@ -47,16 +47,21 @@ const areas = (background?.areas ?? []).map((a) => ({
   d: shapePath([a.rings], projection),
 }));
 const lines = (background?.lines ?? []).map((l) => ({ kind: l.kind, d: line(l.coords) }));
-const stations = (background?.stations ?? []).map((s) => ({
-  name: s.name.endsWith('駅') ? s.name : `${s.name}駅`,
-  at: projection.project(s.coord),
-}));
+const stations = (background?.stations ?? []).map((s) => {
+  const at = projection.project(s.coord);
+  // 右端に近い駅は、名前を左に書いて枠からはみ出さないようにする。
+  const left = at[0] > projection.width - 160;
+  return { name: s.name.endsWith('駅') ? s.name : `${s.name}駅`, at, left };
+});
 
-/** 選んだ建物に色を付ける規則。欄の #b-<id> が :target か、その中の教室が :target のとき。 */
+/**
+ * 選んだ建物に色を付ける規則。欄（class="sel-<建物の class>"）が :target か、その中の教室が :target のとき。
+ * 欄の側は buildingPanelClass() で同じ名前を付ける。
+ */
 const highlight = shapes
   .map(
     (s) =>
-      `.campus-layout:has(#b-${s.id}:target,#b-${s.id} :target) .${s.cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`,
+      `.campus-layout:has(.sel-${s.cls}:target,.sel-${s.cls} :target) .${s.cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`,
   )
   .join('\n');
 
@@ -111,7 +116,12 @@ const credit = background ? background.source.attribution : attribution.join(' /
           stations.map((s) => (
             <g class="station">
               <circle cx={s.at[0]} cy={s.at[1]} r="7" />
-              <text x={s.at[0] + 12} y={s.at[1]} dominant-baseline="central">
+              <text
+                x={s.left ? s.at[0] - 12 : s.at[0] + 12}
+                y={s.at[1]}
+                text-anchor={s.left ? 'end' : 'start'}
+                dominant-baseline="central"
+              >
                 {s.name}
               </text>
             </g>
