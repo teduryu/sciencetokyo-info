@@ -128,9 +128,9 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
                         {r.code ?? r.name?.ja}
                       </h4>
                       {r.code && r.name && <span class="room-name">{r.name.ja}</span>}
-                      <span class="for-search" aria-hidden="true">
+                      <p class="for-search" aria-hidden="true">
                         {t.places.roomContext(b.name.ja, c.name)}
-                      </span>
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -275,14 +275,21 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .rooms li {
+    position: relative;
     display: flex;
     gap: 0.4rem;
+    min-width: 0;
     padding: 0.15rem 0.3rem;
     border-radius: var(--radius-sm);
   }
 
   .rooms li:has(:target) {
     background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+
+  .rooms li:has(:target) .room-code,
+  .rooms li:has(:target) .room-name {
     color: var(--notice-fg);
   }
 
@@ -299,11 +306,6 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     scroll-margin-top: 6rem;
   }
 
-  .rooms li {
-    position: relative;
-    min-width: 0;
-  }
-
   .room-code.name-only {
     flex: 1 1 auto;
     min-width: 0;
@@ -313,6 +315,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .room-name {
     min-width: 0;
+    color: var(--fg-secondary);
     overflow-wrap: anywhere;
   }
 
@@ -323,9 +326,5 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
-  }
-
-  .room-name {
-    color: var(--fg-secondary);
   }
 </style>

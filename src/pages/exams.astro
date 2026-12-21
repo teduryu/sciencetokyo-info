@@ -94,7 +94,7 @@ const sourcesOf = (q: QuarterData) =>
           )}
 
           {latest.exams.graduate && (
-            <details>
+            <details data-pagefind-ignore>
               <summary>{t.exams.graduateHeading(label(latest))}</summary>
               <ExamTable entries={latest.exams.graduate.entries} level={4} />
             </details>
@@ -119,7 +119,7 @@ const sourcesOf = (q: QuarterData) =>
         <>
           <h2 id="older">{t.exams.olderHeading}</h2>
           {older.map((q) => (
-            <details>
+            <details data-pagefind-ignore>
               <summary>{t.exams.examsHeading(label(q))}</summary>
               <ExamTable entries={q.exams.undergraduate?.entries ?? []} level={4} />
             </details>
