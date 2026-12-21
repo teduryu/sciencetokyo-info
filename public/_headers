@@ -1,4 +1,4 @@
-# X-Robots-Tag: noindex は段階1がそろうまで検索に載せないため。公開のときに src/config/site.ts の indexable と一緒に外す。
+# 本番は検索に載せる（2026-12-21、ADR 0001）。PR のプレビューには deploy.yml が配信の前に X-Robots-Tag: noindex を足す。
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
@@ -6,7 +6,6 @@
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
   Cache-Control: public, max-age=300
-  X-Robots-Tag: noindex
 
 /_astro/*
   ! Cache-Control

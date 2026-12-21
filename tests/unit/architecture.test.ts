@@ -79,6 +79,15 @@ describe('設計の決まり（静的）', () => {
     ).toBe(!SITE.indexable);
   });
 
+  it('PR のプレビューは本番の設定に関係なく noindex で配信する', () => {
+    const deploy = fs.readFileSync(path.join(ROOT, '.github/workflows/deploy.yml'), 'utf8');
+    const preview = deploy.slice(
+      deploy.indexOf('deploy-preview:'),
+      deploy.indexOf('deploy-production:'),
+    );
+    expect(preview).toMatch(/X-Robots-Tag: noindex\\n' >> dist\/_headers/);
+  });
+
   it('サイト内 URL は src/lib/routes.ts の外で直書きしない', () => {
     const routesFile = path.join(ROOT, 'src/lib/routes.ts');
     for (const file of walkFiles(path.join(ROOT, 'src'), ['.astro', '.ts'])) {

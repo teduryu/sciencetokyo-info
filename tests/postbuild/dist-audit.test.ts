@@ -29,12 +29,12 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
-  it('検索に載せない間は全ページに noindex がある', () => {
-    if (SITE.indexable) return;
+  it('noindex は検索に載せるかの設定に合っている（404 は常に noindex）', () => {
     for (const file of htmlFiles()) {
-      expect(fs.readFileSync(file, 'utf8'), `noindex がない: ${file}`).toContain(
-        '<meta name="robots" content="noindex">',
-      );
+      const html = fs.readFileSync(file, 'utf8');
+      const has = html.includes('<meta name="robots" content="noindex">');
+      const is404 = path.relative(DIST_DIR, file) === '404.html';
+      expect(has, `noindex の有無が違う: ${file}`).toBe(is404 || !SITE.indexable);
     }
   });
 
