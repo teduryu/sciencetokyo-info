@@ -93,6 +93,8 @@ export const ja = {
     toMap: (campus: string) => `${campus}の地図へ`,
     roomContext: (building: string, campus: string) => `${building}（${campus}キャンパス）`,
     noRooms: '教室表に載っている教室はありません。',
+    otherBuildings: (n: number) => `その他の建物（${n} 棟・教室表の記載なし）`,
+    campusNavLabel: 'キャンパスと施設',
     shopsHeading: '食堂・店',
     shopsNote: '営業時間と休業日は変わるので、公式の案内で確かめてください。',
     restaurants: 'レストラン',
