@@ -72,7 +72,7 @@ const { months, current } = Astro.props;
   .item {
     display: grid;
     /* 「12/31（木）〜1/10（日）」まで 1 行に収まる幅。狭いと次の列とくっつく。 */
-    grid-template-columns: 3.2rem 11.5rem 1fr;
+    grid-template-columns: 3.2rem minmax(11.5rem, max-content) 1fr;
     gap: 0.6rem;
     align-items: baseline;
     padding: 0.5rem 0.6rem;
