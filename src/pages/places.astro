@@ -1,5 +1,6 @@
 ---
 import CampusMap from '../components/CampusMap.astro';
+import Search from '../components/Search.astro';
 import { loadCampusMap, loadIndex, loadRooms } from '../data/isct-data';
 import { loadShops } from '../data/shops';
 import { t } from '../i18n';
@@ -62,7 +63,12 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   <article class="prose">
     <h1>{t.places.title}<span class="question">{t.places.question}</span></h1>
     <p class="lead">{t.places.lead}</p>
-    <p class="meta">{t.places.findHint}</p>
+    <Search
+      id="places-page-q"
+      filter={t.places.title}
+      label={t.search.placesLabel}
+      placeholder={t.search.placesPlaceholder}
+    />
 
     <nav aria-label="キャンパス" class="campus-nav">
       {campuses.map((c) => <a href={`#${c.key}`}>{c.name}</a>)}
@@ -108,13 +114,23 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
               {b.rooms.length > 0 && (
                 <ul class="rooms">
                   {b.rooms.map((r) => (
-                    <li
-                      id={`r-${r.id}`}
-                      data-aliases={r.aliases.join(' ')}
-                      data-pagefind-index-attrs="data-aliases"
-                    >
-                      {r.code && <span class="room-code">{r.code}</span>}
-                      {r.name && <span class="room-name">{r.name.ja}</span>}
+                    <li>
+                      {/*
+                        教室番号も id 付きの見出しにする。Pagefind は見出しごとに結果を分けるので、
+                        「W9-323」で探すとその教室に直接飛べる。教室の別名は索引にだけ入れる。
+                      */}
+                      <h4
+                        id={`r-${r.id}`}
+                        class="room-code"
+                        data-aliases={r.aliases.join(' ')}
+                        data-pagefind-index-attrs="data-aliases"
+                      >
+                        {r.code ?? r.name?.ja}
+                      </h4>
+                      {r.code && r.name && <span class="room-name">{r.name.ja}</span>}
+                      <span class="for-search" aria-hidden="true">
+                        {t.places.roomContext(b.name.ja, c.name)}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -259,22 +275,38 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .rooms li {
-    /* 留めた建物の見出しの下に隠れないように */
-    scroll-margin-top: 6rem;
     display: flex;
     gap: 0.4rem;
     padding: 0.15rem 0.3rem;
     border-radius: var(--radius-sm);
   }
 
-  .rooms li:target {
+  .rooms li:has(:target) {
     background-color: var(--notice-bg);
     color: var(--notice-fg);
   }
 
   .room-code {
+    font-size: inherit;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
+    letter-spacing: normal;
+    line-height: inherit;
+    /* 留めた建物の見出しの下に隠れないように */
+    scroll-margin-top: 6rem;
+  }
+
+  .rooms li {
+    position: relative;
+  }
+
+  .for-search {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .room-name {
