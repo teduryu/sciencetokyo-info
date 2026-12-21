@@ -13,7 +13,7 @@ export const ja = {
   },
   navLabel: 'サイトのページ',
   nav: {
-    home: 'トップ',
+    home: 'ホーム',
     schedule: '日程',
     exams: '試験',
     places: '場所',
