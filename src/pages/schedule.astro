@@ -33,7 +33,7 @@ const tsOf = (key: string) => {
 
 <BaseLayout title={t.schedule.title} searchPage={t.schedule.title} description={t.schedule.description}>
   <article class="prose">
-    <h1>{t.schedule.title}<span class="question">{t.schedule.question}</span></h1>
+    <h1>{t.schedule.title}</h1>
     <p class="lead">{t.schedule.lead}</p>
     <p class="meta">{t.schedule.builtOn(formatDay(today, true))}</p>
 
@@ -94,12 +94,6 @@ const tsOf = (key: string) => {
 </BaseLayout>
 
 <style>
-  .question {
-    margin-inline-start: 0.6rem;
-    font-size: var(--text-lg);
-    color: var(--fg-muted);
-  }
-
   details {
     margin-top: var(--space-section);
   }

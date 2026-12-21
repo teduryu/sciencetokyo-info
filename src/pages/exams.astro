@@ -63,7 +63,7 @@ const sourcesOf = (q: QuarterData) =>
 
 <BaseLayout wide title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
   <article class="prose">
-    <h1>{t.exams.title}<span class="question">{t.exams.question}</span></h1>
+    <h1>{t.exams.title}</h1>
     <p class="lead">{t.exams.lead}</p>
     <Search
       id="exam-page-q"
@@ -131,12 +131,6 @@ const sourcesOf = (q: QuarterData) =>
 </BaseLayout>
 
 <style>
-  .question {
-    margin-inline-start: 0.6rem;
-    font-size: var(--text-lg);
-    color: var(--fg-muted);
-  }
-
   .pending {
     padding: 0.6rem 0.8rem;
     border: 1px solid var(--notice-border);
