@@ -73,3 +73,36 @@ export function createRoomLookup(table: RoomTableLike) {
 export function compareRoomCodes(a: string, b: string): number {
   return a.localeCompare(b, 'ja', { numeric: true });
 }
+
+export interface RoomPlaceTableLike extends RoomTableLike {
+  campuses: Record<string, { ja: string }>;
+  buildings: { id: string; campus: string; name: { ja: string }; aliases: string[] }[];
+  rooms: { id: string; buildingId: string; aliases: string[] }[];
+}
+
+/** 教室や建物の書き方から、表示用の建物名（必要に応じてキャンパス付き）を引く。 */
+export function createPlaceResolver(table: RoomPlaceTableLike) {
+  const lookup = createRoomLookup(table);
+  const buildingById = new Map(table.buildings.map((b) => [b.id, b]));
+  const buildingOfRoom = new Map(table.rooms.map((r) => [r.id, r.buildingId]));
+
+  function placeName(buildingId: string | undefined): string | undefined {
+    const b = buildingId ? buildingById.get(buildingId) : undefined;
+    if (!b) return undefined;
+    const campus = table.campuses[b.campus]?.ja;
+    return campus && !b.name.ja.includes(campus) ? `${b.name.ja}（${campus}）` : b.name.ja;
+  }
+
+  /** 行の教室がある建物の名前（重なりは 1 つにまとめる）。 */
+  function placesOf(rooms: string[]): string[] {
+    const names = rooms.flatMap((room) => {
+      const r = lookup.read(room);
+      if (r.kind === 'rooms') return r.roomIds.map((id) => placeName(buildingOfRoom.get(id)));
+      if (r.kind === 'building' && r.buildingIds.length === 1) return [placeName(r.buildingIds[0])];
+      return [];
+    });
+    return [...new Set(names.filter((n): n is string => n !== undefined))];
+  }
+
+  return { lookup, placeName, placesOf };
+}
