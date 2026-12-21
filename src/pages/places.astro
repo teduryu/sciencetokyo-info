@@ -8,10 +8,7 @@ import { loadShops } from '../data/shops';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { compareRoomCodes, createRoomLookup, roomIdsUsed, splitByUse } from '../lib/rooms';
-import { buildingHref, buildingShapeClass } from '../lib/routes';
-
-/** 段階1は理工学系のキャンパスだけ。 */
-const CAMPUSES = ['ookayama', 'suzukakedai', 'tamachi'] as const;
+import { buildingHref, buildingShapeClass, PLACE_CAMPUSES, PLACES_MAP_CSS } from '../lib/routes';
 
 const rooms = loadRooms();
 const map = loadCampusMap();
@@ -37,7 +34,7 @@ for (const u of map.units) {
 }
 const displayCode = (id: string) => mapById.get(id)?.codes[0];
 
-const campuses = CAMPUSES.map((key) => {
+const campuses = PLACE_CAMPUSES.map((key) => {
   const name = rooms.campuses[key]?.ja ?? key;
   const buildings = rooms.buildings
     .filter((b) => b.campus === key)
@@ -95,6 +92,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 ---
 
 <BaseLayout wide title={t.places.title} searchPage={t.places.title} description={t.places.description}>
+  <link rel="stylesheet" href={PLACES_MAP_CSS} />
   <article class="prose">
     <h1>{t.places.title}</h1>
 

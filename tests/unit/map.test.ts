@@ -7,6 +7,7 @@ import {
   shapePath,
   simplifyLine,
 } from '../../src/lib/map';
+import { selectionCss } from '../../src/lib/routes';
 
 const square: MultiPolygon = [
   [
@@ -63,5 +64,14 @@ describe('線の間引き', () => {
   it('座標を 6 桁に丸め、範囲を輪にする', () => {
     expect(roundPosition([139.12345678, 35.98765432])).toEqual([139.123457, 35.987654]);
     expect(bboxShape([1, 2, 3, 4])[0]?.[0]).toHaveLength(5);
+  });
+});
+
+describe('選んだ建物の色付け', () => {
+  it('建物ごとに、欄が選ばれたときの規則を作る', () => {
+    const css = selectionCss('ookayama', 2).split('\n');
+    expect(css).toHaveLength(2);
+    expect(css[1]).toContain('.sel-bld-ookayama-1:target~.campus-map .bld-ookayama-1');
+    expect(css[1]).toContain('.sel-bld-ookayama-1:has(:target)~.campus-map .bld-ookayama-1');
   });
 });
