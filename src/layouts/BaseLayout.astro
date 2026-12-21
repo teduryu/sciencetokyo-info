@@ -81,7 +81,7 @@ const searchHref = isHome ? `#${SEARCH_ID}` : `${ROUTES.home}#${SEARCH_ID}`;
         </nav>
       </div>
       <div class="shell notice">
-        <UnofficialNotice />
+        <UnofficialNotice compact={!isHome} />
       </div>
     </header>
     <main
