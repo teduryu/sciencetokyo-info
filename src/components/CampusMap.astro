@@ -1,7 +1,8 @@
 ---
 /**
  * キャンパスの地図。背景（道・線路・駅・緑地。OpenStreetMap）と建物の形をビルドで SVG に焼き込む。
- * 拡大は CSS だけの 3 段の切り替え、移動は枠の中のスクロール。JS は使わない（ADR 0007）。
+ * 拡大は CSS だけの 3 段の切り替え、移動は枠の中のスクロール（ADR 0007）。JS が動けば、
+ * ホイール・ピンチでの拡大とマウスのドラッグでの移動を足す（src/scripts/map-zoom.ts、ADR 0008）。
  * 建物を押すと #b-<id> に飛び、同じ .campus-layout の中の欄がその建物を出す。選んだ建物の色は、
  * 地図より前にある兄弟の欄が :target かどうかで変える（規則は selectionCss() が別のスタイルシートに作る）。
  */
@@ -74,6 +75,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
             type="radio"
             name={zoomName}
             id={`${zoomName}-${z.level}`}
+            data-level={z.level}
             checked={z.level === 1}
           />
           <label for={`${zoomName}-${z.level}`}>{z.label}</label>
@@ -135,7 +137,8 @@ const credit = background ? background.source.attribution : attribution.join(' /
     </svg>
   </div>
   <figcaption>
-    {t.places.mapNote}
+    <span data-note-nojs>{t.places.mapNote}</span>
+    <span data-note-js hidden>{t.places.mapNoteJs}</span>
     <span class="attribution">{credit}</span>
   </figcaption>
 </figure>
@@ -198,6 +201,21 @@ const credit = background ? background.source.attribution : attribution.join(' /
     border-radius: var(--radius-lg);
     background-color: var(--map-ground);
     overscroll-behavior: contain;
+  }
+
+  .zoomable .scroller {
+    /* 2 本指のピンチはページではなく地図の拡大にする（map-zoom.ts） */
+    touch-action: pan-x pan-y;
+    cursor: grab;
+  }
+
+  .dragging .scroller {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  .dragging .building {
+    cursor: grabbing;
   }
 
   .scroller:focus-visible {

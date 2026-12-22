@@ -93,6 +93,8 @@ export const ja = {
     mapScrollLabel: (campus: string) =>
       `${campus}キャンパスの地図（枠の中をスクロールして動かせます）`,
     mapNote: '建物を押すと、その建物の教室が出ます。拡大したら枠の中をスクロールして動かせます。',
+    mapNoteJs:
+      '建物を押すと、その建物の教室が出ます。ホイールや 2 本指で拡大・縮小、ドラッグで動かせます。',
     zoomLegend: (campus: string) => `${campus}キャンパスの地図の大きさ`,
     zoomAll: '全体',
     zoomTimes: (n: number) => `${n}倍`,

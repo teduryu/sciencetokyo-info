@@ -44,7 +44,7 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
-  it('JS は検索と「今日」の切り替えだけで、トップ・試験・場所のページにだけある', () => {
+  it('JS は検索・「今日」の切り替え・地図の拡大だけで、トップ・試験・場所のページにだけある', () => {
     const allowed = new Set(['index.html', 'exams/index.html', 'places/index.html']);
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');

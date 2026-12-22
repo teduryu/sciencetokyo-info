@@ -93,6 +93,23 @@ test('地図は JS なしで 2 倍に拡大できる', async ({ page }) => {
   expect(after).toBeGreaterThan(before * 1.5);
 });
 
+test('地図はホイールで拡大・縮小できる', async ({ page }) => {
+  await page.goto('/places/');
+  const map = page.locator('.campus-map').first();
+  await expect(map).toHaveClass(/zoomable/);
+  const svg = map.locator('svg');
+  const before = (await svg.boundingBox())?.width ?? 0;
+  const box = await map.locator('.scroller').boundingBox();
+  if (!box) throw new Error('地図の枠がない');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.wheel(0, -200);
+  await expect
+    .poll(async () => (await svg.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(before * 1.5);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await svg.boundingBox())?.width ?? 0).toBeLessThan(before * 1.1);
+});
+
 test('試験のページの検索は試験のページだけを返す', async ({ page }) => {
   await page.goto('/exams/');
   await page.getByRole('searchbox', { name: '試験を科目名・科目コードで検索' }).fill('MTH.C211');
