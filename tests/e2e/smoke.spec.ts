@@ -98,8 +98,11 @@ test('地図はホイールで拡大・縮小できる', async ({ page }) => {
   const map = page.locator('.campus-map').first();
   await expect(map).toHaveClass(/zoomable/);
   const svg = map.locator('svg');
+  const scroller = map.locator('.scroller');
+  // ホイールは指した点に届くので、地図の枠を画面の中に出してから回す
+  await scroller.scrollIntoViewIfNeeded();
   const before = (await svg.boundingBox())?.width ?? 0;
-  const box = await map.locator('.scroller').boundingBox();
+  const box = await scroller.boundingBox();
   if (!box) throw new Error('地図の枠がない');
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.wheel(0, -200);
