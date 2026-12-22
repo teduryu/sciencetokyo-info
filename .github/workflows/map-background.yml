@@ -1,0 +1,46 @@
+name: Fetch map background
+
+# 場所のページの地図の背景（道・線路・駅・緑地。OpenStreetMap）を取り直し、動かしたブランチにコミットする。
+# 毎日は動かさない。取り直すときにブランチで手動実行するか、取り出しのスクリプトを変えたときに動く。
+# main には直接入れない（コードと同じく PR で確かめてからマージする。ADR 0007）。
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+    paths:
+      - scripts/fetch-map-background.ts
+
+concurrency:
+  group: map-background-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    if: github.ref != 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/setup
+
+      - name: Fetch OpenStreetMap background
+        run: node scripts/fetch-map-background.ts
+
+      - name: Commit to this branch
+        run: |
+          if ! git status --porcelain -- content/map-background | grep -q .; then
+            echo "背景の地図に変更はありません。"
+            exit 0
+          fi
+          if git status --porcelain | grep -v ' content/map-background/' | grep -q .; then
+            git status --porcelain
+            echo "::error::content/map-background/ 以外のファイルが変わりました。"
+            exit 1
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add content/map-background
+          git commit -m "data(map): 地図の背景を OpenStreetMap から取り直す（$(TZ=Asia/Tokyo date +%Y-%m-%d)）"
+          git push origin HEAD:${{ github.ref_name }}

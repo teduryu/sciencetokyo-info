@@ -4,7 +4,9 @@ import {
   compareRoomCodes,
   createPlaceResolver,
   createRoomLookup,
+  roomIdsUsed,
   roomKey,
+  splitByUse,
 } from '../../src/lib/rooms';
 
 const table = {
@@ -81,5 +83,22 @@ describe('教室から建物名とキャンパスを引く', () => {
   it('同じ建物の教室が複数あっても 1 つにまとめ、建物名指定や不明な書き方も扱う', () => {
     expect(placesOf(['W9-323', 'W9-324'])).toEqual(['大岡山西9号館']);
     expect(placesOf(['本館', 'オンライン', '不明'])).toEqual(['本館（大岡山）']);
+  });
+});
+
+describe('授業・試験で使う教室', () => {
+  const lookup = createRoomLookup(table);
+
+  it('教室として読める書き方だけを集める（まとめ書き・重なりも 1 つずつ）', () => {
+    const ids = roomIdsUsed(['S6-219', 'W9-402,403', 'オンライン', 'M112', 'S621'], lookup);
+    expect([...ids].sort()).toEqual(['r1', 'r2', 'r3']);
+  });
+
+  it('使う部屋とそれ以外に分け、並びは保つ', () => {
+    const rooms = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+    expect(splitByUse(rooms, new Set(['c', 'a']))).toEqual({
+      used: [{ id: 'a' }, { id: 'c' }],
+      others: [{ id: 'b' }],
+    });
   });
 });

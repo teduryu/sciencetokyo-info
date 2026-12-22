@@ -1,8 +1,17 @@
 ---
 import { loadRooms } from '../data/isct-data';
+import { loadPeriods } from '../data/periods';
 import { t } from '../i18n';
 import { formatDay } from '../lib/dates';
-import { type ExamLike, formatSlot, groupByDate, groupBySlot, roomList } from '../lib/exams';
+import {
+  type ExamLike,
+  firstDateFrom,
+  formatSlot,
+  groupByDate,
+  groupBySlot,
+  periodTime,
+  roomList,
+} from '../lib/exams';
 import { createPlaceResolver } from '../lib/rooms';
 import { buildingHref, roomHref } from '../lib/routes';
 
@@ -10,14 +19,25 @@ interface Props {
   entries: ExamLike[];
   /** 見出しのレベル（ページの構成に合わせる）。 */
   level?: 3 | 4;
+  /** 検索結果に出す前置き（「3Q」「3Q・授業」など）。 */
+  context: string;
+  /** この日以降で最初の日のカードを開いておく（ビルドした日）。 */
+  openFrom?: string | undefined;
 }
 
-const { entries, level = 3 } = Astro.props;
+const { entries, level = 3, context, openFrom } = Astro.props;
 const SlotHeading = level === 3 ? 'h3' : 'h4';
 // 科目名も見出しにして id を付ける。Pagefind は id のある見出しごとに結果を分けるので、
 // 検索すると日ごとの塊ではなく科目ごとに出る。
 const CourseHeading = level === 3 ? 'h4' : 'h5';
 const days = groupByDate(entries);
+const openDate = openFrom
+  ? firstDateFrom(
+      days.map((d) => d.date),
+      openFrom,
+    )
+  : undefined;
+const { pairs } = loadPeriods();
 const { lookup, placesOf } = createPlaceResolver(loadRooms());
 
 /** 教室表で 1 つの教室か建物に決まる書き方だけ、場所のページへつなぐ。 */
@@ -36,7 +56,11 @@ function roomLink(text: string): string | undefined {
     days.map((day) => {
       const slots = groupBySlot(day.entries);
       return (
-        <details class="day-card" id={`d-${entries[0]?.quarter}-${day.date}`}>
+        <details
+          class="day-card"
+          id={`d-${entries[0]?.quarter}-${day.date}`}
+          open={day.date === openDate}
+        >
           <summary class="day-summary">
             <span class="day-date">{formatDay(day.date)}</span>
             <span class="day-meta">
@@ -52,6 +76,11 @@ function roomLink(text: string): string | undefined {
               <section class="slot-group">
                 <SlotHeading class="slot-heading" data-pagefind-ignore>
                   <span>{slotGroup.slot}</span>
+                  {slotGroup.entries[0] && periodTime(slotGroup.entries[0].periods, pairs) && (
+                    <span class="slot-time">
+                      {periodTime(slotGroup.entries[0].periods, pairs)}
+                    </span>
+                  )}
                   <span class="count">{t.exams.count(slotGroup.entries.length)}</span>
                 </SlotHeading>
                 <ol class="rows">
@@ -60,25 +89,23 @@ function roomLink(text: string): string | undefined {
                     const places = placesOf(rooms);
                     return (
                       <li class:list={['row', { cancelled: e.status === 'cancelled' }]}>
-                        <div class="course">
-                          <CourseHeading id={`e-${e.id}`} class="name">
-                            {e.label.ja}
-                            {e.status === 'cancelled' && (
-                              <strong class="status">{t.exams.cancelled}</strong>
-                            )}
-                          </CourseHeading>
-                          {/* 検索の抜粋に日時と教室を出すための文。画面と読み上げには出さない。 */}
-                          {/* 段落にするのは、Pagefind が前後の文と区切って抜粋に出すため。 */}
-                          <p class="for-search" aria-hidden="true">
+                        <CourseHeading id={`e-${e.id}`} class="name">
+                          {e.label.ja}
+                          {e.status === 'cancelled' && (
+                            <strong class="status">{t.exams.cancelled}</strong>
+                          )}
+                          {/* 検索結果の 2 行目に出す日時と教室。Pagefind は見出しの文字を結果の題にするので、 */}
+                          {/* 区切りの後ろに入れておき、search.ts が分けて出す。画面と読み上げには出さない。 */}
+                          <span class="for-search" aria-hidden="true">
+                            {t.exams.searchSeparator}
                             {t.exams.searchContext(
+                              context,
                               formatDay(day.date),
                               formatSlot(e),
                               rooms.join('、') || t.exams.noRoom,
                             )}
-                          </p>
-                          <code class="code">{e.courseCode}</code>
-                          {e.notes && <span class="note">{e.notes.ja}</span>}
-                        </div>
+                          </span>
+                        </CourseHeading>
                         <span class="rooms" data-pagefind-ignore>
                           {rooms.length > 0
                             ? rooms.map((room, i) => {
@@ -91,8 +118,14 @@ function roomLink(text: string): string | undefined {
                                 );
                               })
                             : t.exams.noRoom}
-                          {places.length > 0 && <span class="where">{places.join('、')}</span>}
                         </span>
+                        <code class="code">{e.courseCode}</code>
+                        {places.length > 0 && (
+                          <span class="where" data-pagefind-ignore>
+                            {places.join('、')}
+                          </span>
+                        )}
+                        {e.notes && <span class="note">{e.notes.ja}</span>}
                       </li>
                     );
                   })}
@@ -170,6 +203,11 @@ function roomLink(text: string): string | undefined {
     color: var(--fg-muted);
   }
 
+  .slot-time {
+    font-weight: 400;
+    color: var(--fg-muted);
+  }
+
   .count {
     font-size: var(--text-xs);
     font-weight: 400;
@@ -211,9 +249,15 @@ function roomLink(text: string): string | undefined {
     list-style: none;
   }
 
+  /* 1 行目に科目名と教室、2 行目に科目コードと建物。スマホ幅でも 2 行に収める。 */
   .row {
     display: grid;
-    gap: 0.25rem 0.9rem;
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    grid-template-areas:
+      'name rooms'
+      'code where'
+      'note note';
+    gap: 0.1rem 0.9rem;
     align-items: baseline;
     padding: 0.5rem 0.55rem;
     border-bottom: 1px solid var(--border-subtle);
@@ -242,9 +286,9 @@ function roomLink(text: string): string | undefined {
   }
 
   .rooms {
-    display: grid;
-    align-content: start;
-    gap: 0.1rem;
+    grid-area: rooms;
+    justify-self: end;
+    text-align: end;
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     color: var(--fg-secondary);
@@ -252,6 +296,9 @@ function roomLink(text: string): string | undefined {
   }
 
   .where {
+    grid-area: where;
+    justify-self: end;
+    text-align: end;
     font-size: var(--text-xs);
     color: var(--fg-muted);
   }
@@ -263,14 +310,10 @@ function roomLink(text: string): string | undefined {
     text-underline-offset: 0.2em;
   }
 
-  .course {
-    position: relative;
-    display: grid;
-    gap: 0.1rem;
-    min-width: 0;
-  }
-
   .name {
+    grid-area: name;
+    position: relative;
+    min-width: 0;
     margin: 0;
     font-size: var(--text-base);
     font-weight: 400;
@@ -289,11 +332,13 @@ function roomLink(text: string): string | undefined {
   }
 
   .code {
+    grid-area: code;
     font-size: var(--text-xs);
     color: var(--fg-muted);
   }
 
   .note {
+    grid-area: note;
     font-size: var(--text-xs);
     color: var(--fg-muted);
   }
@@ -310,5 +355,14 @@ function roomLink(text: string): string | undefined {
 
   .cancelled .name {
     color: var(--fg-muted);
+  }
+
+  /* 広い幅では、教室と建物を列の左にそろえて表のように読む（狭い幅は右端に寄せる）。 */
+  @media (min-width: 34rem) {
+    .rooms,
+    .where {
+      justify-self: start;
+      text-align: start;
+    }
   }
 </style>

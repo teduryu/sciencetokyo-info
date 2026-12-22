@@ -106,3 +106,27 @@ export function createPlaceResolver(table: RoomPlaceTableLike) {
 
   return { lookup, placeName, placesOf };
 }
+
+/**
+ * 授業や試験の教室の書き方（「M-B104」「I3-301～3,310」など）から、使われている教室の id を集める。
+ * 教室として読めない書き方は飛ばす。
+ */
+export function roomIdsUsed(texts: Iterable<string>, lookup: ReturnType<typeof createRoomLookup>) {
+  const ids = new Set<string>();
+  for (const text of texts) {
+    const r = lookup.read(text);
+    if (r.kind === 'rooms') for (const id of r.roomIds) ids.add(id);
+  }
+  return ids;
+}
+
+/** 建物の部屋を、授業・試験で使う部屋とそれ以外に分ける（並びはそのまま）。 */
+export function splitByUse<T extends { id: string }>(
+  rooms: T[],
+  used: ReadonlySet<string>,
+): { used: T[]; others: T[] } {
+  return {
+    used: rooms.filter((r) => used.has(r.id)),
+    others: rooms.filter((r) => !used.has(r.id)),
+  };
+}

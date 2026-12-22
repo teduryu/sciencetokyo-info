@@ -1,0 +1,14 @@
+{
+  "source": {
+    "title": "学士課程授業時間割表（時間割タイムテーブル）",
+    "url": "https://www.titech.ac.jp/student/students/life/undergraduate-timetables",
+    "checkedOn": "2026-12-21"
+  },
+  "pairs": [
+    { "periods": [1, 2], "start": "8:50", "end": "10:30" },
+    { "periods": [3, 4], "start": "10:45", "end": "12:25" },
+    { "periods": [5, 6], "start": "13:30", "end": "15:10" },
+    { "periods": [7, 8], "start": "15:25", "end": "17:05" },
+    { "periods": [9, 10], "start": "17:15", "end": "18:55" }
+  ]
+}

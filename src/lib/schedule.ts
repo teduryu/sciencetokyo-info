@@ -302,3 +302,13 @@ export function buildMonthCalendar(
 export function nextDeadline(items: ScheduleItem[], today: string): ScheduleItem | undefined {
   return items.find((i) => i.kind === 'deadline' && i.end >= today);
 }
+
+/** 手書きの期限の一覧から、今日以降で最も近いもの（期間のものは終わりの日が今日以降なら含める）。 */
+export function nextDeadlineEntry<T extends { date: string; endDate?: string | undefined }>(
+  items: T[],
+  today: string,
+): T | undefined {
+  return [...items]
+    .filter((i) => (i.endDate ?? i.date) >= today)
+    .sort((a, b) => a.date.localeCompare(b.date))[0];
+}

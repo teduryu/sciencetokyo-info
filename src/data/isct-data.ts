@@ -123,6 +123,13 @@ const campusMap = z.object({
       footprint: z.array(z.array(z.array(position))),
     }),
   ),
+  /** 部屋の形。ここでは「講義室」の印（category: classroom）と教室表の id だけを読む。 */
+  units: z.array(
+    z.object({
+      category: z.string(),
+      roomId: z.string().nullable().optional(),
+    }),
+  ),
 });
 
 export type AcademicCalendar = z.infer<typeof academicCalendar>;

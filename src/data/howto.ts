@@ -4,6 +4,9 @@ import path from 'node:path';
 import { z } from 'astro/zod';
 
 const https = z.url().startsWith('https://');
+const link = z.object({ title: z.string(), url: https });
+const slug = z.string().regex(/^[a-z0-9-]+$/);
+
 const howtoFile = z
   .object({
     sources: z.array(
@@ -14,17 +17,26 @@ const howtoFile = z
         checkedOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       }),
     ),
+    /** どのやりたいことにも共通する、ポータルの説明（ページの上に出す）。 */
+    portals: z.object({
+      body: z.string(),
+      links: z.array(link),
+      aliases: z.array(z.string()),
+      sourceId: z.string(),
+    }),
+    /** やりたいことごとの節。どの項目も「どこで」「開き方」などを同じ形で持つ。 */
     sections: z.array(
       z.object({
-        id: z.string().regex(/^[a-z0-9-]+$/),
+        id: slug,
         title: z.string(),
         items: z.array(
           z.object({
-            id: z.string().regex(/^[a-z0-9-]+$/),
+            id: slug,
             title: z.string(),
+            facts: z.array(z.object({ label: z.string(), value: z.string() })).min(1),
+            body: z.string().optional(),
+            links: z.array(link),
             aliases: z.array(z.string()),
-            body: z.string(),
-            links: z.array(z.object({ title: z.string(), url: https })),
             sourceId: z.string(),
           }),
         ),
@@ -33,6 +45,12 @@ const howtoFile = z
   })
   .superRefine((file, ctx) => {
     const ids = new Set(file.sources.map((s) => s.id));
+    if (!ids.has(file.portals.sourceId)) {
+      ctx.addIssue({
+        code: 'custom',
+        message: `portals: 出典 ${file.portals.sourceId} がありません`,
+      });
+    }
     const seen = new Set<string>();
     for (const section of file.sections) {
       for (const item of section.items) {

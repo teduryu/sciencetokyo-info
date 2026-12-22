@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   baseCourseCode,
   dateRangeOf,
+  firstDateFrom,
   formatSlot,
   groupByDate,
   groupBySlot,
+  periodTime,
   roomList,
 } from '../../src/lib/exams';
 
@@ -40,6 +42,43 @@ describe('試験の表示', () => {
       ['2026-11-25', ['3', '2']],
       ['2026-11-26', ['1']],
     ]);
+  });
+
+  it('始まりが同じ時限は終わりの早い順にし、同じ枠を 1 か所にまとめる', () => {
+    const [day] = groupByDate([
+      { ...base, id: '1', periods: [5, 6], courseCode: 'A' },
+      { ...base, id: '2', periods: [5, 8], courseCode: 'B' },
+      { ...base, id: '3', periods: [5, 6], courseCode: 'C' },
+      { ...base, id: '4', periods: [1, 4], courseCode: 'D' },
+      { ...base, id: '5', periods: [1, 2], courseCode: 'E' },
+    ]);
+    const slots = groupBySlot(day?.entries ?? []);
+    expect(slots.map((s) => [s.slot, s.entries.map((e) => e.id)])).toEqual([
+      ['1〜2限', ['5']],
+      ['1〜4限', ['4']],
+      ['5〜6限', ['1', '3']],
+      ['5〜8限', ['2']],
+    ]);
+  });
+
+  it('2 時限ずつの枠の切れ目で始まって終わる範囲だけを時刻にする', () => {
+    const pairs = [
+      { periods: [1, 2] as [number, number], start: '8:50', end: '10:30' },
+      { periods: [3, 4] as [number, number], start: '10:45', end: '12:25' },
+      { periods: [7, 8] as [number, number], start: '15:25', end: '17:05' },
+    ];
+    expect(periodTime([1, 2], pairs)).toBe('8:50〜10:30');
+    expect(periodTime([3, 8], pairs)).toBe('10:45〜17:05');
+    expect(periodTime([2, 4], pairs)).toBeUndefined();
+    expect(periodTime([5, 7], pairs)).toBeUndefined();
+    expect(periodTime(undefined, pairs)).toBeUndefined();
+  });
+
+  it('その日以降で最初の日付を選ぶ', () => {
+    const dates = ['2026-11-27', '2026-11-25', '2026-12-02'];
+    expect(firstDateFrom(dates, '2026-11-26')).toBe('2026-11-27');
+    expect(firstDateFrom(dates, '2026-11-25')).toBe('2026-11-25');
+    expect(firstDateFrom(dates, '2026-12-21')).toBeUndefined();
   });
 
   it('1 日分を時限ごとにまとめる', () => {

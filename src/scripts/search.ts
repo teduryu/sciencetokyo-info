@@ -55,6 +55,16 @@ function excerptNode(html: string): HTMLElement {
   return p;
 }
 
+/** 試験の見出しは「科目名｜3Q・11/26（木） 1〜2限・M-B104」の形。区切りで題と 2 行目に分ける。 */
+const CONTEXT_SEPARATOR = '｜';
+
+function context(text: string): HTMLParagraphElement {
+  const p = document.createElement('p');
+  p.className = 'context';
+  p.textContent = text;
+  return p;
+}
+
 function link(href: string, text: string, className: string): HTMLAnchorElement {
   const a = document.createElement('a');
   a.href = href;
@@ -69,7 +79,7 @@ function link(href: string, text: string, className: string): HTMLAnchorElement 
  */
 const SUBS_PER_PAGE = { site: 4, filtered: 30 } as const;
 
-function render(list: HTMLElement, results: ResultData[], maxSubs: number) {
+function render(list: HTMLElement, results: ResultData[], maxSubs: number, filtered: boolean) {
   list.replaceChildren();
   for (const r of results) {
     // 点数が同じなら元の順（ページの順）を保つ。sort は安定。
@@ -81,11 +91,23 @@ function render(list: HTMLElement, results: ResultData[], maxSubs: number) {
       subs.length > 0 ? subs : [{ title: r.meta.title ?? r.url, url: r.url, excerpt: r.excerpt }];
     for (const s of items) {
       const li = document.createElement('li');
-      li.append(link(s.url, s.title, 'title'));
-      const page = document.createElement('span');
-      page.className = 'page';
-      page.textContent = r.meta.title ?? '';
-      li.append(page, excerptNode(s.excerpt));
+      const [title = s.title, ctx] = s.title.split(CONTEXT_SEPARATOR);
+      li.append(link(s.url, title.trim(), 'title'));
+      if (ctx) {
+        // 日時と教室は切らずに出す。1 ページに絞った検索ではページ名（「試験」）も出さない。
+        if (!filtered) {
+          const page = document.createElement('span');
+          page.className = 'page';
+          page.textContent = r.meta.title ?? '';
+          li.append(page);
+        }
+        li.append(context(ctx.trim()));
+      } else {
+        const page = document.createElement('span');
+        page.className = 'page';
+        page.textContent = r.meta.title ?? '';
+        li.append(page, excerptNode(s.excerpt));
+      }
       list.append(li);
     }
   }
@@ -113,7 +135,7 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search]
       const search = await pf.debouncedSearch(q, filter ? { filters: { page: filter } } : {}, 250);
       if (search === null) return; // 新しい入力で取り消された
       const data = await Promise.all(search.results.slice(0, 8).map((r) => r.data()));
-      render(list, data, filter ? SUBS_PER_PAGE.filtered : SUBS_PER_PAGE.site);
+      render(list, data, filter ? SUBS_PER_PAGE.filtered : SUBS_PER_PAGE.site, Boolean(filter));
       status.textContent = data.length === 0 ? (form.dataset.empty ?? '') : '';
     } catch {
       status.textContent = form.dataset.error ?? '';
@@ -127,3 +149,24 @@ for (const form of document.querySelectorAll<HTMLFormElement>('form[data-search]
     void run();
   });
 }
+
+/**
+ * 結果から飛んだ先が閉じた <details> の中にあるときは、外側から開いて見せる。
+ * Chrome は自分で開くが、開かないブラウザ（古い Safari など）でも見えるようにする。
+ */
+function revealHash() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  if (!id) return;
+  const target = document.getElementById(id);
+  if (!target) return;
+  let closed = false;
+  for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
+    if (!d.open) {
+      d.open = true;
+      closed = true;
+    }
+  }
+  if (closed) target.scrollIntoView();
+}
+window.addEventListener('hashchange', revealHash);
+revealHash();

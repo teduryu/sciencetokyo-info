@@ -55,6 +55,10 @@ test('試験期間でない日は、トップに試験の検索欄を出さな�
   await page.goto('/');
   await expect(page.locator('[data-today-text]')).not.toBeEmpty();
   await expect(page.locator('[data-exam-search]')).toBeHidden();
+  // この先の予定は 3 件まで。最初は 12/23 の申告取消の締切
+  const upcoming = page.locator('[data-upcoming-list] li');
+  await expect(upcoming).toHaveCount(3);
+  await expect(upcoming.first()).toContainText('12/23');
 });
 
 test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {
@@ -69,13 +73,45 @@ test('サイト内検索で教室番号から場所のページの節に行け�
   await expect(page.locator(':target')).toBeVisible();
 });
 
-test('地図や表から建物に飛ぶと、その建物のカードが目印つきで見える', async ({ page }) => {
+test('地図の横の一覧から建物を選ぶと、その建物の部屋が横の欄に出る', async ({ page }) => {
   await page.goto('/places/');
   const link = page.locator('.building-index a').first();
   const href = await link.getAttribute('href');
   await link.click();
   await expect(page).toHaveURL(new RegExp(`${href?.split('#')[1]}$`));
   await expect(page.locator(':target')).toBeVisible();
+  // 一覧は隠れ、建物の欄に戻るリンクがある
+  await expect(page.locator('.panel-index').first()).toBeHidden();
+});
+
+test('地図は JS なしで 2 倍に拡大できる', async ({ page }) => {
+  await page.goto('/places/');
+  const map = page.locator('.campus-map').first();
+  const before = (await map.locator('svg').boundingBox())?.width ?? 0;
+  await map.getByText('2倍', { exact: true }).click();
+  const after = (await map.locator('svg').boundingBox())?.width ?? 0;
+  expect(after).toBeGreaterThan(before * 1.5);
+});
+
+test('地図はホイールで拡大・縮小できる', async ({ page }) => {
+  await page.goto('/places/');
+  const map = page.locator('.campus-map').first();
+  await expect(map).toHaveClass(/zoomable/);
+  const svg = map.locator('svg');
+  const scroller = map.locator('.scroller');
+  // ホイールは指した点に届くので、地図の枠を画面の中に出してから回す
+  await scroller.scrollIntoViewIfNeeded();
+  const before = (await svg.boundingBox())?.width ?? 0;
+  const box = await scroller.boundingBox();
+  if (!box) throw new Error('地図の枠がない');
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // スマホの画面（Pixel 7）では、ホイールの量が画面の密度で小さくなるので、1.2 倍で見る
+  await page.mouse.wheel(0, -200);
+  await expect
+    .poll(async () => (await svg.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(before * 1.2);
+  await page.mouse.wheel(0, 200);
+  await expect.poll(async () => (await svg.boundingBox())?.width ?? 0).toBeLessThan(before * 1.1);
 });
 
 test('試験のページの検索は試験のページだけを返す', async ({ page }) => {

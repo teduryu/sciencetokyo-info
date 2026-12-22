@@ -2,13 +2,24 @@
  * トップの「今日」を、端末の時計を東京の日付に直して切り替える。
  * JS が動かないときや、用意した日付の外では、ビルドした日の表示のまま。
  */
-import { daysBetween, formatDay, tokyoDate } from '../lib/dates';
-import type { DayStatus, UpcomingDeadline } from '../lib/today';
+import { formatDay, tokyoDate } from '../lib/dates';
+import type { ScheduleKind } from '../lib/schedule';
+import {
+  type DayStatus,
+  pickUpcoming,
+  type UntilWords,
+  type UpcomingItem,
+  untilText,
+  upcomingDate,
+} from '../lib/today';
 
 interface TodayData {
   statuses: DayStatus[];
-  deadlines: UpcomingDeadline[];
-  deadlineHref: string;
+  upcoming: UpcomingItem[];
+  limit: number;
+  scheduleHref: string;
+  kindLabels: Record<ScheduleKind, string>;
+  untilWords: UntilWords;
 }
 
 const root = document.querySelector<HTMLElement>('[data-today]');
@@ -30,18 +41,28 @@ if (root && raw) {
     const exam = document.querySelector<HTMLElement>('[data-exam-search]');
     if (exam) exam.hidden = status.kind !== 'exam';
 
-    const next = data.deadlines.find((d) => d.end >= today);
-    const link = root.querySelector<HTMLAnchorElement>('[data-deadline-link]');
-    const left = root.querySelector('[data-deadline-left]');
-    const none = root.querySelector<HTMLElement>('[data-deadline-none]');
-    if (next && link && left) {
-      link.href = `${data.deadlineHref}#${next.id}`;
-      link.textContent = `${formatDay(next.end)} ${next.label}`;
-      const n = daysBetween(today, next.end);
-      left.textContent = n === 0 ? '今日まで' : `あと ${n} 日`;
-    } else if (none) {
-      link?.closest('p')?.setAttribute('hidden', '');
-      none.hidden = false;
+    const list = root.querySelector<HTMLElement>('[data-upcoming-list]');
+    const none = root.querySelector<HTMLElement>('[data-upcoming-none]');
+    const shown = pickUpcoming(data.upcoming, today, data.limit);
+    if (list) {
+      list.replaceChildren(
+        ...shown.map((item) => {
+          const li = document.createElement('li');
+          const kind = document.createElement('span');
+          kind.className = `kind kind-${item.kind}`;
+          kind.textContent = data.kindLabels[item.kind];
+          const link = document.createElement('a');
+          link.href = `${data.scheduleHref}#${item.id}`;
+          link.textContent = `${upcomingDate(item)} ${item.label}`;
+          const left = document.createElement('span');
+          left.className = 'left';
+          left.textContent = untilText(item, today, data.untilWords);
+          li.append(kind, link, left);
+          return li;
+        }),
+      );
+      list.hidden = shown.length === 0;
     }
+    if (none) none.hidden = shown.length > 0;
   }
 }
