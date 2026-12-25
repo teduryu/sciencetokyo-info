@@ -1,0 +1,78 @@
+---
+import Guide from '../components/Guide.astro';
+import { loadGuide } from '../data/guide';
+import { loadPeriods } from '../data/periods';
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { tokyoDate } from '../lib/dates';
+
+const { pairs, source } = loadPeriods();
+---
+
+<BaseLayout title={t.classes.title} description={t.classes.description}>
+  <article class="prose">
+    <h1>{t.classes.title}</h1>
+
+    <section class="periods" aria-labelledby="periods">
+      <h2 id="periods">{t.classes.periodsHeading}</h2>
+      <table>
+        <thead class="visually-hidden">
+          <tr>
+            <th scope="col">{t.classes.periodCol}</th>
+            <th scope="col">{t.classes.timeCol}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            pairs.map((p) => (
+              <tr>
+                <th scope="row">{t.classes.periodName(p.periods[0], p.periods[1])}</th>
+                <td>
+                  {p.start}〜{p.end}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+      <p>{t.classes.saturday}</p>
+      <p class="meta">
+        <a href={source.url} rel="noopener noreferrer">{source.title}</a>（{t.guide.checkedOn(
+          source.checkedOn,
+        )}）
+      </p>
+    </section>
+
+    <Guide sections={loadGuide().topics.classes} today={tokyoDate(new Date())} />
+  </article>
+</BaseLayout>
+
+<style>
+  .periods {
+    margin-bottom: 1.5rem;
+  }
+
+  .periods h2 {
+    margin-top: 0.75rem;
+  }
+
+  .periods table {
+    width: auto;
+    margin-block: 0.6rem;
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .periods th,
+  .periods td {
+    padding: 0.45rem 1.5rem 0.45rem 0;
+  }
+
+  .periods th {
+    color: var(--fg-primary);
+  }
+
+  .periods p:not(.meta) {
+    font-size: var(--text-sm);
+  }
+</style>

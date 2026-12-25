@@ -1,4 +1,15 @@
 @layer base {
+  /* スマホ幅では、画面の下に固定したナビ（BaseLayout）の分だけ、飛び先と文末を空ける。 */
+  html {
+    scroll-padding-block: 1rem 4.5rem;
+  }
+
+  @media (max-width: 55.99rem) {
+    body {
+      padding-bottom: 3.5rem;
+    }
+  }
+
   body {
     display: flex;
     flex-direction: column;

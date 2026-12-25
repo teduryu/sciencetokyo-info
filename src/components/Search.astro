@@ -1,136 +1,103 @@
 ---
+/**
+ * サイト内検索の欄。どのページのヘッダーにも同じものを置く（ADR 0009）。
+ * 結果は欄のすぐ下に出し、いちばん合う 1 件を答えとして大きく見せる。
+ */
 import { t } from '../i18n';
+import { SEARCH_INDEX, type TopicKey } from '../lib/routes';
 
 interface Props {
-  id: string;
-  /** Pagefind の page の絞り込み（例：試験）。ないときはサイト全体。 */
-  filter?: string;
-  label?: string;
-  placeholder?: string;
+  /** いま開いている話題。同じくらい合うものなら、この話題のものを先に出す。 */
+  topic?: TopicKey | undefined;
 }
 
-const { id, filter, label = t.search.label, placeholder = t.search.placeholder } = Astro.props;
+const { topic } = Astro.props;
+const words = JSON.stringify({
+  groups: t.search.groups,
+  until: t.search.until,
+  ongoing: t.search.ongoing,
+  more: t.search.more,
+  loading: t.search.loading,
+  empty: t.search.empty,
+  error: t.search.error,
+});
 ---
 
-<div class="search">
-  <form
-    role="search"
-    aria-label={label}
-    data-search
-    data-search-filter={filter}
-    data-loading={t.search.loading}
-    data-empty={t.search.empty}
-    data-error={t.search.error}
-    hidden
-  >
-    <label for={id}>{label}</label>
-    <div class="row">
-      <input id={id} type="search" name="q" autocomplete="off" placeholder={placeholder} />
-      <button type="submit">{t.search.button}</button>
-    </div>
-  </form>
-  <p class="noscript" data-search-noscript>{t.search.noScript}</p>
-  <p class="status" data-search-status aria-live="polite"></p>
-  <ol class="results" data-search-results></ol>
-</div>
+<form
+  role="search"
+  aria-label={t.search.label}
+  data-search
+  data-index={SEARCH_INDEX}
+  data-topic={topic}
+  data-words={words}
+>
+  <label class="visually-hidden" for="q">{t.search.label}</label>
+  <input
+    id="q"
+    type="search"
+    name="q"
+    autocomplete="off"
+    enterkeyhint="search"
+    placeholder={t.search.placeholders[topic ?? 'home']}
+  />
+  <button type="submit" aria-label={t.search.button}>
+    <svg viewBox="0 0 20 20" aria-hidden="true">
+      <circle cx="8.5" cy="8.5" r="5.5"></circle>
+      <path d="M13 13l4.5 4.5"></path>
+    </svg>
+  </button>
+  <noscript><p>{t.search.noScript}</p></noscript>
+</form>
 
 <script>
   import '../scripts/search';
 </script>
 
 <style>
-  .search {
-    display: grid;
-    gap: 0.5rem;
-    max-width: var(--measure-layout);
-  }
-
   form {
-    display: grid;
-    gap: 0.35rem;
-  }
-
-  label {
-    font-size: var(--text-sm);
-    font-weight: 600;
-    color: var(--fg-secondary);
-  }
-
-  .row {
-    display: flex;
-    gap: 0.5rem;
+    position: relative;
+    min-width: 0;
   }
 
   input {
-    flex: 1;
-    min-width: 0;
+    width: 100%;
     min-height: 2.75rem;
-    padding: 0.4rem 0.75rem;
+    padding: 0.4rem 3rem 0.4rem 0.85rem;
     border: 1px solid var(--border-strong);
     border-radius: var(--radius-md);
     background-color: var(--bg-elevated);
   }
 
+  input::placeholder {
+    color: var(--fg-muted);
+    opacity: 1;
+  }
+
   button {
-    min-height: 2.75rem;
-    padding: 0.4rem 1rem;
-    border: 1px solid var(--border-strong);
+    position: absolute;
+    inset: 0 0 auto auto;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
     border-radius: var(--radius-md);
-    background-color: var(--bg-subtle);
+    background: none;
+    color: var(--fg-secondary);
     cursor: pointer;
   }
 
-  .noscript,
-  .status {
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
+  svg {
+    width: 1.15rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2;
   }
 
-  .status:empty {
-    display: none;
-  }
-
-  .results {
-    display: grid;
-    gap: 0.25rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .results :global(li) {
-    display: grid;
-    gap: 0.1rem;
-    padding: 0.5rem 0.6rem;
-    border-radius: var(--radius-md);
-    background-color: var(--bg-subtle);
-  }
-
-  .results :global(.title) {
-    color: var(--accent);
-    font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-
-  .results :global(.page) {
-    font-size: var(--text-xs);
-    color: var(--fg-muted);
-  }
-
-  .results :global(.context) {
-    margin: 0;
-    font-size: var(--text-sm);
-    font-variant-numeric: tabular-nums;
-    color: var(--fg-secondary);
-  }
-
-  .results :global(.excerpt) {
+  noscript p {
+    margin-top: 0.35rem;
     font-size: var(--text-sm);
     color: var(--fg-secondary);
-  }
-
-  .results :global(mark) {
-    background-color: var(--notice-bg);
-    color: var(--notice-fg);
   }
 </style>

@@ -1,0 +1,135 @@
+---
+import Guide from '../components/Guide.astro';
+import { loadGuide } from '../data/guide';
+import { registrationYear } from '../data/site-year';
+import { t } from '../i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { tokyoDate } from '../lib/dates';
+import { ROUTES } from '../lib/routes';
+import { deadlineSteps } from '../lib/schedule';
+
+const today = tokyoDate(new Date());
+const year = registrationYear(today);
+const steps = deadlineSteps(year?.deadlines ?? [], today);
+---
+
+<BaseLayout title={t.registration.title} description={t.registration.description}>
+  <article class="prose">
+    <h1>{t.registration.title}</h1>
+
+    {
+      steps.length > 0 && year && (
+        <section class="flow" aria-labelledby="flow">
+          <h2 id="flow">{t.registration.stepsHeading(`${year.year}年度の履修申告`)}</h2>
+          <ol>
+            {steps.map((s) => (
+              <li class={s.state} aria-current={s.state === 'now' ? 'step' : undefined}>
+                <span class="when">{s.when}</span>
+                <span class="label">
+                  {s.label}
+                  {s.state === 'now' && s.note && <small>{s.note}</small>}
+                </span>
+              </li>
+            ))}
+          </ol>
+          <p class="meta">
+            <a href={ROUTES.schedule}>{t.registration.allDates}</a>
+          </p>
+        </section>
+      )
+    }
+
+    <Guide
+      sections={loadGuide().topics.registration}
+      today={today}
+      deadlines={year?.deadlines ?? []}
+    />
+  </article>
+</BaseLayout>
+
+<style>
+  .flow h2 {
+    margin-top: 0.75rem;
+    font-size: var(--text-lg);
+  }
+
+  .flow {
+    margin-bottom: 1.5rem;
+  }
+
+  .flow ol {
+    gap: 0;
+    margin: 0.75rem 0 0.5rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .flow li {
+    position: relative;
+    display: grid;
+    gap: 0 1rem;
+    padding: 0.4rem 0 0.4rem 1.6rem;
+    line-height: 1.7;
+  }
+
+  .flow li::before {
+    content: '';
+    position: absolute;
+    inset-block-start: 0.85rem;
+    inset-inline-start: 0.2rem;
+    width: 0.7rem;
+    height: 0.7rem;
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-canvas);
+  }
+
+  .flow li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block: 1.75rem -0.7rem;
+    inset-inline-start: calc(0.55rem - 1px);
+    width: 2px;
+    background-color: var(--border-subtle);
+  }
+
+  .flow .done::before {
+    background-color: var(--border-strong);
+  }
+
+  .flow .now::before {
+    border-color: var(--marker);
+    background-color: var(--marker);
+  }
+
+  @media (min-width: 34rem) {
+    .flow li {
+      grid-template-columns: 13.5rem minmax(0, 1fr);
+    }
+  }
+
+  .when {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .done {
+    color: var(--fg-muted);
+  }
+
+  .now .when,
+  .now .label {
+    font-weight: 600;
+  }
+
+  .label small {
+    display: block;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    font-weight: 400;
+  }
+
+  .prose .flow .done,
+  .prose .flow .done .label {
+    color: var(--fg-muted);
+  }
+</style>

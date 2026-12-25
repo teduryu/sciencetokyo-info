@@ -1,4 +1,41 @@
 @layer utilities {
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* 公式のページやシステムを開くボタンの並び */
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .button,
+  .prose a.button {
+    display: inline-block;
+    padding: 0.45rem 0.85rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    .button:hover {
+      background-color: var(--bg-elevated);
+    }
+  }
+
   /*
    * 小さなリンクの見た目の位置は変えずに、タップできる高さを約 44px に広げる。
    * 負の margin で広げた分を打ち消すので、周りの行の高さは変わらない。

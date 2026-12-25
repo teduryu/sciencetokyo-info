@@ -6,7 +6,6 @@ import { formatDay } from '../lib/dates';
 import {
   type ExamLike,
   firstDateFrom,
-  formatSlot,
   groupByDate,
   groupBySlot,
   periodTime,
@@ -19,16 +18,13 @@ interface Props {
   entries: ExamLike[];
   /** 見出しのレベル（ページの構成に合わせる）。 */
   level?: 3 | 4;
-  /** 検索結果に出す前置き（「3Q」「3Q・授業」など）。 */
-  context: string;
   /** この日以降で最初の日のカードを開いておく（ビルドした日）。 */
   openFrom?: string | undefined;
 }
 
-const { entries, level = 3, context, openFrom } = Astro.props;
+const { entries, level = 3, openFrom } = Astro.props;
 const SlotHeading = level === 3 ? 'h3' : 'h4';
-// 科目名も見出しにして id を付ける。Pagefind は id のある見出しごとに結果を分けるので、
-// 検索すると日ごとの塊ではなく科目ごとに出る。
+// 科目名も見出しにして id を付け、検索の結果からその科目へ直接飛べるようにする。
 const CourseHeading = level === 3 ? 'h4' : 'h5';
 const days = groupByDate(entries);
 const openDate = openFrom
@@ -64,7 +60,7 @@ function roomLink(text: string): string | undefined {
           <summary class="day-summary">
             <span class="day-date">{formatDay(day.date)}</span>
             <span class="day-meta">
-              <span class="slot-pills" data-pagefind-ignore>
+              <span class="slot-pills">
                 {slots.map((s) => s.slot).filter(Boolean).join(' / ')}
               </span>
               <span class="count">{t.exams.count(day.entries.length)}</span>
@@ -74,7 +70,7 @@ function roomLink(text: string): string | undefined {
           <div class="day-body">
             {slots.map((slotGroup) => (
               <section class="slot-group">
-                <SlotHeading class="slot-heading" data-pagefind-ignore>
+                <SlotHeading class="slot-heading">
                   <span>{slotGroup.slot}</span>
                   {slotGroup.entries[0] && periodTime(slotGroup.entries[0].periods, pairs) && (
                     <span class="slot-time">
@@ -94,19 +90,8 @@ function roomLink(text: string): string | undefined {
                           {e.status === 'cancelled' && (
                             <strong class="status">{t.exams.cancelled}</strong>
                           )}
-                          {/* 検索結果の 2 行目に出す日時と教室。Pagefind は見出しの文字を結果の題にするので、 */}
-                          {/* 区切りの後ろに入れておき、search.ts が分けて出す。画面と読み上げには出さない。 */}
-                          <span class="for-search" aria-hidden="true">
-                            {t.exams.searchSeparator}
-                            {t.exams.searchContext(
-                              context,
-                              formatDay(day.date),
-                              formatSlot(e),
-                              rooms.join('、') || t.exams.noRoom,
-                            )}
-                          </span>
                         </CourseHeading>
-                        <span class="rooms" data-pagefind-ignore>
+                        <span class="rooms">
                           {rooms.length > 0
                             ? rooms.map((room, i) => {
                                 const href = roomLink(room);
@@ -121,7 +106,7 @@ function roomLink(text: string): string | undefined {
                         </span>
                         <code class="code">{e.courseCode}</code>
                         {places.length > 0 && (
-                          <span class="where" data-pagefind-ignore>
+                          <span class="where">
                             {places.join('、')}
                           </span>
                         )}
@@ -320,15 +305,6 @@ function roomLink(text: string): string | undefined {
     letter-spacing: normal;
     line-height: inherit;
     scroll-margin-top: 1rem;
-  }
-
-  .for-search {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
 
   .code {

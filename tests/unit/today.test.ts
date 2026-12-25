@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { parseExcerpt } from '../../src/lib/excerpt';
 import {
   dayStatus,
   dayStatuses,
@@ -150,15 +149,5 @@ describe('今日の状態', () => {
     expect(untilText(deadline, '2026-12-23', words)).toBe('今日まで');
     expect(untilText(range, '2026-12-26', words)).toBe('今日から');
     expect(untilText(day, '2027-01-11', words)).toBe('今日');
-  });
-});
-
-describe('検索の抜粋', () => {
-  it('強調と文字に分け、タグと実体参照は文字に戻す', () => {
-    expect(parseExcerpt('教室 <mark>W9-323</mark> &amp; <b>x</b>')).toEqual([
-      { text: '教室 ', mark: false },
-      { text: 'W9-323', mark: true },
-      { text: ' & x', mark: false },
-    ]);
   });
 });

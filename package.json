@@ -22,7 +22,7 @@
     "format": "biome check --write .",
     "typecheck": "astro check && tsc --noEmit",
     "test:unit": "vitest run tests/unit",
-    "build": "astro build && pagefind --site dist",
+    "build": "astro build",
     "test:postbuild": "vitest run tests/postbuild",
     "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build && pnpm test:postbuild",
     "test:e2e": "playwright test",
@@ -39,7 +39,6 @@
     "@playwright/test": "^1.52.0",
     "@types/node": "^24.19.5",
     "lefthook": "^1.11.0",
-    "pagefind": "^1.6.0",
     "typescript": "^5.8.0",
     "vitest": "^4.1.0",
     "wrangler": "^4.14.0"

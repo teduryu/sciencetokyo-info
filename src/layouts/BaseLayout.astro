@@ -1,29 +1,23 @@
 ---
 import '../styles/main.css';
 import ReportFooter from '../components/ReportFooter.astro';
+import Search from '../components/Search.astro';
+import SearchResults from '../components/SearchResults.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
-import { ENTRANCES, ROUTES } from '../lib/routes';
+import { ROUTES, TOPICS } from '../lib/routes';
 
 interface Props {
   title?: string;
   description?: string;
   /** 404 のように常に検索に載せないページ。SITE.indexable が false の間は全ページが noindex。 */
   noindex?: boolean;
-  /** サイト内検索（Pagefind）の絞り込みに使うページの名前。ないページは検索の対象にしない。 */
-  searchPage?: string;
-  /** 表・一覧・地図を枠いっぱいに広げるページ（試験・場所・トップ）。ほかは文章の幅で左に寄せる。 */
+  /** 表・一覧・地図を枠いっぱいに広げるページ（日程・試験・場所・トップ）。ほかは文章の幅で左に寄せる。 */
   wide?: boolean;
 }
 
-const {
-  title,
-  description = t.siteDescription,
-  noindex = false,
-  searchPage,
-  wide = false,
-} = Astro.props;
+const { title, description = t.siteDescription, noindex = false, wide = false } = Astro.props;
 const pageTitle = title
   ? `${title}（${t.unofficial.badge}）— ${t.siteName}`
   : `${t.siteName}（${t.unofficial.badge}）`;
@@ -32,7 +26,7 @@ const baseUrl = Astro.site ?? SITE.url;
 const canonicalUrl = new URL(pathname, baseUrl).toString();
 const robotsNoindex = noindex || !SITE.indexable;
 const isHome = pathname === ROUTES.home;
-const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
+const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
 ---
 
 <!doctype html>
@@ -56,55 +50,69 @@ const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
     <meta property="og:url" content={canonicalUrl} />
   </head>
   <body>
+    <a class="skip" href="#main">{t.skipToMain}</a>
     <header class="site-top">
-      <div class="shell top-bar">
-        <div class="site-brand">
-          {isHome ? (
-            <h1 class="site-name">{t.siteName}</h1>
-          ) : (
-            <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
-          )}
-          <a class="unofficial-badge" data-unofficial href={ROUTES.about}>{t.unofficial.badge}</a>
+      <div class="shell">
+        <div class="top-bar">
+          <div class="site-brand">
+            {isHome ? (
+              <h1 class="site-name">{t.siteName}</h1>
+            ) : (
+              <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
+            )}
+            <a class="unofficial-badge" data-unofficial href={ROUTES.about}>{t.unofficial.badge}</a>
+          </div>
+          <Search topic={current} />
         </div>
-        <nav class="site-nav" aria-label={t.navLabel}>
-          <ul>
-            <li>
-              <a href={ROUTES.home} aria-current={isHome ? 'page' : undefined}>
-                {t.nav.home}
-              </a>
-            </li>
-            {ENTRANCES.map((key) => (
-              <li>
-                <a href={ROUTES[key]} aria-current={current === key ? 'page' : undefined}>
-                  {t.nav[key]}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
+        <SearchResults />
       </div>
     </header>
-    <main
-      class:list={['shell', 'site-main', wide ? 'wide' : 'narrow']}
-      data-pagefind-body={searchPage ? '' : undefined}
-      data-pagefind-filter={searchPage ? `page:${searchPage}` : undefined}
-      data-pagefind-meta={searchPage ? `title:${searchPage}` : undefined}
-    >
-      <slot />
-    </main>
+    <div class:list={['shell', 'frame', { home: isHome }]}>
+      <nav class="site-nav" aria-label={t.navLabel}>
+        <ul>
+          {TOPICS.map((key) => (
+            <li>
+              <a href={ROUTES[key]} aria-current={current === key ? 'page' : undefined}>
+                {t.nav[key]}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <main id="main" class:list={['site-main', wide ? 'wide' : 'narrow']}>
+        <slot />
+      </main>
+    </div>
     <ReportFooter />
   </body>
 </html>
 
 <style>
+  .skip {
+    position: absolute;
+    inset: 0 auto auto 0;
+    z-index: 20;
+    padding: 0.5rem 1rem;
+    background-color: var(--bg-elevated);
+    color: var(--accent);
+  }
+
+  .skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .site-top {
+    padding-block: clamp(0.5rem, 2vw, 1rem) 0;
+  }
+
   .top-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
+    display: grid;
+    gap: 0.35rem 2rem;
     align-items: center;
-    justify-content: space-between;
-    padding-top: clamp(0.5rem, 2vw, 1rem);
-    border-bottom: 1px solid var(--border-subtle);
   }
 
   .site-brand {
@@ -158,26 +166,38 @@ const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
     }
   }
 
+  /* スマホ幅：6 つの話題を画面の下に固定し、どこまで読んでも 1 回で移れるようにする。 */
+  .site-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 10;
+    border-top: 1px solid var(--border-subtle);
+    background-color: var(--bg-elevated);
+  }
+
   .site-nav ul {
-    display: flex;
-    flex-wrap: wrap;
-    margin-inline: -0.6rem;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    max-width: 34rem;
+    margin: 0 auto;
     padding: 0;
     list-style: none;
   }
 
-  /* タップできる高さを約 44px にし、今いるページは下線と色で示す */
   .site-nav a {
     display: block;
-    padding: 0.7rem 0.6rem 0.6rem;
-    border-bottom: 2px solid transparent;
+    padding: 0.7rem 0.1rem 0.75rem;
+    border-top: 2px solid transparent;
     color: var(--fg-secondary);
-    text-decoration: none;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    text-align: center;
+    white-space: nowrap;
     transition: color var(--duration-fast) ease;
   }
 
   .site-nav a[aria-current='page'] {
-    border-bottom-color: var(--accent);
+    border-top-color: var(--accent);
     color: var(--accent);
     font-weight: 600;
   }
@@ -192,6 +212,65 @@ const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
     }
   }
 
+  .frame {
+    flex: 1;
+  }
+
+  /*
+   * PC 幅：左に 6 つの話題、右に開いた話題。ホームでは目次の行がそのまま話題の名前を左の列に出すので、
+   * ナビは出さない（同じ名前が 2 回並ばないように。行の名前の列の幅はナビと同じ）。
+   */
+  @media (min-width: 56rem) {
+    .top-bar {
+      grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
+    }
+
+    .frame:not(.home) {
+      display: grid;
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+      gap: 2.5rem;
+    }
+
+    .home .site-nav {
+      display: none;
+    }
+
+    .site-nav {
+      position: sticky;
+      inset: 1.5rem auto auto;
+      align-self: start;
+      margin-top: clamp(1.5rem, 4vw, 2.5rem);
+      border-top: 0;
+      background: none;
+    }
+
+    .site-nav ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.15rem;
+      max-width: none;
+    }
+
+    .site-nav a {
+      padding: 0.45rem 0.8rem;
+      border-top: 0;
+      border-radius: var(--radius-md);
+      font-size: var(--text-base);
+      text-align: start;
+    }
+
+    .site-nav a[aria-current='page'] {
+      background-color: var(--accent);
+      color: var(--bg-canvas);
+    }
+  }
+
+  @media print {
+    .site-nav,
+    .skip {
+      display: none;
+    }
+  }
+
   /* 文章のページは 1 行およそ 39 字のまま、枠の左に寄せる（ナビと左端をそろえる） */
   .site-main.narrow > :global(*) {
     max-width: var(--measure-layout);
@@ -203,7 +282,7 @@ const current = ENTRANCES.find((key) => pathname.startsWith(ROUTES[key]));
   }
 
   .site-main {
-    flex: 1;
+    min-width: 0;
     padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(3rem, 6vw, 4.5rem);
   }
 </style>

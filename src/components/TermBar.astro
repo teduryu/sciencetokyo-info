@@ -1,0 +1,76 @@
+---
+/**
+ * 学期や 1 年の長さを比で描く帯。授業・試験・休みを色で分け、今日の位置に印を付ける。
+ * CSP で style 属性が使えないので、SVG の x・width を % で書く（字は伸び縮みしない）。
+ */
+import type { TermLabel, TermSegment } from '../lib/term';
+
+interface Props {
+  segments: TermSegment[];
+  labels: TermLabel[];
+  /** 今日の位置（%）。外なら出さない。 */
+  marker?: number | undefined;
+  /** 読み上げ用の説明 */
+  label: string;
+}
+
+const { segments, labels, marker, label } = Astro.props;
+---
+
+<svg class="term-bar" role="img" aria-label={label} width="100%" height="44">
+  {
+    segments.map((s) => (
+      <rect class={`seg seg-${s.kind}`} x={`${s.x}%`} y="4" width={`${s.width}%`} height="12" />
+    ))
+  }
+  <rect
+    class="now"
+    data-term-marker
+    x={`${marker ?? 0}%`}
+    y="0"
+    width="4"
+    height="20"
+    rx="2"
+    transform="translate(-2 0)"
+    visibility={marker === undefined ? 'hidden' : 'visible'}
+  />
+  {
+    labels.map((l) => (
+      <text x={l.x > 80 ? '100%' : `${l.x}%`} y="37" text-anchor={l.x > 80 ? 'end' : 'start'}>
+        {l.text}
+      </text>
+    ))
+  }
+</svg>
+
+<style>
+  .term-bar {
+    display: block;
+    overflow: visible;
+  }
+
+  .seg-class {
+    fill: color-mix(in oklab, var(--accent) 38%, var(--bg-canvas));
+  }
+
+  .seg-exam {
+    fill: var(--accent);
+  }
+
+  .seg-break {
+    fill: var(--border-subtle);
+  }
+
+  .now {
+    fill: var(--marker);
+    stroke: var(--bg-canvas);
+    stroke-width: 2px;
+    paint-order: stroke;
+  }
+
+  text {
+    fill: var(--fg-secondary);
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+</style>

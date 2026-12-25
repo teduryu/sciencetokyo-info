@@ -25,6 +25,7 @@ const deadlinesFile = z
     entries: z.array(
       z.object({
         id: z.string(),
+        kind: z.enum(['register', 'open', 'add', 'cancel']),
         date: isoDate,
         endDate: isoDate.optional(),
         label: z.string(),
@@ -57,6 +58,7 @@ export function loadDeadlines(year: number): { file?: DeadlinesFile; items: Dead
     if (!s) throw new Error(`${e.id}: 出典がありません`);
     return {
       id: e.id,
+      kind: e.kind,
       date: e.date,
       endDate: e.endDate,
       label: e.label,

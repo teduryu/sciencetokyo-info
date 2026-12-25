@@ -1,0 +1,108 @@
+---
+/** 検索の結果を出す所。中身は src/scripts/search.ts が組み立てる。 */
+import { t } from '../i18n';
+---
+
+<div class="search-panel" data-search-panel role="region" aria-label={t.search.resultsLabel} hidden>
+  <p data-search-status aria-live="polite"></p>
+  <div class="results" data-search-results></div>
+</div>
+
+<style>
+  .search-panel {
+    margin-block: 0.75rem 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+  }
+
+  [data-search-status]:empty {
+    display: none;
+  }
+
+  .results {
+    display: grid;
+    gap: 1.1rem;
+  }
+
+  .results:empty {
+    display: none;
+  }
+
+  .results :global(.search-answer) {
+    display: grid;
+    gap: 0.1rem;
+    padding: 0.8rem 1rem;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--accent) 10%, var(--bg-elevated));
+  }
+
+  .results :global(.search-answer strong) {
+    font-size: var(--font-size-page-title);
+    font-weight: 600;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+    text-wrap: balance;
+  }
+
+  .results :global(.search-guide-answer strong) {
+    font-size: var(--text-lg);
+  }
+
+  .results :global(.search-label) {
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .results :global(.search-sub) {
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  .results :global(h2) {
+    font-size: var(--text-xs);
+    letter-spacing: normal;
+    color: var(--fg-secondary);
+  }
+
+  .results :global(ul) {
+    margin: 0.2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .results :global(li + li) {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .results :global(.search-hit) {
+    display: grid;
+    padding: 0.55rem 0.25rem;
+  }
+
+  .results :global(.search-title) {
+    font-weight: 600;
+    line-height: 1.6;
+  }
+
+  .results :global(.search-past .search-title) {
+    color: var(--fg-secondary);
+    font-weight: 400;
+  }
+
+  .results :global(.search-more) {
+    padding-top: 0.35rem;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+  }
+
+  @media (hover: hover) {
+    .results :global(a:hover .search-title),
+    .results :global(a:hover strong) {
+      color: var(--accent);
+    }
+  }
+</style>

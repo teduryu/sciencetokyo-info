@@ -1,7 +1,8 @@
 ---
 import ScheduleList from '../components/ScheduleList.astro';
-import { loadDeadlines } from '../data/deadlines';
-import { loadIndex, loadYear } from '../data/isct-data';
+import TermBar from '../components/TermBar.astro';
+import { loadIndex } from '../data/isct-data';
+import { loadSiteYears, type SiteYear } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -12,30 +13,33 @@ import {
   monthKey,
   tokyoDate,
 } from '../lib/dates';
-import { buildQuarterSummaries, buildSchedule, groupByMonth } from '../lib/schedule';
+import { changedDays } from '../lib/home';
+import { buildQuarterSummaries, groupByMonth } from '../lib/schedule';
+import { buildSegments, positionIn, termsOf } from '../lib/term';
 
 const today = tokyoDate(new Date());
 const currentMonth = monthKey(today);
 const thisYear = academicYearOf(today);
 
-function yearSchedule(year: number) {
-  const data = loadYear(String(year));
-  if (!data?.calendar) return undefined;
-  const deadlines = loadDeadlines(year);
-  const items = buildSchedule(data.calendar, data.importantDates?.entries ?? [], deadlines.items);
-  return {
-    data,
-    deadlines,
-    items,
-    quarters: buildQuarterSummaries(data.calendar, today),
-    months: groupByMonth(items),
-  };
-}
+const { current, next } = loadSiteYears(today);
+const quarters = current ? buildQuarterSummaries(current.calendar, today) : [];
+const months = (y: SiteYear | undefined) => (y ? groupByMonth(y.items) : []);
+const earlier = months(current).filter((m) => m.key < currentMonth);
+const upcoming = months(current).filter((m) => m.key >= currentMonth);
+const changed = current ? changedDays([current.calendar], today) : [];
 
-const current = yearSchedule(thisYear);
-const next = yearSchedule(thisYear + 1);
-const earlier = current?.months.filter((m) => m.key < currentMonth) ?? [];
-const upcoming = current?.months.filter((m) => m.key >= currentMonth) ?? [];
+// 1 年の帯：4 月から 3 月まで。名前は各クォーターの始まりに書く。
+const yearRange = { start: `${thisYear}-04-01`, end: `${thisYear + 1}-03-31` };
+const terms = current ? termsOf([current.calendar]) : [];
+const yearSegments = buildSegments(
+  yearRange,
+  terms.flatMap((q) => q.teaching),
+  terms.flatMap((q) => q.exams),
+);
+const yearLabels = terms.flatMap((q) => {
+  const x = yearSegments.find((s) => s.start === q.start)?.x;
+  return x === undefined ? [] : [{ text: q.quarter, x }];
+});
 
 const index = loadIndex().academicYears[String(thisYear)];
 const tsOf = (key: string) => {
@@ -44,14 +48,22 @@ const tsOf = (key: string) => {
 };
 ---
 
-<BaseLayout wide title={t.schedule.title} searchPage={t.schedule.title} description={t.schedule.description}>
+<BaseLayout wide title={t.schedule.title} description={t.schedule.description}>
   <article class="prose">
     <h1>{t.schedule.title}</h1>
 
     {
-      current && current.quarters.length > 0 && (
+      quarters.length > 0 && (
         <section class="quarters" aria-labelledby="quarters">
           <h2 id="quarters">{t.schedule.quartersHeading(thisYear)}</h2>
+          <div class="year-bar">
+            <TermBar
+              segments={yearSegments}
+              labels={yearLabels}
+              marker={positionIn(yearRange, today)}
+              label={t.schedule.yearBarLabel(thisYear)}
+            />
+          </div>
           {/* スマホ幅では表が横に流れるので、キーボードでも動かせるようにする。 */}
           <div
             class="table-wrap"
@@ -68,7 +80,7 @@ const tsOf = (key: string) => {
                 </tr>
               </thead>
               <tbody>
-                {current.quarters.map((q) => (
+                {quarters.map((q) => (
                   <tr class:list={[{ current: q.current }]}>
                     <th scope="row">
                       <span class="q-name">
@@ -91,6 +103,23 @@ const tsOf = (key: string) => {
               </tbody>
             </table>
           </div>
+        </section>
+      )
+    }
+
+    {
+      changed.length > 0 && (
+        <section class="changed" aria-labelledby="changed">
+          <h2 id="changed">{t.schedule.changedHeading}</h2>
+          <ul>
+            {changed.map((d) => (
+              <li>
+                <span class="changed-day">{formatDay(d.date)}</span>
+                <span>{d.text}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="meta">{t.schedule.changedNote}</p>
         </section>
       )
     }
@@ -136,7 +165,7 @@ const tsOf = (key: string) => {
       next && (
         <details class="next-year">
           <summary>{t.schedule.nextYear(thisYear + 1)}</summary>
-          <ScheduleList months={next.months} allItems={next.items} />
+          <ScheduleList months={months(next)} allItems={next.items} />
         </details>
       )
     }
@@ -145,7 +174,7 @@ const tsOf = (key: string) => {
     <ul>
       <li>{t.schedule.isctDataNote}</li>
       {
-        current?.data.calendar?.source.map((s) => (
+        current?.calendar.source.map((s) => (
           <li>
             <a href={s.url} rel="noopener noreferrer">{s.title}</a>
             {tsOf('academicCalendar') && <small>（Isct-Data の更新 {tsOf('academicCalendar')}）</small>}
@@ -161,7 +190,7 @@ const tsOf = (key: string) => {
       }
       <li>{t.schedule.deadlineNote}</li>
       {
-        current?.deadlines.file?.sources.map((s) => (
+        current?.deadlinesFile?.sources.map((s) => (
           <li>
             <a href={s.url} rel="noopener noreferrer">{s.title}</a>
             <small>（{t.schedule.checkedOn(s.checkedOn)}）</small>
@@ -183,6 +212,38 @@ const tsOf = (key: string) => {
   .quarters h2 {
     margin-top: 0;
     font-size: var(--text-lg);
+  }
+
+  .year-bar {
+    margin-top: 0.75rem;
+  }
+
+  .changed h2 {
+    margin-top: 2rem;
+  }
+
+  .prose .changed ul {
+    gap: 0;
+    margin-top: 0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .changed li {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    gap: 0.75rem;
+    padding: 0.45rem 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .changed-day {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .changed .meta {
+    margin-top: 0.4rem;
   }
 
   .table-wrap {
@@ -256,8 +317,32 @@ const tsOf = (key: string) => {
     white-space: nowrap;
   }
 
+  /* スマホ幅では字と余白を詰めて、横に流さずに 3 列を収める。 */
+  @media (max-width: 34rem) {
+    .quarter-table th,
+    .quarter-table td {
+      padding: 0.5rem 0.35rem;
+      font-size: var(--text-xs);
+      letter-spacing: -0.02em;
+    }
+
+    .quarter-table th:first-child {
+      padding-inline-start: 0.6rem;
+    }
+
+    .quarter-table thead th:first-child {
+      width: 3rem;
+      white-space: normal;
+    }
+
+    .q-name {
+      display: grid;
+      justify-items: start;
+    }
+  }
+
   .month-jump {
-    margin-top: 1.25rem;
+    margin-top: 2rem;
   }
 
   .month-jump ul {
