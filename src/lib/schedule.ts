@@ -1,4 +1,4 @@
-import { addDays, formatDay, formatRange, monthKey, weekdayIndex } from './dates';
+import { addDays, monthKey, weekdayIndex } from './dates';
 
 export type ScheduleKind =
   'class' | 'exam' | 'break' | 'replacement' | 'holiday' | 'event' | 'deadline';
