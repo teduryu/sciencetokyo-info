@@ -178,7 +178,7 @@ export const ja = {
     segments: { class: '授業', exam: '試験', break: '休み' },
     termBarLabel: (quarter: string, start: string, exam: string, end: string) =>
       `${quarter} は${start}に始まり、期末試験は${exam}から${end}まで`,
-    topicsHeading: '話題',
+    topicsHeading: 'いまの答え',
     shortcutsHeading: '大学のシステムを開く',
     shortcutsNote: 'LMS は Science Tokyo ポータルから、教務Web は理工学系ポータルから開きます。',
     shortcutsSource: (date: string) => `出典（${date} 確認）`,
