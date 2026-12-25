@@ -7,7 +7,7 @@
       "title": "学士課程の履修および履修申告について（2026年度後期、2026.9.11）",
       "url": "https://www.titech.ac.jp/student/pdf/life-undergraduatetimetables-2026f-03.pdf",
       "landingPageUrl": "https://www.titech.ac.jp/student/students/life/undergraduate-timetables",
-      "checkedOn": "2026-12-20"
+      "checkedOn": "2026-12-25"
     }
   ],
   "entries": [
@@ -37,28 +37,28 @@
       "id": "2026-3q-cancel-web",
       "date": "2026-10-24",
       "label": "3Q 開講科目の申告取消（Web）の締切",
-      "note": "3〜4Q 開講の科目も同じ。10/25 からは紙面で、授業の最終日まで。",
+      "note": "3〜4Q 開講の科目も同じ。毎週の講義は、この日を過ぎると取り消せません。集中講義だけは、10/25 から紙面で、授業の最終日まで。",
       "sourceId": "undergraduate-2026f-03"
     },
     {
       "id": "2026-3q-add-web",
       "date": "2026-11-10",
       "label": "3Q 開講科目の追加申告（Web）の締切",
-      "note": "3〜4Q 開講の科目も同じ。11/11 からは紙面で、授業の最終日まで。",
+      "note": "3〜4Q 開講の科目も同じ。11/11 からは紙面で。集中講義は、授業の最終日まで。",
       "sourceId": "undergraduate-2026f-03"
     },
     {
       "id": "2026-4q-cancel-web",
       "date": "2026-12-23",
       "label": "4Q 開講科目の申告取消（Web）の締切",
-      "note": "12/24 からは紙面で、授業の最終日まで。",
+      "note": "毎週の講義は、この日を過ぎると取り消せません。集中講義だけは、12/24 から紙面で、授業の最終日まで。",
       "sourceId": "undergraduate-2026f-03"
     },
     {
       "id": "2026-4q-add-web",
       "date": "2027-01-14",
       "label": "4Q 開講科目の追加申告（Web）の締切",
-      "note": "1/15 からは紙面で、授業の最終日まで。",
+      "note": "1/15 からは紙面で。集中講義は、授業の最終日まで。",
       "sourceId": "undergraduate-2026f-03"
     }
   ]

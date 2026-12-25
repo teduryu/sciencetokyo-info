@@ -50,15 +50,25 @@ test('どのページにもナビがあり、今いるページが分かる', as
 });
 
 test('試験期間でない日は、トップに試験の検索欄を出さない', async ({ page }) => {
-  // 2026-12-21（月）は 4Q の授業期間で、試験期間ではない
-  await page.clock.setFixedTime(new Date('2026-12-21T09:00:00+09:00'));
+  // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中から試験期間でない日を選ぶ
+  // （日付を固定すると、その日を過ぎたときに毎日の作り直しが止まる）。
   await page.goto('/');
+  const data = JSON.parse((await page.locator('#today-data').textContent()) ?? '{}') as {
+    statuses: { date: string; kind: string }[];
+    upcoming: { on: string; label: string }[];
+    limit: number;
+  };
+  const day = data.statuses.find((s) => s.kind !== 'exam')?.date;
+  if (!day) throw new Error('試験期間でない日がない');
+  await page.clock.setFixedTime(new Date(`${day}T09:00:00+09:00`));
+  await page.reload();
   await expect(page.locator('[data-today-text]')).not.toBeEmpty();
   await expect(page.locator('[data-exam-search]')).toBeHidden();
-  // この先の予定は 3 件まで。最初は 12/23 の申告取消の締切
+  // この先の予定は、その日以降に来るものを近い順に、決めた件数まで
+  const expected = data.upcoming.filter((u) => u.on >= day).slice(0, data.limit);
   const upcoming = page.locator('[data-upcoming-list] li');
-  await expect(upcoming).toHaveCount(3);
-  await expect(upcoming.first()).toContainText('12/23');
+  await expect(upcoming).toHaveCount(expected.length);
+  if (expected[0]) await expect(upcoming.first()).toContainText(expected[0].label);
 });
 
 test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {
