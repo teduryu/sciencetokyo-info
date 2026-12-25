@@ -34,10 +34,18 @@ const guideItem = z.object({
   /** 使えない期間。過ぎたら出さない。 */
   closures: z.array(z.object({ label: z.string(), start: isoDate, end: isoDate })).optional(),
   /** 手順。Web と紙のように道が分かれるときは、見出しを付けて分ける。1 手順は 1 つの動作にする。 */
-  how: z.array(z.object({ title: z.string().optional(), steps: z.array(z.string()).min(1) })).min(1),
+  how: z
+    .array(z.object({ title: z.string().optional(), steps: z.array(z.string()).min(1) }))
+    .min(1),
   /** 持ち物・対象など、名前を並べるもの。ng は「対象にならない」もの。 */
   lists: z
-    .array(z.object({ label: z.string(), items: z.array(z.string()).min(1), ng: z.boolean().optional() }))
+    .array(
+      z.object({
+        label: z.string(),
+        items: z.array(z.string()).min(1),
+        ng: z.boolean().optional(),
+      }),
+    )
     .optional(),
   /** 知らないと困ること。 */
   notes: z.array(z.string()).optional(),

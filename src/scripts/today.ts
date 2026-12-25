@@ -50,9 +50,7 @@ if (root && raw) {
     const x = term && positionIn(term, today);
     if (x !== undefined) root.querySelector('[data-term-marker]')?.setAttribute('x', `${x}%`);
 
-    for (const [i, tile] of [
-      ...document.querySelectorAll<HTMLElement>('[data-tile]'),
-    ].entries()) {
+    for (const [i, tile] of [...document.querySelectorAll<HTMLElement>('[data-tile]')].entries()) {
       const card = home.cards[i];
       const link = tile.querySelector('a');
       tile.hidden = !card;

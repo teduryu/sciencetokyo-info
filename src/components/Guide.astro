@@ -52,7 +52,12 @@ function view(item: GuideItem) {
     const day = formatDay(date);
     lines.push(
       state.open
-        ? { big: day.replace(/（.*$/, ''), text: day.replace(/^[^（]*/, '') + t.guide.until, left: t.guide.left(n), note }
+        ? {
+            big: day.replace(/（.*$/, ''),
+            text: day.replace(/^[^（]*/, '') + t.guide.until,
+            left: t.guide.left(n),
+            note,
+          }
         : { text: t.guide.closedOn(deadlineName(label), day), note },
     );
   }

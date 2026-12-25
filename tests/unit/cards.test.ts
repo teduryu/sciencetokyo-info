@@ -106,7 +106,13 @@ describe('日付の札', () => {
 });
 
 describe('札の言葉', () => {
-  const span = { kind: 'off' as const, label: 'x', href: '#', start: '2026-12-27', end: '2027-01-03' };
+  const span = {
+    kind: 'off' as const,
+    label: 'x',
+    href: '#',
+    start: '2026-12-27',
+    end: '2027-01-03',
+  };
   const day = { ...span, end: '2026-12-27' };
   const deadline = { ...day, kind: 'deadline' as const };
 
