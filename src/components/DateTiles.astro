@@ -20,7 +20,7 @@ const tiles = Array.from({ length: slots }, (_, i) => {
 });
 ---
 
-<ul class="tiles">
+<ul class:list={['tiles', { odd: slots === cards.length && slots % 2 === 1 }]}>
   {
     tiles.map((v) => (
       <li data-tile hidden={!v}>
@@ -163,6 +163,13 @@ const tiles = Array.from({ length: slots }, (_, i) => {
     .tile:hover .label {
       text-decoration: underline;
       text-underline-offset: 0.2em;
+    }
+  }
+
+  /* 2 列のスマホ幅で奇数なら、いちばん大事な 1 枚目を横いっぱいにして、穴を空けない。 */
+  @media (max-width: 55.99rem) {
+    .odd > li:first-child {
+      grid-column: 1 / -1;
     }
   }
 
