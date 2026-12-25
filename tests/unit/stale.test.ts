@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadDeadlines } from '../../src/data/deadlines';
-import { loadHowto } from '../../src/data/howto';
+import { loadGuide } from '../../src/data/guide';
 import { loadShops } from '../../src/data/shops';
 import { staleSources } from '../../src/lib/stale';
 
@@ -14,7 +14,8 @@ describe('手書きの項目の出典', () => {
   });
 
   it('手書きのファイルはすべて形が正しく、出典がある', () => {
-    expect(loadHowto().sections.length).toBeGreaterThan(0);
+    const { topics } = loadGuide();
+    for (const sections of Object.values(topics)) expect(sections.length).toBeGreaterThan(0);
     expect(loadShops().campuses.length).toBeGreaterThan(0);
     expect(loadDeadlines(2026).items.every((i) => i.source.url.startsWith('https://'))).toBe(true);
   });
