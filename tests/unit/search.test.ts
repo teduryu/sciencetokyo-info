@@ -30,7 +30,6 @@ const rooms = read('data/isct-data/rooms/v1/rooms.json') as {
 const exams = read('data/isct-data/exam/undergraduate/2026-3q.json').entries as ExamLike[];
 const source = { title: 's', url: 'https://example.com', checkedOn: '2026-12-25' };
 
-
 const index = buildSearchIndex({
   schedule: buildSchedule(
     calendar,
@@ -45,15 +44,23 @@ const index = buildSearchIndex({
   buildings: rooms.buildings
     .filter((b) => b.campus !== 'konodai' && b.campus !== 'yushima')
     .map((b) => ({
-    id: b.id,
-    name: b.name.ja,
-    campus: rooms.campuses[b.campus]?.ja ?? '',
-    aliases: b.aliases,
-    rooms: rooms.rooms
-      .filter((r) => r.buildingId === b.id)
-      .map((r) => ({ id: r.id, code: r.code, name: r.name?.ja, aliases: r.aliases })),
-  })),
-  shops: [{ kind: 'restaurant', name: 'つばめテラス', building: '西5号館', floor: '2階', campus: '大岡山' }],
+      id: b.id,
+      name: b.name.ja,
+      campus: rooms.campuses[b.campus]?.ja ?? '',
+      aliases: b.aliases,
+      rooms: rooms.rooms
+        .filter((r) => r.buildingId === b.id)
+        .map((r) => ({ id: r.id, code: r.code, name: r.name?.ja, aliases: r.aliases })),
+    })),
+  shops: [
+    {
+      kind: 'restaurant',
+      name: 'つばめテラス',
+      building: '西5号館',
+      floor: '2階',
+      campus: '大岡山',
+    },
+  ],
   topics: {
     schedule: { title: '日程', note: '' },
     registration: { title: '履修', note: '' },
@@ -74,7 +81,11 @@ describe('検索の語の読み方', () => {
   });
 
   it('「いつ」「どこ」は答えの種類として読み、語からは外す', () => {
-    expect(parseQuery('4Q 試験 いつ')).toEqual({ tokens: ['4q', '試験'], when: true, where: false });
+    expect(parseQuery('4Q 試験 いつ')).toEqual({
+      tokens: ['4q', '試験'],
+      when: true,
+      where: false,
+    });
     expect(parseQuery('W9-323はどこ')).toMatchObject({ tokens: ['w9323'], where: true });
   });
 });

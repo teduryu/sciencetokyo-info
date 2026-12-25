@@ -36,9 +36,7 @@ describe('ホームの答え', () => {
       '授業のない期間です。4Q の授業は1/4（月）から',
     );
     expect(homeAnswers('2027-01-20', input).schedule.a).toBe('4Q の授業は1/30（土）まで');
-    expect(homeAnswers('2027-02-03', input).schedule.a).toBe(
-      '4Q の期末試験・補講は2/8（月）まで',
-    );
+    expect(homeAnswers('2027-02-03', input).schedule.a).toBe('4Q の期末試験・補講は2/8（月）まで');
   });
 
   it('履修：次の締切を出し、近ければ目立たせる。終わった締切は続きに書く', () => {
@@ -68,7 +66,9 @@ describe('ホームの答え', () => {
     expect(homeAnswers('2026-12-25', input).grades.b).toBe(
       '自動発行機は12/26（土）〜1/3（日）に止まります',
     );
-    expect(homeAnswers('2027-01-04', input).grades.b).toBe('届出・奨学金の窓口、困ったときの連絡先');
+    expect(homeAnswers('2027-01-04', input).grades.b).toBe(
+      '届出・奨学金の窓口、困ったときの連絡先',
+    );
   });
 
   it('日ごとの答えは変わる日だけを持ち、開いた日のものを引ける', () => {

@@ -54,7 +54,8 @@ function view(item: GuideItem) {
       lines.push({ text: t.guide.closure(c.label, formatRange(c.start, c.end)) });
     }
   }
-  if (item.office && office) lines.push({ text: t.guide.office(office.hours, formatDay(office.end)) });
+  if (item.office && office)
+    lines.push({ text: t.guide.office(office.hours, formatDay(office.end)) });
   const hot = Boolean(state?.open && daysBetween(today, state.entry.date) <= HOT_DAYS);
   const chip = state
     ? state.open

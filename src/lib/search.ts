@@ -40,7 +40,8 @@ const HYPHENS = /[-\u2010-\u2015\u2212]/g;
 /** 答えの種類を決めるだけの言葉。索引の文字とは比べない。 */
 const ASK_WHEN = /いつまで|いつから|いつ|何日|期限|締め?切り?/g;
 const ASK_WHERE = /どこ|場所|行き方/g;
-const ASK_HOW = /どうやって|どうすれば|どうする|やり方|やりかた|仕方|しかた|方法|したい|教えて|ですか|とは/g;
+const ASK_HOW =
+  /どうやって|どうすれば|どうする|やり方|やりかた|仕方|しかた|方法|したい|教えて|ですか|とは/g;
 
 /** 比べるための形：全角・大文字・空白・記号・ハイフンの違いをなくす。長音の「ー」は残す。 */
 export function normalize(text: string): string {
@@ -203,8 +204,10 @@ export function search(
 
   const groups = [...byGroup.entries()].flatMap(([key, all]) => {
     let rest = all.filter((e) => e !== answer);
-    if (key === 'date') rest = [...rest].sort((a, b) => (a.d?.[1] ?? '').localeCompare(b.d?.[1] ?? ''));
-    if (key === 'past') rest = [...rest].sort((a, b) => (b.d?.[1] ?? '').localeCompare(a.d?.[1] ?? ''));
+    if (key === 'date')
+      rest = [...rest].sort((a, b) => (a.d?.[1] ?? '').localeCompare(b.d?.[1] ?? ''));
+    if (key === 'past')
+      rest = [...rest].sort((a, b) => (b.d?.[1] ?? '').localeCompare(a.d?.[1] ?? ''));
     if (rest.length === 0) return [];
     const favored = rest.some((e) => favor.includes(e.k));
     const limit = favored ? LIMIT_FAVORED : LIMITS[key];

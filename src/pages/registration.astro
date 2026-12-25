@@ -11,9 +11,7 @@ import { deadlineSteps } from '../lib/schedule';
 const today = tokyoDate(new Date());
 const { current, next } = loadSiteYears(today);
 // 次の年度の期限が書けたら、今年度の分がすべて過ぎたあとはそちらに切り替える。
-const shown = [current, next].find((y) =>
-  y?.deadlines.some((d) => (d.endDate ?? d.date) >= today),
-);
+const shown = [current, next].find((y) => y?.deadlines.some((d) => (d.endDate ?? d.date) >= today));
 const year = shown ?? current;
 const steps = deadlineSteps(year?.deadlines ?? [], today);
 ---

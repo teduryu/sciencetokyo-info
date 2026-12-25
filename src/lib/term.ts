@@ -139,8 +139,7 @@ export function termHeadline(
 ): { now: string; next: string } {
   const term = termFor(date, terms);
   if (!term) return { now: '', next: '' };
-  const fill = (text: string, n = 0) =>
-    text.replace('{q}', term.quarter).replace('{n}', String(n));
+  const fill = (text: string, n = 0) => text.replace('{q}', term.quarter).replace('{n}', String(n));
   if (date < term.start) {
     return { now: fill(words.between), next: fill(words.toClass, daysBetween(date, term.start)) };
   }

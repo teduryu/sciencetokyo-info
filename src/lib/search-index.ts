@@ -19,7 +19,12 @@ export interface IndexInput {
     name: string;
     campus: string;
     aliases: string[];
-    rooms: { id: string; code?: string | undefined; name?: string | undefined; aliases: string[] }[];
+    rooms: {
+      id: string;
+      code?: string | undefined;
+      name?: string | undefined;
+      aliases: string[];
+    }[];
   }[];
   shops: {
     kind: 'restaurant' | 'shop';
@@ -74,7 +79,13 @@ export function buildSearchIndex(input: IndexInput): SearchEntry[] {
 
   for (const { topic, items } of input.guide) {
     for (const i of items) {
-      out.push({ t: i.title, u: `${ROUTES[topic]}#${i.id}`, k: 'guide', s: i.answer, a: i.aliases });
+      out.push({
+        t: i.title,
+        u: `${ROUTES[topic]}#${i.id}`,
+        k: 'guide',
+        s: i.answer,
+        a: i.aliases,
+      });
     }
   }
 

@@ -97,7 +97,14 @@ describe('日程の時系列', () => {
 
 describe('履修の期限の流れ', () => {
   const list = [
-    { id: 'reg', kind: 'register' as const, date: '2026-09-28', endDate: '2026-10-17', label: '申告期間', source },
+    {
+      id: 'reg',
+      kind: 'register' as const,
+      date: '2026-09-28',
+      endDate: '2026-10-17',
+      label: '申告期間',
+      source,
+    },
     { id: 'reg-end', kind: 'register' as const, date: '2026-10-17', label: '本登録の締切', source },
     { id: 'open', kind: 'open' as const, date: '2026-10-19', label: '受付開始', source },
     { id: 'add', kind: 'add' as const, date: '2027-01-14', label: '追加申告の締切', source },

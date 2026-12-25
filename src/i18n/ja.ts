@@ -45,7 +45,8 @@ export const ja = {
     thisMonth: '今月',
     yearBarLabel: (year: number) => `${year}年度の 1 年の流れ`,
     changedHeading: '授業がいつもと変わる日',
-    changedNote: 'これからの分です。曜日の振替・祝日・授業休みを、授業と試験の期間だけ出しています。',
+    changedNote:
+      'これからの分です。曜日の振替・祝日・授業休みを、授業と試験の期間だけ出しています。',
     quartersHeading: (year: number) => `${year}年度のクォーター`,
     quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
     currentQuarter: '今期',
