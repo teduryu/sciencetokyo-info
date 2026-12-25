@@ -3,17 +3,24 @@
 import { loadGuide } from '../data/guide';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { HOWTO_MOVED, ROUTES } from '../lib/routes';
+import { HOWTO_MOVED, ROUTES, TOPICS } from '../lib/routes';
 
 const topics = loadGuide().topics as Record<
   string,
   { id: string; title: string; items: { id: string; title: string }[] }[]
 >;
-const moved = Object.entries(HOWTO_MOVED).map(([id, to]) => {
-  const list = (topics[to.topic] ?? []).flatMap((s) => [s, ...s.items]);
-  const found = list.find((i) => i.id === to.id);
-  if (!found) throw new Error(`使い方の #${id} の移った先（${to.topic}#${to.id}）がありません`);
-  return { id, href: `${ROUTES[to.topic]}#${to.id}`, topic: t.nav[to.topic], title: found.title };
+/** 同じ行き先は 1 行にまとめ、話題の順に並べる。古い # の名前は、どれもその行に残す。 */
+const moved = TOPICS.flatMap((topic) => {
+  const ids = new Map<string, string[]>();
+  for (const [old, to] of Object.entries(HOWTO_MOVED)) {
+    if (to.topic === topic) ids.set(to.id, [...(ids.get(to.id) ?? []), old]);
+  }
+  const list = (topics[topic] ?? []).flatMap((s) => [s, ...s.items]);
+  return [...ids].map(([id, olds]) => {
+    const found = list.find((i) => i.id === id);
+    if (!found) throw new Error(`使い方の #${olds[0]} の移った先（${topic}#${id}）がありません`);
+    return { olds, href: `${ROUTES[topic]}#${id}`, topic: t.nav[topic], title: found.title };
+  });
 });
 ---
 
@@ -24,7 +31,10 @@ const moved = Object.entries(HOWTO_MOVED).map(([id, to]) => {
     <ul>
       {
         moved.map((m) => (
-          <li id={m.id}>
+          <li>
+            {m.olds.map((id) => (
+              <span id={id} />
+            ))}
             <span class="topic">{m.topic}</span>
             <a href={m.href}>{m.title}</a>
           </li>
@@ -42,14 +52,20 @@ const moved = Object.entries(HOWTO_MOVED).map(([id, to]) => {
   }
 
   li {
+    position: relative;
     display: flex;
     gap: 0.75rem;
     padding: 0.5rem 0.6rem;
     border-radius: var(--radius-md);
   }
 
-  li:target {
+  li:has(:target) {
     background-color: var(--notice-bg);
+  }
+
+  [id] {
+    position: absolute;
+    inset-block-start: 0;
   }
 
   .topic {
