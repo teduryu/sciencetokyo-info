@@ -1,25 +1,17 @@
 /**
- * トップの「今日」を、端末の時計を東京の日付に直して切り替える。
+ * ホームの「いま」と 6 つの話題の答えを、端末の時計を東京の日付に直して、今日のものに切り替える。
  * JS が動かないときや、用意した日付の外では、ビルドした日の表示のまま。
  */
 import { formatDay, tokyoDate } from '../lib/dates';
-import type { ScheduleKind } from '../lib/schedule';
-import {
-  type DayStatus,
-  pickUpcoming,
-  type UntilWords,
-  type UpcomingItem,
-  untilText,
-  upcomingDate,
-} from '../lib/today';
+import { answersOn, type DatedAnswers } from '../lib/home';
+import { positionIn, type Term, type TermWords, termFor, termHeadline } from '../lib/term';
+import type { DayStatus } from '../lib/today';
 
 interface TodayData {
   statuses: DayStatus[];
-  upcoming: UpcomingItem[];
-  limit: number;
-  scheduleHref: string;
-  kindLabels: Record<ScheduleKind, string>;
-  untilWords: UntilWords;
+  answers: DatedAnswers[];
+  terms: Term[];
+  words: TermWords;
 }
 
 const root = document.querySelector<HTMLElement>('[data-today]');
@@ -28,41 +20,29 @@ if (root && raw) {
   const data = JSON.parse(raw) as TodayData;
   const today = tokyoDate(new Date());
   const status = data.statuses.find((s) => s.date === today);
-  if (status) {
-    const set = (sel: string, text: string) => {
-      const el = root.querySelector(sel);
+  const rows = status && answersOn(today, data.answers);
+  if (rows) {
+    const set = (from: ParentNode, sel: string, text: string) => {
+      const el = from.querySelector(sel);
       if (el) el.textContent = text;
     };
-    set('[data-today-date]', formatDay(today, true));
-    set('[data-today-text]', status.text);
-    root.dataset.kind = status.kind;
-    root.querySelector('[data-today-built]')?.remove();
+    const headline = termHeadline(today, data.terms, data.words);
+    set(root, '[data-term-now]', headline.now);
+    set(root, '[data-term-next]', headline.next);
+    set(root, '[data-today-date]', formatDay(today, true));
+    set(root, '[data-today-text]', status.text);
 
-    const exam = document.querySelector<HTMLElement>('[data-exam-search]');
-    if (exam) exam.hidden = status.kind !== 'exam';
+    // 帯そのものは作った日の学期のまま（毎日作り直すので、ふつうは同じ）。印だけを動かす。
+    const term = termFor(today, data.terms);
+    const x = term && positionIn(term, today);
+    if (x !== undefined) root.querySelector('[data-term-marker]')?.setAttribute('x', `${x}%`);
 
-    const list = root.querySelector<HTMLElement>('[data-upcoming-list]');
-    const none = root.querySelector<HTMLElement>('[data-upcoming-none]');
-    const shown = pickUpcoming(data.upcoming, today, data.limit);
-    if (list) {
-      list.replaceChildren(
-        ...shown.map((item) => {
-          const li = document.createElement('li');
-          const kind = document.createElement('span');
-          kind.className = `kind kind-${item.kind}`;
-          kind.textContent = data.kindLabels[item.kind];
-          const link = document.createElement('a');
-          link.href = `${data.scheduleHref}#${item.id}`;
-          link.textContent = `${upcomingDate(item)} ${item.label}`;
-          const left = document.createElement('span');
-          left.className = 'left';
-          left.textContent = untilText(item, today, data.untilWords);
-          li.append(kind, link, left);
-          return li;
-        }),
-      );
-      list.hidden = shown.length === 0;
+    for (const row of document.querySelectorAll<HTMLElement>('[data-topic-row]')) {
+      const answer = rows[row.dataset.topicRow as keyof typeof rows];
+      if (!answer) continue;
+      set(row, '[data-a]', answer.a);
+      set(row, '[data-b]', answer.b);
+      row.classList.toggle('hot', Boolean(answer.hot));
     }
-    if (none) none.hidden = shown.length > 0;
   }
 }

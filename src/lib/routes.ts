@@ -2,24 +2,52 @@
 export const ROUTES = {
   home: '/',
   schedule: '/schedule/',
+  registration: '/registration/',
+  classes: '/classes/',
   exams: '/exams/',
+  grades: '/grades/',
   places: '/places/',
-  howto: '/howto/',
   about: '/about/',
+  /** 前の「使い方」。古いリンクから来た人を、新しい話題へつなぐだけのページ（ADR 0009）。 */
+  howto: '/howto/',
 } as const;
 
 export type RouteKey = keyof typeof ROUTES;
 
-/** トップから入る入口 4 つ（日程・試験・場所・使い方）の並び。 */
-export const ENTRANCES = [
+/** 6 つの話題。学期の進む順に並べ、ホームの目次とナビで同じ順に使う（ADR 0009）。 */
+export const TOPICS = [
   'schedule',
+  'registration',
+  'classes',
   'exams',
+  'grades',
   'places',
-  'howto',
 ] as const satisfies readonly RouteKey[];
 
-/** トップのサイト内検索の節の id。 */
-export const SEARCH_ID = 'search';
+export type TopicKey = (typeof TOPICS)[number];
+
+/** 検索の索引（ビルドで作る 1 つの JSON）。 */
+export const SEARCH_INDEX = '/search-index.json';
+
+/** 「使い方」にあった節・項目の id と、いまある所。 */
+export const HOWTO_MOVED: Record<string, { topic: TopicKey; id: string }> = {
+  portals: { topic: 'classes', id: 'lms' },
+  lectures: { topic: 'classes', id: 'lectures' },
+  lms: { topic: 'classes', id: 'lms' },
+  syllabus: { topic: 'classes', id: 'syllabus' },
+  registration: { topic: 'registration', id: 'registration' },
+  'registration-how': { topic: 'registration', id: 'registration' },
+  grades: { topic: 'grades', id: 'grades' },
+  'kyomu-web': { topic: 'grades', id: 'kyomu-web' },
+  portfolio: { topic: 'classes', id: 'portfolio' },
+  certificates: { topic: 'grades', id: 'certificates' },
+  'certificate-machine': { topic: 'grades', id: 'certificate-machine' },
+  procedures: { topic: 'grades', id: 'procedures' },
+  notifications: { topic: 'grades', id: 'notifications' },
+  help: { topic: 'grades', id: 'help' },
+  'registration-help': { topic: 'registration', id: 'registration-help' },
+  contact: { topic: 'grades', id: 'contact' },
+};
 
 /** 場所のページの建物・教室への固定のリンク。 */
 export const buildingHref = (id: string) => `${ROUTES.places}#b-${id}`;
@@ -44,6 +72,6 @@ export function buildingShapeClass(campus: string, index: number): string {
 export function selectionCss(campus: string, count: number): string {
   return Array.from({ length: count }, (_, i) => {
     const cls = buildingShapeClass(campus, i);
-    return `.sel-${cls}:target~.campus-map .${cls},.sel-${cls}:has(:target)~.campus-map .${cls}{fill:var(--map-selected-fill);stroke:var(--accent);stroke-width:2.5px}`;
+    return `.sel-${cls}:target~.campus-map .${cls},.sel-${cls}:has(:target)~.campus-map .${cls}{fill:var(--map-selected-fill);stroke:var(--marker);stroke-width:2.5px}`;
   }).join('\n');
 }

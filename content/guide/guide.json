@@ -1,0 +1,709 @@
+{
+  "sources": [
+    {
+      "id": "portal-lms",
+      "title": "ポータルサイトおよび学習に必要なシステム（東京科学大学 在学生向け）",
+      "url": "https://students.isct.ac.jp/ja/011/lectures-courses-degrees/portal-lms/index.html",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "registration-pdf",
+      "title": "学士課程の履修および履修申告について（2026年度後期、PDF）",
+      "url": "https://www.titech.ac.jp/student/pdf/life-undergraduatetimetables-2026f-03.pdf",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "cancel-pdf",
+      "title": "履修申告手続（申告取消）について（2026年度後期、PDF）",
+      "url": "https://www.titech.ac.jp/student/pdf/life-undergraduatetimetables-2026f-04d.pdf",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "applications",
+      "title": "履修申告・成績（教務Webシステム）（理工学系）",
+      "url": "https://www.titech.ac.jp/student/students/life/applications",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "undergraduate-timetables",
+      "title": "学士課程授業時間割表（理工学系）",
+      "url": "https://www.titech.ac.jp/student/students/life/undergraduate-timetables",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "exam-page",
+      "title": "学士課程補講・期末試験時間割表（理工学系）",
+      "url": "https://www.titech.ac.jp/student/students/life/undergraduate-exam",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "exam-notes",
+      "title": "期末試験受験にあたっての諸注意（PDF）",
+      "url": "https://www.titech.ac.jp/student/pdf/life-undergraduate-exam-tuigaki-j.pdf",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "makeup-pdf",
+      "title": "追試験について（2026年度 3Q、PDF）",
+      "url": "https://www.titech.ac.jp/student/pdf/life-undergraduate-exam-tuishiken-j.pdf",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "certificate-machine",
+      "title": "自動発行証明書（理工学系）",
+      "url": "https://www.titech.ac.jp/student/students/certificates/automatic",
+      "checkedOn": "2026-12-25"
+    },
+    {
+      "id": "offices",
+      "title": "各種届出・手続き窓口（理工学系）",
+      "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/",
+      "checkedOn": "2026-12-25"
+    }
+  ],
+  "portals": {
+    "links": [
+      {
+        "title": "Science Tokyo ポータル",
+        "url": "https://portal.isct.ac.jp/ja/"
+      },
+      {
+        "title": "理工学系ポータル",
+        "url": "https://portal.titech.ac.jp/"
+      },
+      {
+        "title": "Science Tokyo シラバス",
+        "url": "https://syllabus.s.isct.ac.jp/"
+      }
+    ],
+    "sourceId": "portal-lms"
+  },
+  "officeHours": {
+    "sourceId": "offices",
+    "periods": [
+      {
+        "start": "2026-03-02",
+        "end": "2026-05-22",
+        "hours": "9:00〜17:00"
+      },
+      {
+        "start": "2026-05-25",
+        "end": "2026-09-11",
+        "hours": "10:15〜16:15"
+      },
+      {
+        "start": "2026-09-14",
+        "end": "2026-10-16",
+        "hours": "9:00〜17:00"
+      },
+      {
+        "start": "2026-10-19",
+        "end": "2027-03-12",
+        "hours": "10:15〜16:15"
+      },
+      {
+        "start": "2027-03-15",
+        "end": "2027-03-31",
+        "hours": "9:00〜17:00"
+      }
+    ]
+  },
+  "topics": {
+    "registration": [
+      {
+        "id": "registration",
+        "title": "履修申告",
+        "items": [
+          {
+            "id": "register",
+            "title": "履修申告をする（本登録）",
+            "answer": "教務Webシステムで科目を選び、本登録まで進める",
+            "how": [
+              "理工学系ポータルから教務Webシステムを開く。",
+              "科目を選んで本登録する。授業が始まる 2 日前までに済ませる。一時保存のままの科目は、期間が終わると消えます。",
+              "取る科目がない学期も、本登録は要ります。"
+            ],
+            "where": "教務Webシステム",
+            "deadlineKind": "register",
+            "links": [
+              {
+                "title": "理工学系ポータルを開く",
+                "url": "https://portal.titech.ac.jp/"
+              }
+            ],
+            "aliases": [
+              "履修登録",
+              "本登録",
+              "一時保存",
+              "教務Web",
+              "教務システム",
+              "教務ウェブ",
+              "履修申告期間"
+            ],
+            "sourceIds": ["registration-pdf", "applications"]
+          },
+          {
+            "id": "add",
+            "title": "科目を追加する（追加申告）",
+            "answer": "教務Webシステムの【追加申告】から。期間のあとは紙面で",
+            "how": [
+              "Web の期間中：教務Webシステムの【追加申告】から申告する。",
+              "紙面の期間：担当教員にメールで内諾をもらい、教務Webシステムの【追加申告】から追加申告許可願を印刷して、両方を教務課の担当窓口に出す。メールでも出せます。"
+            ],
+            "where": "教務Webシステム（紙面は教務課）",
+            "places": [
+              {
+                "label": "教務課の窓口（大岡山 Taki Plaza 1階）",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "deadlineKind": "add",
+            "links": [
+              {
+                "title": "理工学系ポータルを開く",
+                "url": "https://portal.titech.ac.jp/"
+              }
+            ],
+            "aliases": ["追加申告", "追加履修", "履修追加", "後から履修", "追加申告許可願"],
+            "sourceIds": ["registration-pdf"]
+          },
+          {
+            "id": "cancel",
+            "title": "科目を取り消す（申告取消）",
+            "answer": "毎週の講義は Web の期間だけ。集中講義は、そのあとも紙面で",
+            "how": [
+              "Web の期間中：教務Webシステムの【申告取消】から取り消す。",
+              "期間を過ぎると、毎週の講義は取り消せません。集中講義だけは、授業の最終日まで紙面で取り消せます。",
+              "紙面の期間（集中講義だけ）：担当教員にメールで内諾をもらい、教務Webシステムの【申告取消】から許可願を印刷して、両方を教務課の担当窓口に出す。メールでも出せます。",
+              "取り消さないままだと、受けなかった科目も 0 点や不合格になり、GPA などが下がります。"
+            ],
+            "where": "教務Webシステム（集中講義の紙面は教務課）",
+            "places": [
+              {
+                "label": "教務課の窓口（大岡山 Taki Plaza 1階）",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "deadlineKind": "cancel",
+            "links": [
+              {
+                "title": "理工学系ポータルを開く",
+                "url": "https://portal.titech.ac.jp/"
+              }
+            ],
+            "aliases": ["申告取消", "履修取消", "履修取り消し", "取り消し", "キャンセル", "辞める"],
+            "sourceIds": ["registration-pdf", "cancel-pdf"]
+          }
+        ]
+      },
+      {
+        "id": "registration-support",
+        "title": "調べる・困ったとき",
+        "items": [
+          {
+            "id": "requirements",
+            "title": "卒業に要る単位を調べる",
+            "answer": "入学した年度の「学修案内」で見る",
+            "how": [
+              "卒業要件は入学した年度で決まります。今年度のものではなく、自分の入学年度の学修案内を開いてください。"
+            ],
+            "where": "学修案内（公式のページ）",
+            "links": [
+              {
+                "title": "学修案内（理工学系）",
+                "url": "https://www.titech.ac.jp/student/students/life/resources"
+              }
+            ],
+            "aliases": ["卒業要件", "卒業単位", "単位", "学修案内", "学習案内"],
+            "sourceIds": ["registration-pdf"]
+          },
+          {
+            "id": "registration-help",
+            "title": "教務Webシステムで困ったとき",
+            "answer": "教務課のヘルプデスクへ。平日 9:00〜17:00",
+            "when": "平日 9:00〜17:00（土日祝と年末年始は休み）",
+            "how": ["窓口かメールで聞く。"],
+            "where": "教務Webシステムヘルプデスク（kyomuweb@adm.isct.ac.jp）",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパス J1棟1階",
+                "building": "J1棟"
+              }
+            ],
+            "links": [
+              {
+                "title": "問い合わせ先（公式）",
+                "url": "https://www.titech.ac.jp/student/students/life/applications"
+              }
+            ],
+            "aliases": ["ヘルプデスク", "教務Web", "エラー", "ログインできない", "教務課"],
+            "sourceIds": ["applications", "offices"]
+          }
+        ]
+      }
+    ],
+    "classes": [
+      {
+        "id": "lectures",
+        "title": "授業を受ける",
+        "items": [
+          {
+            "id": "lms",
+            "title": "課題・資料・動画・休講を見る",
+            "answer": "LMS を、Science Tokyo ポータルから開く",
+            "how": [
+              "Science Tokyo ポータルを開き、LMS に進む。",
+              "授業ごとのページで、休講情報、講義資料、講義動画、課題の提出を扱います。"
+            ],
+            "where": "Science Tokyo LMS",
+            "links": [
+              {
+                "title": "Science Tokyo ポータルを開く",
+                "url": "https://portal.isct.ac.jp/ja/"
+              },
+              {
+                "title": "LMS の公式の案内",
+                "url": "https://students.isct.ac.jp/ja/011/lectures-courses-degrees/portal-lms/index.html"
+              }
+            ],
+            "aliases": [
+              "Science Tokyo LMS",
+              "T2SCHOLA",
+              "エルエムエス",
+              "課題",
+              "レポート",
+              "講義動画",
+              "講義資料",
+              "休講",
+              "補講"
+            ],
+            "sourceIds": ["portal-lms"]
+          },
+          {
+            "id": "syllabus",
+            "title": "授業の内容を調べる",
+            "answer": "シラバスで、だれでも見られる",
+            "how": ["Science Tokyo シラバスを開き、科目名や科目コードで探す。"],
+            "where": "Science Tokyo シラバス",
+            "links": [
+              {
+                "title": "Science Tokyo シラバスを開く",
+                "url": "https://syllabus.s.isct.ac.jp/"
+              }
+            ],
+            "aliases": ["シラバス", "OCW", "評価方法", "教科書", "成績評価"],
+            "sourceIds": ["portal-lms"]
+          },
+          {
+            "id": "timetable",
+            "title": "時間割を見る",
+            "answer": "公式の授業時間割表。学期ごとに出る",
+            "how": ["授業時間割表のページから、クォーターごとの表を開く。"],
+            "where": "学士課程授業時間割表（公式のページ）",
+            "links": [
+              {
+                "title": "学士課程授業時間割表を開く",
+                "url": "https://www.titech.ac.jp/student/students/life/undergraduate-timetables"
+              }
+            ],
+            "aliases": ["時間割", "授業時間割", "開講", "教室変更"],
+            "sourceIds": ["undergraduate-timetables"]
+          },
+          {
+            "id": "portfolio",
+            "title": "学修の記録をつける",
+            "answer": "学修ポートフォリオを、理工学系ポータルから開く",
+            "how": ["学修の過程や成果を、自分で記録して管理するシステムです。"],
+            "where": "学修ポートフォリオ",
+            "links": [
+              {
+                "title": "理工学系ポータルを開く",
+                "url": "https://portal.titech.ac.jp/"
+              }
+            ],
+            "aliases": ["ポートフォリオ", "学修ポートフォリオ"],
+            "sourceIds": ["portal-lms"]
+          }
+        ]
+      }
+    ],
+    "exams": [
+      {
+        "id": "exam-guide",
+        "title": "試験を受ける",
+        "items": [
+          {
+            "id": "exam-rules",
+            "title": "試験の受け方と持ち物",
+            "answer": "学生証を忘れない。入室できるのは開始 30 分まで",
+            "when": "入室は開始 30 分まで",
+            "how": [
+              "学生証を机の上に出す。ないと、原則として受けられません。",
+              "机の上に置けるのは、学生証・筆記用具・消しゴム・鉛筆削り・時計だけ。",
+              "スマートフォンなどを机の上に置いたり手に持ったりすると、不正行為になります。",
+              "開始から 30 分は退室できません。",
+              "不正行為があると、その学期の全科目が 0 点か不合格になります。"
+            ],
+            "where": "試験の教室。科目ごとの指示は担当教員に従う",
+            "links": [],
+            "aliases": [
+              "持ち物",
+              "学生証を忘れた",
+              "遅刻",
+              "カンニング",
+              "不正行為",
+              "途中退室",
+              "スマホ",
+              "注意事項"
+            ],
+            "sourceIds": ["exam-notes"]
+          },
+          {
+            "id": "makeup",
+            "title": "試験を受けられなかったとき（追試験）",
+            "answer": "病気・けが、交通の遅れなど。分かったらすぐ担当教員と教務課へ",
+            "when": "申請の期間はクォーターごとに公式のページに出ます。試験の前に締め切るので、早めに確かめてください。",
+            "how": [
+              "まず担当教員に理由を伝え、追試験があるかと、受ける許可を確かめる。担当教員が自分で行う追試験は、その指示に従う。",
+              "教務課が行う追試験は、追試験受験許可願、理由の証明（診断書や遅延証明書）、担当教員の許可のメールをそろえて出す。公欠にあたるときは、許可願の代わりに公欠届を出す。",
+              "留学・インターンシップ・就職活動・部活動の試合は対象になりません。"
+            ],
+            "where": "教務課学務グループ（stu.ug@adm.isct.ac.jp でも可）",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              }
+            ],
+            "office": true,
+            "dates": [
+              {
+                "label": "2026年度 3Q の申請",
+                "start": "2026-11-12",
+                "end": "2026-11-24",
+                "note": "17:00 まで。申請期間のあとに病気や遅延で受けられなくなった人は 12/2（水）17:00 まで"
+              }
+            ],
+            "links": [
+              {
+                "title": "追試験の案内が出るページ（公式）",
+                "url": "https://www.titech.ac.jp/student/students/life/undergraduate-exam"
+              }
+            ],
+            "aliases": [
+              "追試",
+              "追試験",
+              "再試",
+              "再試験",
+              "欠席",
+              "病欠",
+              "公欠",
+              "診断書",
+              "遅延証明書",
+              "インフルエンザ"
+            ],
+            "sourceIds": ["makeup-pdf"]
+          },
+          {
+            "id": "exam-timetable",
+            "title": "公式の時間割を見る",
+            "answer": "学士課程の期末試験等時間割表。変更もここに出る",
+            "how": [
+              "紙では配られません。日程は変わることがあるので、直前にもう一度確かめてください。"
+            ],
+            "where": "学士課程補講・期末試験時間割表（公式のページ）",
+            "links": [
+              {
+                "title": "期末試験時間割表を開く",
+                "url": "https://www.titech.ac.jp/student/students/life/undergraduate-exam"
+              }
+            ],
+            "aliases": ["試験時間割", "期末試験", "テスト", "試験日程"],
+            "sourceIds": ["exam-page"]
+          }
+        ]
+      }
+    ],
+    "grades": [
+      {
+        "id": "grades",
+        "title": "成績",
+        "items": [
+          {
+            "id": "kyomu-web",
+            "title": "成績を見る",
+            "answer": "教務Webシステムを、理工学系ポータルから開く",
+            "how": ["理工学系ポータルから教務Webシステムを開き、成績のページを見る。"],
+            "where": "教務Webシステム",
+            "links": [
+              {
+                "title": "理工学系ポータルを開く",
+                "url": "https://portal.titech.ac.jp/"
+              }
+            ],
+            "aliases": [
+              "成績確認",
+              "成績発表",
+              "成績公開",
+              "GPA",
+              "教務Web",
+              "教務システム",
+              "系所属"
+            ],
+            "sourceIds": ["applications", "portal-lms"]
+          },
+          {
+            "id": "grade-question",
+            "title": "成績に疑問があるとき",
+            "answer": "担当教員に直接聞く。公開から原則 10 日以内",
+            "when": "成績の公開から原則 10 日以内。系所属や卒業判定に関わるものは 3 日以内",
+            "how": [
+              "成績が公開されたら、授業の担当教員に直接問い合わせる。",
+              "回答に納得できないときは、不服申立の手続きがあります。回答を受け取ってから原則 3 日以内です。"
+            ],
+            "where": "授業の担当教員。手続きは教務課学務グループ（stu.ug@adm.isct.ac.jp）",
+            "links": [
+              {
+                "title": "成績の確認の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/life/applications"
+              }
+            ],
+            "aliases": ["成績確認", "不服申立", "異議申し立て", "成績の問い合わせ", "採点"],
+            "sourceIds": ["applications"]
+          }
+        ]
+      },
+      {
+        "id": "certificates",
+        "title": "証明書",
+        "items": [
+          {
+            "id": "certificate-machine",
+            "title": "成績証明書・卒業見込証明書など",
+            "answer": "自動発行機で、その場で出せる",
+            "when": "大岡山は平日 9:00〜21:00、横浜キャンパスは平日 8:30〜17:30",
+            "how": [
+              "出せるのは、学業成績証明書（和文・英文）、卒業見込証明書（最終学年）、通学定期券購入証明書などです。",
+              "後期の成績が入った成績証明書は、来年度のはじめの停止期間が明けてから出せます。"
+            ],
+            "where": "証明書の自動発行機",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 地下1階・地下2階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパス G4棟1階ロビー",
+                "building": "G4棟"
+              }
+            ],
+            "closures": [
+              {
+                "label": "自動発行機",
+                "start": "2026-12-26",
+                "end": "2027-01-03"
+              }
+            ],
+            "links": [
+              {
+                "title": "自動発行機の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/automatic"
+              }
+            ],
+            "aliases": [
+              "成績証明書",
+              "卒業見込証明書",
+              "修了見込証明書",
+              "通学定期",
+              "定期券",
+              "自動発行機",
+              "証明書"
+            ],
+            "sourceIds": ["certificate-machine"]
+          },
+          {
+            "id": "enrollment-certificate",
+            "title": "在学証明書・通学区間証明書",
+            "answer": "教務課総務グループの窓口で",
+            "how": ["自動発行機ではなく、窓口で扱います。"],
+            "where": "教務課総務グループ",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              }
+            ],
+            "office": true,
+            "links": [
+              {
+                "title": "窓口の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/"
+              }
+            ],
+            "aliases": ["在学証明書", "在籍証明", "通学区間証明書", "証明書"],
+            "sourceIds": ["offices"]
+          }
+        ]
+      },
+      {
+        "id": "procedures",
+        "title": "届出・お金・学生生活",
+        "items": [
+          {
+            "id": "notifications",
+            "title": "住所変更・休学・学生証など",
+            "answer": "教務課学務グループの窓口で",
+            "how": ["休学・復学・退学、留学、住所などの変更、学生証の手続きを扱います。"],
+            "where": "教務課学務グループ（stu.ug@adm.isct.ac.jp）",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "links": [
+              {
+                "title": "窓口の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/"
+              }
+            ],
+            "aliases": [
+              "住所変更",
+              "休学",
+              "復学",
+              "退学",
+              "留学",
+              "学生証",
+              "学生証 再発行",
+              "紛失",
+              "届出"
+            ],
+            "sourceIds": ["offices"]
+          },
+          {
+            "id": "tuition",
+            "title": "授業料免除・奨学金",
+            "answer": "学生支援課 経済支援グループへ。問い合わせはメールかフォームで",
+            "how": [
+              "学籍番号と氏名を書いて問い合わせる。",
+              "JASSO の奨学金は、専用のフォームから問い合わせる。"
+            ],
+            "where": "学生支援課 経済支援グループ",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "links": [
+              {
+                "title": "窓口の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/"
+              }
+            ],
+            "aliases": ["授業料", "学費", "免除", "奨学金", "JASSO", "お金"],
+            "sourceIds": ["offices"]
+          },
+          {
+            "id": "campus-life",
+            "title": "自転車・サークル・保険・寮・就職",
+            "answer": "学生支援課（Taki Plaza 地下1階）へ",
+            "how": [
+              "自転車・バイクの登録、就職、インターンシップは支援企画グループ。",
+              "サークル、保険（学研災・学研賠）、体育施設、学生寮は生活支援グループ。"
+            ],
+            "where": "学生支援課",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 地下1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "links": [
+              {
+                "title": "窓口の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/"
+              }
+            ],
+            "aliases": [
+              "自転車",
+              "駐輪",
+              "バイク",
+              "サークル",
+              "部活",
+              "保険",
+              "学研災",
+              "寮",
+              "学生寮",
+              "就活",
+              "就職",
+              "インターン"
+            ],
+            "sourceIds": ["offices"]
+          }
+        ]
+      },
+      {
+        "id": "help",
+        "title": "どこに聞けばいいか分からないとき",
+        "items": [
+          {
+            "id": "contact",
+            "title": "学士課程の問い合わせ",
+            "answer": "教務課学務グループへ。メールでも聞ける",
+            "how": ["授業・時間割、学籍、成績・単位、卒業、学生証のことを扱います。"],
+            "where": "教務課学務グループ（stu.ug@adm.isct.ac.jp）",
+            "places": [
+              {
+                "label": "大岡山 Taki Plaza 1階",
+                "building": "HISAO&HIROKOTAKIPLAZA"
+              },
+              {
+                "label": "横浜キャンパスの窓口（J1棟1階）",
+                "building": "J1棟"
+              }
+            ],
+            "office": true,
+            "links": [
+              {
+                "title": "窓口の案内（公式）",
+                "url": "https://www.titech.ac.jp/student/students/certificates/submitting/offices/"
+              }
+            ],
+            "aliases": ["問い合わせ", "学務グループ", "教務課", "相談", "連絡先", "窓口"],
+            "sourceIds": ["offices"]
+          }
+        ]
+      }
+    ]
+  }
+}

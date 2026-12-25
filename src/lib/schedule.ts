@@ -1,4 +1,4 @@
-import { addDays, monthKey, weekdayIndex } from './dates';
+import { addDays, formatDay, formatRange, monthKey, weekdayIndex } from './dates';
 
 export type ScheduleKind =
   'class' | 'exam' | 'break' | 'replacement' | 'holiday' | 'event' | 'deadline';
@@ -61,8 +61,12 @@ export interface ImportantDateInput {
   label: { ja: string };
 }
 
+/** 履修の期限の種類。open は受付の開始で、締切ではない。 */
+export type DeadlineKind = 'register' | 'open' | 'add' | 'cancel';
+
 export interface DeadlineInput {
   id: string;
+  kind?: DeadlineKind | undefined;
   date: string;
   endDate?: string | undefined;
   label: string;
@@ -298,17 +302,46 @@ export function buildMonthCalendar(
   return weeks;
 }
 
-/** 今日より後に始まるか、今日を含む項目のうち、いちばん近い期限。 */
-export function nextDeadline(items: ScheduleItem[], today: string): ScheduleItem | undefined {
-  return items.find((i) => i.kind === 'deadline' && i.end >= today);
+export interface DeadlineStep {
+  id: string;
+  when: string;
+  label: string;
+  note?: string | undefined;
+  state: 'done' | 'now' | 'later';
 }
 
-/** 手書きの期限の一覧から、今日以降で最も近いもの（期間のものは終わりの日が今日以降なら含める）。 */
-export function nextDeadlineEntry<T extends { date: string; endDate?: string | undefined }>(
-  items: T[],
+/**
+ * 学期の履修の流れ（履修申告 → 取消 → 追加）。期間の終わりの日の順に並べ、まだ終わっていない最初のものを now にする。
+ * 受付の開始（open）と、期間の終わりと同じ日の締切は、期間の行で足りるので出さない。
+ */
+export function deadlineSteps(items: DeadlineInput[], today: string): DeadlineStep[] {
+  const end = (d: DeadlineInput) => d.endDate ?? d.date;
+  const spans = new Set(items.filter((d) => d.endDate).map((d) => `${d.kind}:${end(d)}`));
+  const shown = items
+    .filter((d) => d.kind !== 'open')
+    .filter((d) => d.endDate || !spans.has(`${d.kind}:${d.date}`))
+    .sort((a, b) => end(a).localeCompare(end(b)));
+  const now = shown.find((d) => end(d) >= today);
+  return shown.map((d) => ({
+    id: d.id,
+    when: d.endDate ? formatRange(d.date, d.endDate) : `${formatDay(d.date)}まで`,
+    label: d.label.replace(/の締切$/, ''),
+    note: d.note,
+    state: d === now ? 'now' : end(d) < today ? 'done' : 'later',
+  }));
+}
+
+/** 種類ごとの、次に来る締切。すべて過ぎていれば、最後に過ぎた締切。 */
+export function deadlineState(
+  items: DeadlineInput[],
+  kind: DeadlineKind,
   today: string,
-): T | undefined {
-  return [...items]
-    .filter((i) => (i.endDate ?? i.date) >= today)
-    .sort((a, b) => a.date.localeCompare(b.date))[0];
+): { open: boolean; entry: DeadlineInput } | undefined {
+  const list = items
+    .filter((d) => d.kind === kind && !d.endDate)
+    .sort((a, b) => a.date.localeCompare(b.date));
+  const next = list.find((d) => d.date >= today);
+  if (next) return { open: true, entry: next };
+  const last = list.at(-1);
+  return last ? { open: false, entry: last } : undefined;
 }

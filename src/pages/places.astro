@@ -1,23 +1,18 @@
 ---
 import CampusMap from '../components/CampusMap.astro';
-import RoomList from '../components/RoomList.astro';
-import Search from '../components/Search.astro';
 import { loadCampusMap, loadIndex, loadRooms, loadYears } from '../data/isct-data';
 import { loadMapBackground } from '../data/map-background';
+import { loadPlaceList } from '../data/place-list';
 import { loadShops } from '../data/shops';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { compareRoomCodes, createRoomLookup, roomIdsUsed, splitByUse } from '../lib/rooms';
-import { buildingHref, buildingShapeClass, PLACE_CAMPUSES, PLACES_MAP_CSS } from '../lib/routes';
+import { createRoomLookup, roomIdsUsed, splitByUse } from '../lib/rooms';
+import { buildingHref, buildingShapeClass, PLACES_MAP_CSS, roomHref } from '../lib/routes';
 
-const rooms = loadRooms();
 const map = loadCampusMap();
 const shops = loadShops();
-const lookup = createRoomLookup(rooms);
-const index = loadIndex();
-const mapsTs = Object.values(index.campusMap).at(-1)?.ts.slice(0, 10);
-
-const mapById = new Map(map.buildings.map((b) => [b.id, b]));
+const lookup = createRoomLookup(loadRooms());
+const mapsTs = Object.values(loadIndex().campusMap).at(-1)?.ts.slice(0, 10);
 
 // 授業・試験で使う部屋：期末試験・試験期間中の授業のデータに出る部屋と、地図で講義室の印がある部屋。
 const roomTexts = loadYears().flatMap((y) =>
@@ -32,53 +27,27 @@ const usedIds = roomIdsUsed(roomTexts, lookup);
 for (const u of map.units) {
   if (u.category === 'classroom' && u.roomId) usedIds.add(u.roomId);
 }
-const displayCode = (id: string) => mapById.get(id)?.codes[0];
 
-const campuses = PLACE_CAMPUSES.map((key) => {
-  const name = rooms.campuses[key]?.ja ?? key;
-  const buildings = rooms.buildings
-    .filter((b) => b.campus === key)
-    .map((b) => ({
-      ...b,
-      code: displayCode(b.id),
-      rooms: rooms.rooms
-        .filter((r) => r.buildingId === b.id)
-        .sort((x, y) => compareRoomCodes(x.code ?? x.name?.ja ?? '', y.code ?? y.name?.ja ?? '')),
-    }))
-    .sort((a, b) =>
-      a.code && b.code
-        ? compareRoomCodes(a.code, b.code)
-        : a.code
-          ? -1
-          : b.code
-            ? 1
-            : a.name.ja.localeCompare(b.name.ja, 'ja'),
-    );
-  const withRooms = buildings.filter((b) => b.rooms.length > 0);
-  // 地図にだけある建物（教室表にない）も、押したときに名前を出す。
-  const listed = new Set(buildings.map((b) => b.id));
-  const mapOnly = map.buildings
-    .filter((b) => b.campus === key && !listed.has(b.id))
-    .map((b) => ({ id: b.id, code: b.codes[0], name: b.name }));
+const campuses = loadPlaceList().map((c) => {
+  const shapes = map.buildings.filter((b) => b.campus === c.key);
+  const shapeIndex = new Map(shapes.map((b, i) => [b.id, i] as const));
   return {
-    key,
-    name,
-    buildings,
-    withRooms,
-    mapOnly,
-    shapes: map.buildings.filter((b) => b.campus === key),
-    /** 建物の欄に付ける class（地図の形と同じ番号）。地図にない建物は付けない。 */
-    panelClass: (() => {
-      const index = new Map(
-        map.buildings.filter((b) => b.campus === key).map((b, i) => [b.id, i] as const),
-      );
-      return (id: string) => {
-        const i = index.get(id);
-        return i === undefined ? undefined : `sel-${buildingShapeClass(key, i)}`;
+    ...c,
+    panels: [...c.buildings, ...c.mapOnly].map((b) => {
+      const i = shapeIndex.get(b.id);
+      const { used, others } = splitByUse(b.rooms, usedIds);
+      return {
+        ...b,
+        used,
+        others,
+        /** 地図の形と同じ番号の class。地図にない建物は付けない。 */
+        cls: i === undefined ? undefined : `sel-${buildingShapeClass(c.key, i)}`,
       };
-    })(),
-    background: loadMapBackground(key),
-    shops: shops.campuses.find((c) => c.campus === key),
+    }),
+    withRooms: c.buildings.filter((b) => b.rooms.length > 0),
+    shapes,
+    background: loadMapBackground(c.key),
+    shops: shops.campuses.find((s) => s.campus === c.key),
   };
 });
 
@@ -91,124 +60,128 @@ const buildingLink = (name: string) => {
 const source = (id: string) => shops.sources.find((s) => s.id === id);
 ---
 
-<BaseLayout wide title={t.places.title} searchPage={t.places.title} description={t.places.description}>
+<BaseLayout wide title={t.places.title} description={t.places.description}>
   <link rel="stylesheet" href={PLACES_MAP_CSS} />
   <article class="prose">
     <h1>{t.places.title}</h1>
 
-    <div class="search-panel">
-      <Search
-        id="places-page-q"
-        filter={t.places.title}
-        label={t.search.placesLabel}
-        placeholder={t.search.placesPlaceholder}
-      />
-      <details class="code-hint">
-        <summary id="room-codes">{t.places.codeHeading}</summary>
-        <p>{t.places.codeBody}</p>
-      </details>
-    </div>
-
-    <nav aria-label={t.places.campusNavLabel} class="campus-nav">
-      <ul>
-        {campuses.map((c) => (
+    {/*
+      キャンパスは 1 つだけ出す。飛び先（キャンパス・建物・教室）のあるキャンパスが出て、
+      飛び先がなければ最初の大岡山を出す（:target だけで切り替え、JS は使わない）。
+    */}
+    <div class="campuses">
+      <nav aria-label={t.places.campusNavLabel} class="campus-nav">
+        <ul>
+          {campuses.map((c) => (
+            <li>
+              <a href={`#${c.key}`} class={`to-${c.key}`}>{c.name}</a>
+            </li>
+          ))}
           <li>
-            <a href={`#${c.key}`}>{c.name}</a>
+            <a href="#shops">{t.places.shopsHeading}</a>
           </li>
-        ))}
-        <li>
-          <a href="#shops">{t.places.shopsHeading}</a>
-        </li>
-      </ul>
-    </nav>
+        </ul>
+      </nav>
 
-    {
-      campuses.map((c) => (
-        <section class="campus-section" aria-labelledby={c.key}>
-          <h2 id={c.key}>{t.places.buildingsHeading(c.name)}</h2>
-          {/*
-            欄（建物ごと・一覧）を地図より前に置き、表示の位置は grid で決める。
-            「選んだ欄 ~ 地図の建物」の兄弟の関係で、選んだ建物に色を付けるため（CampusMap）。
-          */}
-          <div class="campus-layout">
-              {c.buildings.map((b) => {
-              const split = splitByUse(b.rooms, usedIds);
-              return (
-                <section
-                  class:list={['building-panel', c.panelClass(b.id)]}
-                  id={`b-${b.id}`}
-                  aria-label={b.name.ja}
-                >
-                  <p class="panel-head">
-                    <span class="building-title">
+      {
+        campuses.map((c) => (
+          <section class={`campus-section in-${c.key}`} aria-labelledby={c.key}>
+            <h2 id={c.key}>{t.places.buildingsHeading(c.name)}</h2>
+            {/*
+              欄（建物ごと・一覧）を地図より前に置き、表示の位置は grid で決める。
+              「選んだ欄 ~ 地図の建物」の兄弟の関係で、選んだ建物に色を付けるため（CampusMap）。
+              建物の欄には教室ごとの大きな見出しがあり、飛び先の教室の分だけが出る。
+            */}
+            <div class="campus-layout">
+              {c.panels.map((b) => (
+                <>
+                  <section
+                    class:list={['building-panel', b.cls]}
+                    id={`b-${b.id}`}
+                    aria-label={b.name.ja}
+                  >
+                    {b.rooms.map((r) => (
+                      <h3 class="room-head" id={`r-${r.id}`}>
+                        {r.code ?? r.name?.ja}
+                        {r.code && r.name && <small>{r.name.ja}</small>}
+                      </h3>
+                    ))}
+                    <p class="building-title">
                       {b.code && <span class="code">{b.code}</span>}
-                      <span class="building-name">{b.name.ja}</span>
-                    </span>
+                      <a href={buildingHref(b.id)}>{b.name.ja}</a>
+                    </p>
                     <a class="back" href={`#${c.key}`}>
                       {t.places.backToIndex}
                     </a>
-                  </p>
-                  {b.rooms.length === 0 && <p class="meta">{t.places.noRooms}</p>}
-                  {split.used.length > 0 && (
-                    <>
-                      <p class="rooms-label">{t.places.usedRoomsHeading}</p>
-                      <RoomList rooms={split.used} building={b.name.ja} campus={c.name} />
-                    </>
-                  )}
-                  {split.others.length > 0 && (
-                    <details class="other-rooms" open={split.used.length === 0}>
-                      <summary>
-                        {split.used.length > 0
-                          ? t.places.otherRooms(split.others.length)
-                          : t.places.allRooms(split.others.length)}
-                      </summary>
-                      <RoomList rooms={split.others} building={b.name.ja} campus={c.name} />
-                    </details>
-                  )}
-                </section>
-              );
-            })}
-            {c.mapOnly.map((b) => (
-              <section
-                class:list={['building-panel', c.panelClass(b.id)]}
-                id={`b-${b.id}`}
-                aria-label={b.name.ja}
-              >
-                <p class="panel-head">
-                  <span class="building-title">
-                    {b.code && <span class="code">{b.code}</span>}
-                    <span class="building-name">{b.name.ja}</span>
-                  </span>
-                  <a class="back" href={`#${c.key}`}>
-                    {t.places.backToIndex}
-                  </a>
-                </p>
-                <p class="meta">{t.places.noRooms}</p>
-              </section>
-            ))}
-            <nav class="panel-index" aria-label={t.places.panelIndexLabel(c.name)}>
-              <p class="hint">{t.places.panelHint}</p>
-              <ul class="building-index">
-                {c.withRooms.map((b) => (
-                  <li>
-                    <a href={buildingHref(b.id)} title={b.name.ja}>
-                      {b.code ?? b.name.ja}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-            <CampusMap
-              campusKey={c.key}
-              campusName={c.name}
-              buildings={c.shapes}
-              background={c.background}
-              attribution={map.attribution}
-            />
-          </div>
-        </section>
-      ))
-    }
+                  </section>
+                  <div class="building-rooms">
+                    {b.rooms.length === 0 && <p class="meta">{t.places.noRooms}</p>}
+                    {b.used.length > 0 && (
+                      <>
+                        <p class="rooms-label">{t.places.usedRoomsHeading}</p>
+                        <ul class="room-list">
+                          {b.used.map((r) => (
+                            <li>
+                              <a href={roomHref(r.id)}>
+                                {r.code ?? r.name?.ja}
+                                {r.code && r.name && <small>{r.name.ja}</small>}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </>
+                    )}
+                    {b.others.length > 0 && (
+                      <details class="other-rooms" open={b.used.length === 0}>
+                        <summary>
+                          {b.used.length > 0
+                            ? t.places.otherRooms(b.others.length)
+                            : t.places.allRooms(b.others.length)}
+                        </summary>
+                        <ul class="room-list">
+                          {b.others.map((r) => (
+                            <li>
+                              <a href={roomHref(r.id)}>
+                                {r.code ?? r.name?.ja}
+                                {r.code && r.name && <small>{r.name.ja}</small>}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </div>
+                </>
+              ))}
+              <nav class="panel-index" aria-label={t.places.panelIndexLabel(c.name)}>
+                <p class="hint">{t.places.panelHint}</p>
+                <ul class="building-index">
+                  {c.withRooms.map((b) => (
+                    <li>
+                      <a href={buildingHref(b.id)} title={b.name.ja}>
+                        {b.code ?? b.name.ja}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+              <CampusMap
+                campusKey={c.key}
+                campusName={c.name}
+                buildings={c.shapes}
+                background={c.background}
+                attribution={map.attribution}
+              />
+            </div>
+          </section>
+        ))
+      }
+    </div>
+
+    <details class="code-hint">
+      <summary id="room-codes">{t.places.codeHeading}</summary>
+      <p>{t.places.codeBody}</p>
+    </details>
     <p class="meta used-note">{t.places.usedNote}</p>
 
     <section class="shops-section" aria-labelledby="shops">
@@ -273,17 +246,6 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 </script>
 
 <style>
-  .search-panel {
-    display: grid;
-    gap: 0.65rem;
-    margin-top: 1.25rem;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-subtle);
-    max-width: var(--measure-layout);
-  }
-
   .code-hint summary {
     cursor: pointer;
     font-size: var(--text-sm);
@@ -295,10 +257,6 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     margin-top: 0.4rem;
     font-size: var(--text-sm);
     color: var(--fg-secondary);
-  }
-
-  .campus-nav {
-    margin-top: 1.25rem;
   }
 
   .campus-nav ul {
@@ -322,6 +280,26 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     transition:
       border-color var(--duration-fast) ease,
       color var(--duration-fast) ease;
+  }
+
+  /* いま出ているキャンパスの札。飛び先がどのキャンパスにもなければ、最初の大岡山。 */
+  .campuses:has(.in-ookayama :target) .to-ookayama,
+  .campuses:has(.in-suzukakedai :target) .to-suzukakedai,
+  .campuses:has(.in-tamachi :target) .to-tamachi,
+  .campuses:not(:has(.campus-section :target)) .to-ookayama {
+    border-color: var(--accent);
+    background-color: var(--accent);
+    color: var(--bg-canvas);
+    font-weight: 600;
+  }
+
+  .campuses:has(.campus-section :target) .campus-section:not(:has(:target)),
+  .campuses:not(:has(.campus-section :target)) .campus-section:not(.in-ookayama) {
+    display: none;
+  }
+
+  .campus-section h2 {
+    margin-top: 1.25rem;
   }
 
   @media (hover: hover) {
@@ -368,7 +346,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   /* 欄は DOM では地図より前にあり、表示の位置は grid の area で決める（CampusMap の色付けのため）。 */
   .campus-layout {
     display: grid;
-    grid-template-areas: 'map' 'panel';
+    grid-template-areas: 'panel' 'map' 'rooms';
     gap: 1rem;
     align-items: start;
     margin-top: 0.75rem;
@@ -378,28 +356,34 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     grid-area: map;
   }
 
-  .building-panel,
-  .panel-index {
+  .building-panel {
     grid-area: panel;
     min-width: 0;
-    padding: 0.9rem 1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-canvas);
     scroll-margin-top: 1rem;
+  }
+
+  .building-rooms,
+  .panel-index {
+    grid-area: rooms;
+    min-width: 0;
   }
 
   @media (min-width: 56rem) {
     .campus-layout {
-      grid-template-columns: minmax(0, 1fr) 20rem;
-      grid-template-areas: 'map panel';
+      grid-template-columns: minmax(0, 1fr) 17rem;
+      grid-template-rows: auto 1fr;
+      grid-template-areas: 'map panel' 'map rooms';
+      gap: 1rem 1.5rem;
     }
 
-    .building-panel,
+    /* 建物を選んでいないときは、一覧を右の列の上から始める */
     .panel-index {
-      position: sticky;
-      top: 1rem;
-      max-height: calc(100vh - 2rem);
+      grid-row: 1 / -1;
+      grid-column: 2;
+    }
+
+    .building-rooms {
+      max-height: 32rem;
       overflow: auto;
     }
   }
@@ -411,14 +395,23 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   /* 選ばれた建物の欄だけを出す。建物の欄か、その中の教室が :target のとき。 */
-  .building-panel {
+  .building-panel,
+  .building-rooms,
+  .room-head {
     display: none;
   }
 
   .building-panel:target,
   .building-panel:has(:target) {
     display: grid;
-    gap: 0.6rem;
+    gap: 0.15rem;
+  }
+
+  .building-panel:target + .building-rooms,
+  .building-panel:has(:target) + .building-rooms {
+    display: grid;
+    gap: 0.5rem;
+    align-content: start;
   }
 
   .building-panel:target ~ .panel-index,
@@ -426,27 +419,41 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     display: none;
   }
 
-  .panel-head {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.75rem;
-    align-items: baseline;
-    justify-content: space-between;
+  /* 教室：番号を大きく、建物の名前と地図と一緒に 1 画面で見せる */
+  .prose .room-head:target {
+    display: block;
     margin: 0;
+    font-size: var(--font-size-page-title);
+    line-height: 1.3;
+    letter-spacing: normal;
+    font-variant-numeric: tabular-nums;
+    scroll-margin-top: 1rem;
+  }
+
+  .room-head small {
+    margin-inline-start: 0.6rem;
+    font-size: var(--text-base);
+    font-weight: 400;
+    color: var(--fg-secondary);
   }
 
   .building-title {
-    display: inline-flex;
+    display: flex;
     flex-wrap: wrap;
     gap: 0.45rem;
     align-items: center;
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
     font-weight: 600;
-    color: var(--fg-primary);
+  }
+
+  .prose .building-title a {
+    color: inherit;
+    text-decoration: none;
   }
 
   .back {
-    font-size: var(--text-xs);
+    justify-self: start;
+    font-size: var(--text-sm);
   }
 
   .code {
@@ -467,6 +474,39 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     color: var(--fg-secondary);
   }
 
+  .prose .room-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .prose .room-list a {
+    display: inline-block;
+    padding: 0.25rem 0.55rem;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    color: var(--fg-primary);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .room-list small {
+    margin-inline-start: 0.35rem;
+    color: var(--fg-secondary);
+  }
+
+  @media (hover: hover) {
+    .prose .room-list a:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+  }
+
   .other-rooms > summary {
     cursor: pointer;
     font-size: var(--text-sm);
@@ -476,6 +516,10 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .other-rooms[open] > summary {
     margin-bottom: 0.4rem;
+  }
+
+  .code-hint {
+    margin-top: 1.5rem;
   }
 
   .used-note {

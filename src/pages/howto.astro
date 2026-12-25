@@ -1,138 +1,32 @@
 ---
-import { loadDeadlines } from '../data/deadlines';
-import { loadHowto } from '../data/howto';
-import { loadShops } from '../data/shops';
+/** 前の「使い方」。/howto/#lms のような古いリンクから来た人を、いまの話題へつなぐ（ADR 0009）。 */
+import { loadGuide } from '../data/guide';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { academicYearOf, formatDay, formatRange, tokyoDate } from '../lib/dates';
-import { ROUTES } from '../lib/routes';
-import { nextDeadlineEntry } from '../lib/schedule';
-import { staleSources } from '../lib/stale';
+import { HOWTO_MOVED, ROUTES } from '../lib/routes';
 
-const howto = loadHowto();
-
-// 手書きの項目（使い方・食堂と店・履修の期限）で確認日が古い出典は、ビルドのログで知らせる。
-const today = tokyoDate(new Date());
-const year = academicYearOf(today);
-const deadlines = loadDeadlines(year);
-const handWritten = [...howto.sources, ...loadShops().sources, ...(deadlines.file?.sources ?? [])];
-for (const s of staleSources(handWritten, today)) {
-  console.warn(
-    `[出典] 「${s.title}」の確認日 ${s.checkedOn} が古くなっています。見直してください。`,
-  );
-}
-
-// 履修申告の節に出す、今日以降で最も近い期限（今年度に残りがなければ次の年度）。
-const next =
-  nextDeadlineEntry(deadlines.items, today) ??
-  nextDeadlineEntry(loadDeadlines(year + 1).items, today);
-const nextWhen = next
-  ? next.endDate && next.endDate !== next.date
-    ? formatRange(next.date, next.endDate)
-    : formatDay(next.date)
-  : undefined;
+const topics = loadGuide().topics as Record<
+  string,
+  { id: string; title: string; items: { id: string; title: string }[] }[]
+>;
+const moved = Object.entries(HOWTO_MOVED).map(([id, to]) => {
+  const list = (topics[to.topic] ?? []).flatMap((s) => [s, ...s.items]);
+  const found = list.find((i) => i.id === to.id);
+  if (!found) throw new Error(`使い方の #${id} の移った先（${to.topic}#${to.id}）がありません`);
+  return { id, href: `${ROUTES[to.topic]}#${to.id}`, topic: t.nav[to.topic], title: found.title };
+});
 ---
 
-<BaseLayout title={t.howto.title} searchPage={t.howto.title} description={t.howto.description}>
+<BaseLayout title={t.howto.title} description={t.howto.description} noindex={true}>
   <article class="prose">
     <h1>{t.howto.title}</h1>
-
-    <section class="portals" aria-labelledby="portals">
-      <h2 id="portals">{t.howto.portalsHeading}</h2>
-      <p
-        data-aliases={howto.portals.aliases.join(' ')}
-        data-pagefind-index-attrs="data-aliases"
-      >
-        {howto.portals.body}
-      </p>
-      <ul class="buttons">
-        {
-          howto.portals.links.map((l) => (
-            <li>
-              <a class="button" href={l.url} rel="noopener noreferrer">
-                {l.title}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </section>
-
-    <nav aria-label={t.howto.tocLabel} class="toc">
-      <ul>
-        {
-          howto.sections.map((section) => (
-            <li>
-              <a href={`#${section.id}`}>{section.title}</a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
-
-    {
-      howto.sections.map((section) => (
-        <section aria-labelledby={section.id}>
-          <h2 id={section.id}>
-            <a href={`#${section.id}`}>{section.title}</a>
-          </h2>
-          {section.items.map((item) => (
-            <section class="item" aria-labelledby={item.id}>
-              {/* 別の呼び方（T2SCHOLA など）は索引にだけ入れ、画面には出さない。 */}
-              <h3
-                id={item.id}
-                data-aliases={item.aliases.join(' ')}
-                data-pagefind-index-attrs="data-aliases"
-              >
-                <a href={`#${item.id}`}>{item.title}</a>
-              </h3>
-              <dl class="facts">
-                {item.facts.map((f) => (
-                  <div>
-                    <dt>{f.label}</dt>
-                    <dd>{f.value}</dd>
-                  </div>
-                ))}
-              </dl>
-              {item.body && <p>{item.body}</p>}
-              {item.id === 'registration-how' && next && nextWhen && (
-                <div class="next-deadline">
-                  <p class="next-label">{t.howto.nextDeadline}</p>
-                  <p>
-                    <strong>{nextWhen}</strong> {next.label}
-                  </p>
-                  {next.note && <p class="meta">{next.note}</p>}
-                  <p class="meta">
-                    <a href={ROUTES.schedule}>{t.howto.allDeadlines}</a>
-                  </p>
-                </div>
-              )}
-              {item.links.length > 0 && (
-                <ul class="buttons">
-                  {item.links.map((l) => (
-                    <li>
-                      <a class="button" href={l.url} rel="noopener noreferrer">
-                        {l.title}
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ))}
-        </section>
-      ))
-    }
-
-    <h2 id="sources">{t.howto.sourcesHeading}</h2>
+    <p class="lead">{t.howto.moved}</p>
     <ul>
       {
-        howto.sources.map((s) => (
-          <li>
-            <a href={s.url} rel="noopener noreferrer">
-              {s.title}
-            </a>
-            <small>（{t.howto.checkedOn(s.checkedOn)}）</small>
+        moved.map((m) => (
+          <li id={m.id}>
+            <span class="topic">{m.topic}</span>
+            <a href={m.href}>{m.title}</a>
           </li>
         ))
       }
@@ -141,148 +35,25 @@ const nextWhen = next
 </BaseLayout>
 
 <style>
-  h2 a,
-  h3 a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .portals {
-    display: grid;
-    gap: 0.6rem;
-    margin-top: 1.25rem;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-subtle);
-  }
-
-  .portals h2 {
-    margin: 0;
-    font-size: var(--text-lg);
-  }
-
-  .portals p {
-    margin: 0;
-  }
-
-  .toc ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    margin: 0;
+  .prose ul {
+    gap: 0;
     padding: 0;
     list-style: none;
   }
 
-  .toc a {
-    display: inline-block;
-    padding: 0.25rem 0.65rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    color: var(--fg-secondary);
-    font-size: var(--text-sm);
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .toc a:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-  }
-
-  .item {
-    display: grid;
-    gap: 0.6rem;
-    padding: 0.9rem 1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-  }
-
-  .item h3 {
-    margin: 0;
-  }
-
-  /* 同じ節の項目どうしの間をあける */
-  .item + .item {
-    margin-top: 0.75rem;
-  }
-
-  .item p {
-    margin: 0;
-  }
-
-  .item:target {
-    border-color: var(--accent);
-  }
-
-  .facts {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0;
-  }
-
-  .facts div {
-    display: grid;
-    grid-template-columns: 4.5em minmax(0, 1fr);
+  li {
+    display: flex;
     gap: 0.75rem;
-  }
-
-  .facts dt {
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-  }
-
-  .facts dd {
-    margin: 0;
-    font-weight: 600;
-    overflow-wrap: anywhere;
-  }
-
-  .next-deadline {
-    display: grid;
-    gap: 0.2rem;
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--notice-border);
+    padding: 0.5rem 0.6rem;
     border-radius: var(--radius-md);
+  }
+
+  li:target {
     background-color: var(--notice-bg);
-    color: var(--notice-fg);
   }
 
-  .next-label {
-    font-size: var(--text-xs);
+  .topic {
+    flex: none;
     font-weight: 600;
-  }
-
-  .next-deadline .meta,
-  .next-deadline .meta a {
-    color: inherit;
-  }
-
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .button {
-    display: inline-block;
-    padding: 0.35rem 0.8rem;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-md);
-    color: var(--accent);
-    font-size: var(--text-sm);
-    font-weight: 600;
-    text-decoration: none;
-  }
-
-  @media (hover: hover) {
-    .button:hover {
-      background-color: var(--bg-subtle);
-    }
   }
 </style>

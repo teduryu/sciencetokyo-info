@@ -94,7 +94,7 @@ describe('設計の決まり（静的）', () => {
       if (file === routesFile) continue;
       const content = fs.readFileSync(file, 'utf8');
       expect(content, `Hardcoded site path in ${file}; use src/lib/routes.ts`).not.toMatch(
-        /['"`]\/(?:schedule|exams|places|howto|about)\//,
+        /['"`]\/(?:schedule|registration|classes|exams|grades|places|howto|about)\//,
       );
     }
   });

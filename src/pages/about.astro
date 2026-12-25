@@ -4,7 +4,7 @@ import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
-<BaseLayout title={t.unofficial.aboutLink} searchPage={t.unofficial.aboutLink} description="このサイトが何で、情報がどこから来ているか。">
+<BaseLayout title={t.unofficial.aboutLink} description="このサイトが何で、情報がどこから来ているか。">
   <article class="prose">
     <h1 id="top">{t.unofficial.aboutLink}</h1>
 
@@ -19,6 +19,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       まずは理工学系の学士課程（学部）の学生向けです。大学院と医歯学系の情報は、これから足します。
     </p>
 
+    <h2 id="what">載せるもの</h2>
+    <p>
+      だれが見ても同じ答えになることを載せます。学期と締切、履修や証明書のやり方、試験の時間割、教室の場所などです。
+      自分の時間割や課題の管理はしません。登録もログインもなしで、だれでもすぐ見られるようにしています。
+    </p>
+
     <h2 id="sources">情報の出どころ</h2>
     <ul>
       <li>
@@ -27,7 +33,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         が大学の公式資料から作って公開しているデータを、毎日写して使っています。
       </li>
       <li>
-        システムの使い方や手続きなどの案内文は、大学の公式ページを読んで書いています。各項目に元ページへのリンクと確かめた日を付けます。
+        履修・授業・試験・成績の案内文と締切は、大学の公式ページや資料を読んで書いています。各項目に元の資料へのリンクと確かめた日を付けます。
       </li>
       <li>授業レビューや他のサービスのデータ、公式にないうわさは載せません。</li>
     </ul>

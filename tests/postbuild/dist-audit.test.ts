@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SITE } from '../../src/config/site';
+import { HOWTO_MOVED, ROUTES } from '../../src/lib/routes';
 import { walkFiles } from '../helpers/files';
 
 const DIST_DIR = path.join(process.cwd(), 'dist');
@@ -14,7 +15,13 @@ describe('ビルド後の dist/ の検査', () => {
       '404.html',
       'about/index.html',
       'schedule/index.html',
+      'registration/index.html',
+      'classes/index.html',
       'exams/index.html',
+      'grades/index.html',
+      'places/index.html',
+      'howto/index.html',
+      'search-index.json',
     ]) {
       expect(fs.existsSync(path.join(DIST_DIR, required)), `Missing ${required}`).toBe(true);
     }
@@ -35,36 +42,64 @@ describe('ビルド後の dist/ の検査', () => {
     );
   });
 
-  it('noindex は検索に載せるかの設定に合っている（404 は常に noindex）', () => {
+  it('noindex は検索に載せるかの設定に合っている（404 と前の「使い方」は常に noindex）', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
       const has = html.includes('<meta name="robots" content="noindex">');
-      const is404 = path.relative(DIST_DIR, file) === '404.html';
-      expect(has, `noindex の有無が違う: ${file}`).toBe(is404 || !SITE.indexable);
+      const always = ['404.html', 'howto/index.html'].includes(path.relative(DIST_DIR, file));
+      expect(has, `noindex の有無が違う: ${file}`).toBe(always || !SITE.indexable);
     }
   });
 
-  it('JS は検索・「今日」の切り替え・地図の拡大だけで、トップ・試験・場所のページにだけある', () => {
-    const allowed = new Set(['index.html', 'exams/index.html', 'places/index.html']);
+  it('JS は検索（全ページ）・ホームの「今日」・地図の拡大だけで、ページごとの重さに上限がある', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
       const rel = path.relative(DIST_DIR, file);
       const modules = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(
         ([, attrs]) => !/type=["']application\/json["']/i.test(attrs ?? ''),
       );
-      if (!allowed.has(rel)) {
-        expect(modules.length, `Unexpected <script> in ${rel}`).toBe(0);
-        continue;
+      // 検索のほかにスクリプトがあるのは、ホーム（今日）と場所（地図）だけ。
+      const extra = ['index.html', 'places/index.html'].includes(rel);
+      expect(modules.length, `Unexpected <script> in ${rel}`).toBeLessThanOrEqual(extra ? 2 : 1);
+      // 別ファイルになったものと、そこから読み込む共通の部品も数える。
+      const files = new Set<string>();
+      const follow = (url: string, base: string) => {
+        const p = url.startsWith('/') ? path.join(DIST_DIR, url) : path.resolve(base, url);
+        if (files.has(p)) return;
+        files.add(p);
+        const js = fs.readFileSync(p, 'utf8');
+        for (const [, u] of js.matchAll(/(?:from|import)\s*["'](\.{0,2}\/[^"']+\.js)["']/g)) {
+          if (u) follow(u, path.dirname(p));
+        }
+      };
+      let bytes = 0;
+      for (const [, attrs, body] of modules) {
+        const src = attrs?.match(/\bsrc=["']([^"']+)["']/)?.[1];
+        if (src) follow(src, DIST_DIR);
+        bytes += Buffer.byteLength(body ?? '');
+        for (const [, u] of (body ?? '').matchAll(/(?:from|import)\s*["'](\/[^"']+\.js)["']/g)) {
+          if (u) follow(u, DIST_DIR);
+        }
       }
-      const bytes = modules.reduce((sum, [, , body]) => sum + Buffer.byteLength(body ?? ''), 0);
-      expect(bytes, `JS budget exceeded on ${rel}`).toBeLessThanOrEqual(6 * 1024);
+      for (const p of files) bytes += fs.statSync(p).size;
+      expect(bytes, `JS budget exceeded on ${rel}`).toBeLessThanOrEqual(16 * 1024);
     }
   });
 
-  it('Pagefind の索引ができていて、CSP が WebAssembly を許している', () => {
-    expect(fs.existsSync(path.join(DIST_DIR, 'pagefind/pagefind.js'))).toBe(true);
-    const html = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
-    expect(html).toMatch(/script-src[^;"]*'wasm-unsafe-eval'/);
+  it('検索の索引は、サイト内にある節だけを指し、大きすぎない', () => {
+    const file = path.join(DIST_DIR, 'search-index.json');
+    expect(fs.statSync(file).size).toBeLessThanOrEqual(300 * 1024);
+    const index = JSON.parse(fs.readFileSync(file, 'utf8')) as { t: string; u: string }[];
+    expect(index.length).toBeGreaterThan(500);
+    const pages = new Map<string, Set<string>>();
+    for (const { t, u } of index) {
+      const [route = '', id] = u.split('#');
+      if (!pages.has(route)) {
+        const html = fs.readFileSync(path.join(DIST_DIR, route, 'index.html'), 'utf8');
+        pages.set(route, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1] ?? '')));
+      }
+      if (id) expect(pages.get(route)?.has(id), `「${t}」の飛び先 ${u} がない`).toBe(true);
+    }
   });
 
   it('外部の script を読まない', () => {
@@ -88,6 +123,15 @@ describe('ビルド後の dist/ の検査', () => {
 });
 
 describe('ページの間のリンク', () => {
+  it('前の「使い方」の節への古いリンクは、いまの話題の節につながる', () => {
+    const howto = fs.readFileSync(path.join(DIST_DIR, 'howto/index.html'), 'utf8');
+    for (const [id, to] of Object.entries(HOWTO_MOVED)) {
+      expect(howto, `#${id} がない`).toContain(`id="${id}"`);
+      const page = fs.readFileSync(path.join(DIST_DIR, ROUTES[to.topic], 'index.html'), 'utf8');
+      expect(page, `${to.topic} に #${to.id} がない`).toContain(`id="${to.id}"`);
+    }
+  });
+
   it('試験の教室から場所のページへのリンクは、場所のページにある節を指す', () => {
     const places = fs.readFileSync(path.join(DIST_DIR, 'places/index.html'), 'utf8');
     const exams = fs.readFileSync(path.join(DIST_DIR, 'exams/index.html'), 'utf8');

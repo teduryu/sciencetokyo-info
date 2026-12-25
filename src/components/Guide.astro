@@ -1,0 +1,311 @@
+---
+/**
+ * 話題の中の項目。閉じていても 1 行の答えが見え、開くと「いつ・どうする・どこへ・元の資料」が同じ順に並ぶ。
+ * 日付は本文に書かず、履修の期限・窓口の開室時間などのデータから作る。
+ */
+import { type GuideItem, type GuideSection, loadGuide } from '../data/guide';
+import { loadRooms } from '../data/isct-data';
+import { t } from '../i18n';
+import { daysBetween, formatDay, formatRange } from '../lib/dates';
+import { createRoomLookup } from '../lib/rooms';
+import { buildingHref } from '../lib/routes';
+import { type DeadlineInput, deadlineState } from '../lib/schedule';
+
+interface Props {
+  sections: GuideSection[];
+  today: string;
+  deadlines?: DeadlineInput[];
+  /** 節が 1 つだけで、ページの見出しと同じ意味のとき、節の見出しを出さない。 */
+  hideHeading?: boolean;
+}
+
+const { sections, today, deadlines = [], hideHeading = false } = Astro.props;
+const guide = loadGuide();
+const lookup = createRoomLookup(loadRooms());
+
+/** 締切がこの日数より近い項目は、札を目立たせて開いておく。 */
+const HOT_DAYS = 21;
+
+function placeHref(building: string): string | undefined {
+  const r = lookup.read(building);
+  const id = r.kind === 'building' && r.buildingIds.length === 1 ? r.buildingIds[0] : undefined;
+  return id ? buildingHref(id) : undefined;
+}
+
+const office = guide.officeHours.periods.find((p) => p.start <= today && today <= p.end);
+
+function view(item: GuideItem) {
+  const state = item.deadlineKind ? deadlineState(deadlines, item.deadlineKind, today) : undefined;
+  const lines: { text: string; note?: string | undefined }[] = [];
+  if (state) {
+    const label = state.entry.label.replace(/の締切$/, '');
+    const day = formatDay(state.entry.date);
+    lines.push({
+      text: state.open ? t.guide.openLine(label, day) : t.guide.closedOn(label, day),
+      note: state.entry.note,
+    });
+  }
+  if (item.when) lines.push({ text: item.when });
+  for (const d of item.dates ?? []) {
+    lines.push({ text: `${d.label}：${formatRange(d.start, d.end)}`, note: d.note });
+  }
+  for (const c of item.closures ?? []) {
+    if (today <= c.end) {
+      lines.push({ text: t.guide.closure(c.label, formatRange(c.start, c.end)) });
+    }
+  }
+  if (item.office && office) lines.push({ text: t.guide.office(office.hours, formatDay(office.end)) });
+  const hot = Boolean(state?.open && daysBetween(today, state.entry.date) <= HOT_DAYS);
+  const chip = state
+    ? state.open
+      ? t.guide.openUntil(formatDay(state.entry.date))
+      : t.guide.closed
+    : undefined;
+  return { lines, chip, hot, open: hot };
+}
+
+const sourceOf = (id: string) => guide.sources.find((s) => s.id === id);
+---
+
+{
+  sections.map((section) => (
+    <section class="guide" aria-labelledby={section.id}>
+      <h2 id={section.id} class:list={[{ 'visually-hidden': hideHeading }]}>
+        {section.title}
+      </h2>
+      <div class="cards">
+        {section.items.map((item) => {
+          const v = view(item);
+          return (
+            <details class="card" open={v.open}>
+              <summary>
+                <span class="head">
+                  <h3 id={item.id}>{item.title}</h3>
+                  <span class="answer">{item.answer}</span>
+                </span>
+                {v.chip && <span class:list={['chip', { hot: v.hot }]}>{v.chip}</span>}
+              </summary>
+              <dl>
+                {v.lines.length > 0 && (
+                  <div>
+                    <dt>{t.guide.when}</dt>
+                    <dd>
+                      {v.lines.map((l) => (
+                        <p>
+                          {l.text}
+                          {l.note && <small>{l.note}</small>}
+                        </p>
+                      ))}
+                    </dd>
+                  </div>
+                )}
+                <div>
+                  <dt>{t.guide.how}</dt>
+                  <dd>
+                    {item.how.length === 1 ? (
+                      <p>{item.how[0]}</p>
+                    ) : (
+                      <ul>
+                        {item.how.map((h) => (
+                          <li>{h}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t.guide.where}</dt>
+                  <dd>
+                    <p>{item.where}</p>
+                    {item.places?.map((p) => {
+                      const href = placeHref(p.building);
+                      return <p>{href ? <a href={href}>{p.label}</a> : p.label}</p>;
+                    })}
+                    {item.links.length > 0 && (
+                      <ul class="buttons">
+                        {item.links.map((l) => (
+                          <li>
+                            <a class="button" href={l.url} rel="noopener noreferrer">
+                              {l.title}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </dd>
+                </div>
+                <div class="source">
+                  <dt>{t.guide.source}</dt>
+                  <dd>
+                    {item.sourceIds.map((id) => {
+                      const s = sourceOf(id);
+                      return (
+                        s && (
+                          <p>
+                            <a href={s.url} rel="noopener noreferrer">
+                              {s.title}
+                            </a>
+                            （{t.guide.checkedOn(s.checkedOn)}）
+                          </p>
+                        )
+                      );
+                    })}
+                  </dd>
+                </div>
+              </dl>
+            </details>
+          );
+        })}
+      </div>
+    </section>
+  ))
+}
+
+<style>
+  .guide h2 {
+    margin-top: 0;
+  }
+
+  .guide + .guide {
+    margin-top: 2.25rem;
+  }
+
+  .cards {
+    margin-top: 0.6rem;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .card {
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  summary {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.85rem 0.25rem;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  summary::after {
+    content: '▾';
+    flex: none;
+    color: var(--fg-muted);
+    transition: transform var(--duration-fast) ease;
+  }
+
+  .card[open] > summary::after {
+    transform: rotate(180deg);
+  }
+
+  .head {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: var(--text-base);
+    line-height: 1.5;
+    scroll-margin-top: 1.5rem;
+  }
+
+  .answer {
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    line-height: 1.6;
+  }
+
+  @media (hover: hover) {
+    summary:hover h3 {
+      color: var(--accent);
+    }
+  }
+
+  .card:has(h3:target) h3 {
+    color: var(--accent);
+  }
+
+  .chip {
+    flex: none;
+    padding: 0.05rem 0.5rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    color: var(--fg-secondary);
+    font-size: var(--text-xs);
+    font-weight: 600;
+  }
+
+  .chip.hot {
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+
+  dl {
+    display: grid;
+    gap: 0.9rem;
+    margin: 0 0 1.1rem;
+    padding: 1rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-subtle);
+  }
+
+  dl > div {
+    display: grid;
+    gap: 0.15rem 1rem;
+  }
+
+  @media (min-width: 34rem) {
+    dl > div {
+      grid-template-columns: 5rem minmax(0, 1fr);
+    }
+  }
+
+  dt {
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.95;
+  }
+
+  dd {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0;
+    min-width: 0;
+    line-height: 1.75;
+    overflow-wrap: anywhere;
+  }
+
+  dd ul:not(.buttons) {
+    gap: 0.45rem;
+    padding-inline-start: 1.1em;
+  }
+
+  dd small {
+    display: block;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .buttons {
+    margin-top: 0.25rem;
+  }
+
+  .source dd {
+    font-size: var(--text-sm);
+    color: var(--fg-secondary);
+  }
+
+  @media print {
+    .card::details-content {
+      content-visibility: visible;
+    }
+  }
+</style>

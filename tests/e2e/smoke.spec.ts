@@ -1,7 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
-const ROUTES = ['/', '/about/', '/schedule/', '/exams/', '/places/', '/howto/'] as const;
+const ROUTES = [
+  '/',
+  '/schedule/',
+  '/registration/',
+  '/classes/',
+  '/exams/',
+  '/grades/',
+  '/places/',
+  '/about/',
+  '/howto/',
+] as const;
+const TOPICS = ['日程', '履修', '授業', '試験', '成績', '場所'];
 
 for (const route of ROUTES) {
   test(`${route} が描画され、非公式の表示があり、a11y 違反と横スクロールがない`, async ({
@@ -27,70 +38,103 @@ test('非公式の表示から「このサイトについて」を開ける', as
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
-test('トップに今日の状態と入口 4 つがある', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('[data-today-text]')).not.toBeEmpty();
-  // JS が動けば「作った日の表示です」の注記は消える
-  await expect(page.locator('[data-today-built]')).toHaveCount(0);
-  const entrances = page.getByRole('navigation', { name: '入口' });
-  for (const name of ['日程', '試験', '場所', '使い方']) {
-    await expect(entrances.getByRole('link', { name: new RegExp(`^${name}`) })).toBeVisible();
-  }
-});
-
-test('どのページにもナビがあり、今いるページが分かる', async ({ page }) => {
-  await page.goto('/exams/');
-  const nav = page.getByRole('navigation', { name: 'サイトのページ' });
-  await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
-  await nav.getByRole('link', { name: '場所' }).click();
-  await expect(page).toHaveURL(/\/places\/$/);
-  await expect(
-    page.getByRole('navigation', { name: 'サイトのページ' }).getByRole('link', { name: '検索' }),
-  ).toHaveCount(0);
-});
-
-test('試験期間でない日は、トップに試験の検索欄を出さない', async ({ page }) => {
-  // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中から試験期間でない日を選ぶ
+test('ホームは 6 つの話題の答えを並べ、今日の日付のものに切り替わる', async ({ page }) => {
+  // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中の日で見る
   // （日付を固定すると、その日を過ぎたときに毎日の作り直しが止まる）。
   await page.goto('/');
   const data = JSON.parse((await page.locator('#today-data').textContent()) ?? '{}') as {
-    statuses: { date: string; kind: string }[];
-    upcoming: { on: string; label: string }[];
-    limit: number;
+    statuses: { date: string; text: string }[];
+    answers: { from: string; rows: Record<string, { a: string; b: string }> }[];
   };
-  const day = data.statuses.find((s) => s.kind !== 'exam')?.date;
-  if (!day) throw new Error('試験期間でない日がない');
-  await page.clock.setFixedTime(new Date(`${day}T09:00:00+09:00`));
+  const day = data.statuses[20];
+  if (!day) throw new Error('20 日先の用意がない');
+  await page.clock.setFixedTime(new Date(`${day.date}T09:00:00+09:00`));
   await page.reload();
-  await expect(page.locator('[data-today-text]')).not.toBeEmpty();
-  await expect(page.locator('[data-exam-search]')).toBeHidden();
-  // この先の予定は、その日以降に来るものを近い順に、決めた件数まで
-  const expected = data.upcoming.filter((u) => u.on >= day).slice(0, data.limit);
-  const upcoming = page.locator('[data-upcoming-list] li');
-  await expect(upcoming).toHaveCount(expected.length);
-  if (expected[0]) await expect(upcoming.first()).toContainText(expected[0].label);
+  await expect(page.locator('[data-today-text]')).toHaveText(day.text);
+  const rows = data.answers.filter((a) => a.from <= day.date).at(-1)?.rows;
+  for (const [i, name] of TOPICS.entries()) {
+    const row = page.locator('[data-topic-row]').nth(i);
+    await expect(row).toContainText(name);
+    const key = await row.getAttribute('data-topic-row');
+    await expect(row.locator('[data-a]')).toHaveText(rows?.[key ?? '']?.a ?? '?');
+  }
 });
 
-test('サイト内検索で教室番号から場所のページの節に行ける', async ({ page }) => {
+test('どのページからも 6 つの話題へ移れ、今いる話題が分かる', async ({ page }) => {
+  await page.goto('/exams/');
+  const nav = page.getByRole('navigation', { name: '話題' });
+  await expect(nav.getByRole('link')).toHaveText(TOPICS);
+  await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
+  await nav.getByRole('link', { name: '場所' }).click();
+  await expect(page).toHaveURL(/\/places\/$/);
+});
+
+test('検索で教室番号を引くと答えが先頭に出て、開くと教室・建物・地図が 1 画面に収まる', async ({
+  page,
+}) => {
   await page.goto('/');
-  const box = page.getByRole('searchbox', { name: 'サイト内を検索' });
-  await box.fill('W9-323');
-  const first = page.locator('[data-search-results] a.title').first();
-  await expect(first).toBeVisible({ timeout: 15_000 });
-  await first.click();
-  await expect(page).toHaveURL(/\/places\/.*#/);
-  // 教室は閉じた建物のカードの中にある。飛んだ先の教室が見えている（カードが開いている）ことまで確かめる。
-  await expect(page.locator(':target')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('W9-323');
+  const answer = page.locator('.search-answer');
+  await expect(answer).toContainText('W9-323');
+  await answer.click();
+  await expect(page).toHaveURL(/\/places\/#r-/);
+  const room = page.locator(':target');
+  await expect(room).toBeInViewport();
+  await expect(room).toContainText('W9-323');
+  await expect(page.locator('.building-panel:has(:target) .building-title')).toBeInViewport();
+  await expect(page.locator('.campus-map:visible')).toHaveCount(1);
+  await expect(page.locator('.campus-map:visible .scroller')).toBeInViewport({ ratio: 0.5 });
 });
 
-test('地図の横の一覧から建物を選ぶと、その建物の部屋が横の欄に出る', async ({ page }) => {
+test('検索で手続きを引くと、その項目が開いた状態で出る', async ({ page }) => {
+  await page.goto('/grades/');
+  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('申告取消');
+  await page.locator('.search-answer').click();
+  await expect(page).toHaveURL(/\/registration\/#cancel$/);
+  await expect(page.locator('details:has(#cancel)')).toHaveAttribute('open', '');
+  await expect(page.locator('details:has(#cancel) dl')).toBeVisible();
+});
+
+test('検索の結果と、開いた項目にも a11y 違反と横スクロールがない', async ({ page }) => {
+  await page.goto('/registration/#add');
+  await expect(page.locator('details:has(#add)')).toHaveAttribute('open', '');
+  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('試験');
+  await expect(page.locator('.search-group').first()).toBeVisible();
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+  );
+  expect(overflow).toBe(false);
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
+test('試験のページで科目コードを引くと、科目の一覧が出る', async ({ page }) => {
+  await page.goto('/exams/');
+  const code = (await page.locator('.code').first().textContent())?.trim() ?? '';
+  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill(code);
+  const hit = page.locator('.search-exam a').first();
+  await expect(hit).toHaveAttribute('href', /^\/exams\/#e-/);
+  await hit.click();
+  await expect(page.locator(':target')).toBeInViewport();
+});
+
+test('キャンパスは 1 つずつ出し、札で切り替わる', async ({ page }) => {
+  await page.goto('/places/');
+  await expect(page.locator('.campus-map:visible')).toHaveCount(1);
+  await page.locator('.campus-nav').getByRole('link', { name: 'すずかけ台' }).click();
+  await expect(page.getByRole('heading', { name: 'すずかけ台キャンパス' })).toBeVisible();
+  await expect(page.locator('.campus-map:visible')).toHaveCount(1);
+});
+
+test('一覧から建物を選ぶと、その建物の部屋が出る', async ({ page }) => {
   await page.goto('/places/');
   const link = page.locator('.building-index a').first();
   const href = await link.getAttribute('href');
   await link.click();
   await expect(page).toHaveURL(new RegExp(`${href?.split('#')[1]}$`));
   await expect(page.locator(':target')).toBeVisible();
-  // 一覧は隠れ、建物の欄に戻るリンクがある
+  await expect(page.locator('.building-panel:target + .building-rooms')).toBeVisible();
+  // 一覧は隠れ、ほかの建物を選ぶリンクがある
   await expect(page.locator('.panel-index').first()).toBeHidden();
 });
 
@@ -122,14 +166,4 @@ test('地図はホイールで拡大・縮小できる', async ({ page }) => {
     .toBeGreaterThan(before * 1.2);
   await page.mouse.wheel(0, 200);
   await expect.poll(async () => (await svg.boundingBox())?.width ?? 0).toBeLessThan(before * 1.1);
-});
-
-test('試験のページの検索は試験のページだけを返す', async ({ page }) => {
-  await page.goto('/exams/');
-  await page.getByRole('searchbox', { name: '試験を科目名・科目コードで検索' }).fill('MTH.C211');
-  const links = page.locator('[data-search-results] a.title');
-  await expect(links.first()).toBeVisible({ timeout: 15_000 });
-  for (const href of await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
-    expect(href).toMatch(/^\/exams\//);
-  }
 });

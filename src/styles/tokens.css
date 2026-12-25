@@ -29,6 +29,9 @@
     --notice-fg: oklch(0.36 0.08 65);
     --notice-border: oklch(0.83 0.1 80);
 
+    /* 「いま」の印（学期の帯の今日・地図で選んだ建物。ADR 0009） */
+    --marker: oklch(0.6 0.19 38);
+
     /* 場所のページの地図の背景（このサイトだけの追加。ADR 0007） */
     --map-ground: oklch(0.975 0.004 95);
     --map-campus: oklch(0.955 0.012 95);
@@ -62,7 +65,9 @@
     /* Measure & Rhythm（teduryu-web と同じ。16px で 1 行およそ 39 字） */
     --measure-layout: 39rem;
     /* ページ全体の枠（ADR 0002）。文章は --measure-layout のまま、表・一覧・地図だけがここまで広がる。 */
-    --measure-wide: 64rem;
+    --measure-wide: 70rem;
+    /* PC 幅で左に置く 6 つの話題の列（ADR 0009） */
+    --rail: 7.5rem;
     --gutter: clamp(1.25rem, 5vw, 2.5rem);
     --space-section: clamp(2.5rem, 5.5vw, 3.75rem);
   }
@@ -88,6 +93,8 @@
       --notice-bg: oklch(0.26 0.04 75);
       --notice-fg: oklch(0.89 0.08 85);
       --notice-border: oklch(0.46 0.08 75);
+
+      --marker: oklch(0.76 0.15 45);
 
       --map-ground: oklch(0.2 0.005 260);
       --map-campus: oklch(0.23 0.008 95);

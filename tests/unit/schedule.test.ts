@@ -3,9 +3,9 @@ import {
   buildMonthCalendar,
   buildQuarterSummaries,
   buildSchedule,
+  deadlineState,
+  deadlineSteps,
   groupByMonth,
-  nextDeadline,
-  nextDeadlineEntry,
   splitMonthItems,
 } from '../../src/lib/schedule';
 
@@ -49,11 +49,6 @@ describe('日程の時系列', () => {
 
   it('始まりの月でまとめる', () => {
     expect(groupByMonth(items).map((g) => g.key)).toEqual(['2026-12', '2027-01', '2027-02']);
-  });
-
-  it('次の期限は今日以降でいちばん近いもの', () => {
-    expect(nextDeadline(items, '2027-01-14')?.id).toBe('deadline-add');
-    expect(nextDeadline(items, '2027-01-15')).toBeUndefined();
   });
 
   it('手書きの項目は出典を持つ', () => {
@@ -100,17 +95,35 @@ describe('日程の時系列', () => {
   });
 });
 
-describe('次の履修の期限', () => {
-  const items = [
-    { id: 'open', date: '2026-09-28', endDate: '2026-10-17' },
-    { id: 'cancel', date: '2026-12-23' },
-    { id: 'add', date: '2027-01-14' },
+describe('履修の期限の流れ', () => {
+  const list = [
+    { id: 'reg', kind: 'register' as const, date: '2026-09-28', endDate: '2026-10-17', label: '申告期間', source },
+    { id: 'reg-end', kind: 'register' as const, date: '2026-10-17', label: '本登録の締切', source },
+    { id: 'open', kind: 'open' as const, date: '2026-10-19', label: '受付開始', source },
+    { id: 'add', kind: 'add' as const, date: '2027-01-14', label: '追加申告の締切', source },
+    { id: 'cancel', kind: 'cancel' as const, date: '2026-12-23', label: '申告取消の締切', source },
   ];
 
-  it('今日以降で最も近い期限を返し、期間のものは終わりの日まで含める', () => {
-    expect(nextDeadlineEntry(items, '2026-12-21')?.id).toBe('cancel');
-    expect(nextDeadlineEntry(items, '2026-12-23')?.id).toBe('cancel');
-    expect(nextDeadlineEntry(items, '2026-10-01')?.id).toBe('open');
-    expect(nextDeadlineEntry(items, '2027-02-01')).toBeUndefined();
+  it('期間・締切を終わりの順に並べ、終わっていない最初のものを now にする', () => {
+    expect(deadlineSteps(list, '2026-12-25').map((s) => [s.id, s.state])).toEqual([
+      ['reg', 'done'],
+      ['cancel', 'done'],
+      ['add', 'now'],
+    ]);
+    expect(deadlineSteps(list, '2026-12-23').map((s) => s.state)).toEqual(['done', 'now', 'later']);
+    expect(deadlineSteps(list, '2026-12-23')[2]).toMatchObject({
+      when: '1/14（木）まで',
+      label: '追加申告',
+    });
+  });
+
+  it('種類ごとに、次の締切か、最後に過ぎた締切を返す', () => {
+    expect(deadlineState(list, 'cancel', '2026-12-23')).toMatchObject({ open: true });
+    expect(deadlineState(list, 'cancel', '2026-12-24')).toMatchObject({
+      open: false,
+      entry: { id: 'cancel' },
+    });
+    expect(deadlineState(list, 'register', '2026-10-01')?.entry.id).toBe('reg-end');
+    expect(deadlineState([], 'add', '2026-10-01')).toBeUndefined();
   });
 });

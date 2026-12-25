@@ -46,7 +46,7 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
   {showCount && <span>{t.exams.count(examEntries.length)}</span>}
 </p>
 <p class="meta">{t.exams.slotNote}</p>
-<ExamTable entries={examEntries} context={quarter} openFrom={openFrom} level={headingLevel} />
+<ExamTable entries={examEntries} openFrom={openFrom} level={headingLevel} />
 
 {
   classEntries.length > 0 && (
@@ -60,7 +60,6 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
       </summary>
       <ExamTable
         entries={classEntries}
-        context={`${quarter}・${t.exams.classKind}`}
         level={headingLevel}
       />
     </details>
@@ -69,7 +68,7 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
 
 {
   graduate && (
-    <details class="section-toggle" data-pagefind-ignore>
+    <details class="section-toggle">
       <summary>
         <span class="toggle-title">
           {t.exams.graduateHeading(quarter)}
@@ -77,7 +76,7 @@ const SourcesHeading = headingLevel === 3 ? 'h3' : 'h4';
         </span>
         <span class="toggle-note">{t.exams.graduateNote}</span>
       </summary>
-      <ExamTable entries={graduate.entries} context={quarter} level={headingLevel} />
+      <ExamTable entries={graduate.entries} level={headingLevel} />
     </details>
   )
 }

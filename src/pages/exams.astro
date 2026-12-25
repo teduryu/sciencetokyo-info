@@ -1,50 +1,19 @@
 ---
+import Guide from '../components/Guide.astro';
 import QuarterExams from '../components/QuarterExams.astro';
-import Search from '../components/Search.astro';
-import { loadYears, type Timetable } from '../data/isct-data';
+import { loadExamQuarters, type QuarterData } from '../data/exam-quarters';
+import { loadGuide } from '../data/guide';
+import { loadYear } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { academicYearOf, formatRange, tokyoDate } from '../lib/dates';
 import { quarterKey } from '../lib/exams';
 
 const today = tokyoDate(new Date());
-const years = loadYears();
-
-type Level = 'undergraduate' | 'graduate';
-interface QuarterData {
-  key: string;
-  year: number;
-  quarter: string;
-  exams: Partial<Record<Level, Timetable>>;
-  classes: Partial<Record<Level, Timetable>>;
-}
-
-const quarters = new Map<string, QuarterData>();
-function put(
-  year: number,
-  files: { source: string; data: Timetable }[],
-  kind: 'exams' | 'classes',
-) {
-  for (const { source, data } of files) {
-    const level: Level = source.includes('/graduate/') ? 'graduate' : 'undergraduate';
-    const quarter = data.entries[0]?.quarter ?? source.match(/(\d)q\.json$/)?.[1]?.concat('Q');
-    if (!quarter) continue;
-    const key = quarterKey(year, quarter);
-    const q = quarters.get(key) ?? { key, year, quarter, exams: {}, classes: {} };
-    q[kind][level] = data;
-    quarters.set(key, q);
-  }
-}
-for (const y of years) {
-  put(y.year, y.exams, 'exams');
-  put(y.year, y.examWeekClasses, 'classes');
-}
-const withExams = [...quarters.values()]
-  .filter((q) => q.exams.undergraduate)
-  .sort((a, b) => b.key.localeCompare(a.key));
+const withExams = loadExamQuarters();
 
 // 今のクォーター（今日を含むクォーター）。
-const thisYear = years.find((y) => y.year === academicYearOf(today));
+const thisYear = loadYear(String(academicYearOf(today)));
 const currentQuarter = Object.entries(thisYear?.calendar?.quarters ?? {}).find(
   ([, r]) => r && r.start <= today && today <= r.end,
 )?.[0];
@@ -63,18 +32,9 @@ const older = pending ? withExams : withExams.slice(1);
 const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 ---
 
-<BaseLayout wide title={t.exams.title} searchPage={t.exams.title} description={t.exams.description}>
+<BaseLayout wide title={t.exams.title} description={t.exams.description}>
   <article class="prose">
     <h1>{t.exams.title}</h1>
-
-    <div class="search-panel">
-      <Search
-        id="exam-page-q"
-        filter={t.exams.title}
-        label={t.search.examLabel}
-        placeholder={t.search.examPlaceholder}
-      />
-    </div>
 
     {
       pending && thisYear && currentQuarter && (
@@ -107,18 +67,18 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
       )
     }
 
+    <div class="guide-block">
+      <Guide sections={loadGuide().topics.exams} today={today} />
+    </div>
+
     {
       older.length > 0 && (
         <>
           <h2 id="older">{t.exams.olderHeading}</h2>
           {older.map(
-            (q, i) =>
+            (q) =>
               q.exams.undergraduate && (
-                // 検索に載せるのは、出ている最新のクォーターだけ（上に出ていないときも）。
-                <details
-                  class="older-quarter"
-                  {...(pending && i === 0 ? {} : { 'data-pagefind-ignore': '' })}
-                >
+                <details class="older-quarter">
                   <summary>
                     {t.exams.examsHeading(label(q))}
                     <span class="toggle-count">
@@ -142,15 +102,9 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 </BaseLayout>
 
 <style>
-  .search-panel {
-    display: grid;
-    gap: 0.5rem;
-    margin-top: 1.25rem;
-    padding: 1rem 1.1rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-lg);
-    background-color: var(--bg-subtle);
+  .guide-block {
     max-width: var(--measure-layout);
+    margin-top: var(--space-section);
   }
 
   .summary-meta {
