@@ -38,26 +38,23 @@ test('非公式の表示から「このサイトについて」を開ける', as
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
-test('ホームは 6 つの話題の答えを並べ、今日の日付のものに切り替わる', async ({ page }) => {
+test('ホームの札と「いま」は、今日の日付のものに切り替わる', async ({ page }) => {
   // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中の日で見る
   // （日付を固定すると、その日を過ぎたときに毎日の作り直しが止まる）。
   await page.goto('/');
   const data = JSON.parse((await page.locator('#today-data').textContent()) ?? '{}') as {
     statuses: { date: string; text: string }[];
-    answers: { from: string; rows: Record<string, { a: string; b: string }> }[];
+    days: { from: string; cards: { label: string; kind: string }[] }[];
   };
   const day = data.statuses[20];
   if (!day) throw new Error('20 日先の用意がない');
   await page.clock.setFixedTime(new Date(`${day.date}T09:00:00+09:00`));
   await page.reload();
   await expect(page.locator('[data-today-text]')).toHaveText(day.text);
-  const rows = data.answers.filter((a) => a.from <= day.date).at(-1)?.rows;
-  for (const [i, name] of TOPICS.entries()) {
-    const row = page.locator('[data-topic-row]').nth(i);
-    await expect(row).toContainText(name);
-    const key = await row.getAttribute('data-topic-row');
-    await expect(row.locator('[data-a]')).toHaveText(rows?.[key ?? '']?.a ?? '?');
-  }
+  const cards = data.days.filter((d) => d.from <= day.date).at(-1)?.cards ?? [];
+  const tiles = page.locator('[data-tile]:visible');
+  await expect(tiles).toHaveCount(cards.length);
+  await expect(tiles.locator('[data-label]')).toHaveText(cards.map((c) => c.label));
 });
 
 test('どのページからも 6 つの話題へ移れ、今いる話題が分かる', async ({ page }) => {
@@ -114,7 +111,7 @@ test('ダークモードでも、文字の濃さに a11y 違反がない', async
     '/',
     '/registration/#add',
     '/schedule/',
-    '/exams/',
+    '/exams/#exam-rules',
     '/places/#suzukakedai',
   ]) {
     await page.goto(route);

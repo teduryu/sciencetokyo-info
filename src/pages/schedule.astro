@@ -1,10 +1,12 @@
 ---
+import DateTiles from '../components/DateTiles.astro';
 import ScheduleList from '../components/ScheduleList.astro';
 import TermBar from '../components/TermBar.astro';
 import { loadIndex } from '../data/isct-data';
 import { loadSiteYears, type SiteYear } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { changedCards } from '../lib/cards';
 import {
   academicYearOf,
   formatDay,
@@ -13,7 +15,6 @@ import {
   monthKey,
   tokyoDate,
 } from '../lib/dates';
-import { changedDays } from '../lib/home';
 import { buildQuarterSummaries, groupByMonth } from '../lib/schedule';
 import { buildSegments, positionIn, termsOf } from '../lib/term';
 
@@ -26,7 +27,7 @@ const quarters = current ? buildQuarterSummaries(current.calendar, today) : [];
 const months = (y: SiteYear | undefined) => (y ? groupByMonth(y.items) : []);
 const earlier = months(current).filter((m) => m.key < currentMonth);
 const upcoming = months(current).filter((m) => m.key >= currentMonth);
-const changed = current ? changedDays([current.calendar], today) : [];
+const changed = current ? changedCards([current.calendar], today) : [];
 
 // 1 年の帯：4 月から 3 月まで。名前は各クォーターの始まりに書く。
 const yearRange = { start: `${thisYear}-04-01`, end: `${thisYear + 1}-03-31` };
@@ -111,15 +112,7 @@ const tsOf = (key: string) => {
       changed.length > 0 && (
         <section class="changed" aria-labelledby="changed">
           <h2 id="changed">{t.schedule.changedHeading}</h2>
-          <ul>
-            {changed.map((d) => (
-              <li>
-                <span class="changed-day">{formatDay(d.date)}</span>
-                <span>{d.text}</span>
-              </li>
-            ))}
-          </ul>
-          <p class="meta">{t.schedule.changedNote}</p>
+          <DateTiles cards={changed} today={today} />
         </section>
       )
     }
@@ -219,31 +212,7 @@ const tsOf = (key: string) => {
   }
 
   .changed h2 {
-    margin-top: 2rem;
-  }
-
-  .prose .changed ul {
-    gap: 0;
-    margin-top: 0.4rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .changed li {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 0.75rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .changed-day {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .changed .meta {
-    margin-top: 0.4rem;
+    margin-block: 2rem 0.75rem;
   }
 
   .table-wrap {

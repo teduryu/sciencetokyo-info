@@ -6,13 +6,17 @@ export type DayKind = 'class' | 'replacement' | 'exam' | 'off' | 'break';
 export interface DayStatus {
   date: string;
   kind: DayKind;
-  /** 「今日は」に続く 1 文。 */
+  /** 今日の日付に添える短い言葉。 */
   text: string;
 }
 
 const QUARTERS = ['1Q', '2Q', '3Q', '4Q'] as const;
 const within = (date: string, r: { start: string; end: string }) =>
   r.start <= date && date <= r.end;
+
+/** 「元日（国民の祝日）」「入試関係業務のため授業休み」から、理由だけを残す。 */
+const short = (label: string) =>
+  label.replace(/（国民の祝日）$/, '').replace(/のため授業休み$/, '');
 
 /**
  * その日が授業日か、何曜日の授業か。校暦の days に載る日（祝日・授業休み・振替）を先に見る。
@@ -30,29 +34,29 @@ export function dayStatus(date: string, calendars: CalendarInput[]): DayStatus {
       return {
         date,
         kind: 'replacement',
-        text: `${day.label.ja}を行う日です（振替、${quarter}）。`,
+        text: `${day.label.ja}（振替）`,
       };
     }
     if (day && (teaching || exam)) {
-      return { date, kind: 'off', text: `${day.label.ja}。授業はありません。` };
+      return { date, kind: 'off', text: `授業なし（${short(day.label.ja)}）` };
     }
     if (exam) {
-      return { date, kind: 'exam', text: `${quarter} の期末試験・補講の期間です。` };
+      return { date, kind: 'exam', text: '期末試験・補講の期間' };
     }
     if (teaching) {
       const w = weekdayIndex(date);
-      if (w === 0) return { date, kind: 'off', text: '日曜日で、授業はありません。' };
+      if (w === 0) return { date, kind: 'off', text: '授業なし（日曜日）' };
       // 土曜日も授業期間に入るが、土曜の授業がある人は多くない。
-      if (w === 6) return { date, kind: 'class', text: `土曜日です（${quarter} の授業期間中）。` };
-      return { date, kind: 'class', text: `${weekdayName(w)}曜日の授業の日です（${quarter}）。` };
+      if (w === 6) return { date, kind: 'class', text: '土曜日（授業は一部の科目だけ）' };
+      return { date, kind: 'class', text: `${weekdayName(w)}曜日の授業` };
     }
     return {
       date,
       kind: 'break',
-      text: day ? `授業のない期間です（${day.label.ja}）。` : '授業のない期間です。',
+      text: day ? `授業なし（${short(day.label.ja)}）` : '授業なし',
     };
   }
-  return { date, kind: 'break', text: '授業のない期間です。' };
+  return { date, kind: 'break', text: '授業なし' };
 }
 
 /** start から days 日分の状態。トップの小さなスクリプトが今日の分を選ぶ。 */

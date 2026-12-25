@@ -8,7 +8,7 @@ import { tokyoDate } from '../lib/dates';
 const { grades } = loadGuide().topics;
 ---
 
-<BaseLayout title={t.grades.title} description={t.grades.description}>
+<BaseLayout wide title={t.grades.title} description={t.grades.description}>
   <article class="prose">
     <h1>{t.grades.title}</h1>
     <Guide sections={grades} today={tokyoDate(new Date())} />

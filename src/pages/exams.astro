@@ -1,4 +1,5 @@
 ---
+import DateTiles from '../components/DateTiles.astro';
 import Guide from '../components/Guide.astro';
 import QuarterExams from '../components/QuarterExams.astro';
 import { loadExamQuarters, type QuarterData } from '../data/exam-quarters';
@@ -6,8 +7,10 @@ import { loadGuide } from '../data/guide';
 import { loadYear } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { academicYearOf, formatRange, tokyoDate } from '../lib/dates';
+import type { DateCard } from '../lib/cards';
+import { academicYearOf, tokyoDate } from '../lib/dates';
 import { quarterKey } from '../lib/exams';
+import { ROUTES } from '../lib/routes';
 
 const today = tokyoDate(new Date());
 const withExams = loadExamQuarters();
@@ -26,6 +29,18 @@ const pendingRanges =
   pending && currentQuarter
     ? (thisYear?.calendar?.examRanges[currentQuarter as '1Q' | '2Q' | '3Q' | '4Q'] ?? [])
     : [];
+const firstRange = pendingRanges[0];
+const lastRange = pendingRanges.at(-1);
+const pendingCard: DateCard | undefined =
+  firstRange && lastRange
+    ? {
+        kind: 'exam',
+        label: `${currentQuarter} ${t.cardNames.exam}`,
+        start: firstRange.start,
+        end: lastRange.end,
+        href: `${ROUTES.schedule}#m-${firstRange.start.slice(0, 7)}`,
+      }
+    : undefined;
 const top = pending ? undefined : latest;
 const older = pending ? withExams : withExams.slice(1);
 
@@ -38,15 +53,9 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
     {
       pending && thisYear && currentQuarter && (
-        <section aria-labelledby="q-pending">
+        <section class="pending-quarter" aria-labelledby="q-pending">
           <h2 id="q-pending">{t.exams.examsHeading(`${thisYear.year}年度 ${currentQuarter}`)}</h2>
-          {pendingRanges.length > 0 && (
-            <p class="summary-meta">
-              {pendingRanges.map((r) => (
-                <span>{formatRange(r.start, r.end)}</span>
-              ))}
-            </p>
-          )}
+          {pendingCard && <DateTiles cards={[pendingCard]} today={today} />}
           <p class="pending">{t.exams.notPublished}</p>
         </section>
       )
@@ -103,27 +112,20 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
 <style>
   .guide-block {
-    max-width: var(--measure-layout);
-    margin-top: var(--space-section);
+    margin-top: 1.5rem;
   }
 
-  .summary-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.85rem;
-    margin-top: 0.35rem;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .pending-quarter {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .prose .pending-quarter h2 {
+    margin-top: 0.5rem;
+  }
+
+  .prose .pending {
     color: var(--fg-secondary);
-  }
-
-  .pending {
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--notice-border);
-    border-radius: var(--radius-md);
-    background-color: var(--notice-bg);
-    color: var(--notice-fg);
     font-size: var(--text-sm);
   }
 

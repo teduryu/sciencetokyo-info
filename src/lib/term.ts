@@ -1,4 +1,4 @@
-/** 学期の帯（授業・休み・試験の長さを比で描く）と、「いまは 4Q の授業期間」「試験まで あと 38 日」の言い方。 */
+/** 学期の帯（授業・休み・試験の長さを比で描く）と、「4Q 授業期間」「試験まで 38 日」の言い方。 */
 import { addDays, daysBetween, formatDay } from './dates';
 import type { CalendarInput } from './schedule';
 
@@ -119,7 +119,7 @@ export function termFor(date: string, terms: Term[]): Term | undefined {
   return terms.find((t) => date <= t.end);
 }
 
-/** {q} にクォーター、{n} に日数が入る。 */
+/** {q} に次のクォーターが入る。 */
 export interface TermWords {
   inClass: string;
   inExam: string;
@@ -131,31 +131,37 @@ export interface TermWords {
   lastDay: string;
 }
 
-/** 帯の上の 2 つの文。左は「いま」、右は「次まで」。 */
-export function termHeadline(
-  date: string,
-  terms: Term[],
-  words: TermWords,
-): { now: string; next: string } {
+export interface TermHeadline {
+  /** 大きく出すクォーター。学期の間はない。 */
+  quarter: string;
+  now: string;
+  /** 「試験まで」など。days があれば、その日数を大きく続ける。 */
+  next: string;
+  days?: number;
+}
+
+/** 帯の上の 2 つの答え。左は「いま」、右は「次まで何日」。 */
+export function termHeadline(date: string, terms: Term[], words: TermWords): TermHeadline {
   const term = termFor(date, terms);
-  if (!term) return { now: '', next: '' };
-  const fill = (text: string, n = 0) => text.replace('{q}', term.quarter).replace('{n}', String(n));
+  if (!term) return { quarter: '', now: '', next: '' };
+  const { quarter } = term;
   if (date < term.start) {
-    return { now: fill(words.between), next: fill(words.toClass, daysBetween(date, term.start)) };
+    return {
+      quarter: '',
+      now: words.between,
+      next: words.toClass.replace('{q}', quarter),
+      days: daysBetween(date, term.start),
+    };
   }
   const exam = term.exams.find((r) => has(r, date));
   if (exam) {
-    const last = term.exams.at(-1) ?? exam;
-    const left = daysBetween(date, last.end);
-    return {
-      now: fill(words.inExam),
-      next: left === 0 ? fill(words.lastDay) : fill(words.toExamEnd, left),
-    };
+    const days = daysBetween(date, (term.exams.at(-1) ?? exam).end);
+    return days === 0
+      ? { quarter, now: words.inExam, next: words.lastDay }
+      : { quarter, now: words.inExam, next: words.toExamEnd, days };
   }
   const nextExam = term.exams.find((r) => date < r.start);
-  const inClass = term.teaching.some((r) => has(r, date));
-  return {
-    now: fill(inClass ? words.inClass : words.inBreak),
-    next: nextExam ? fill(words.toExam, daysBetween(date, nextExam.start)) : '',
-  };
+  const now = term.teaching.some((r) => has(r, date)) ? words.inClass : words.inBreak;
+  if (!nextExam) return { quarter, now, next: '' };
+  return { quarter, now, next: words.toExam, days: daysBetween(date, nextExam.start) };
 }

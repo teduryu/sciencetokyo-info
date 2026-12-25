@@ -67,7 +67,7 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
         <SearchResults />
       </div>
     </header>
-    <div class:list={['shell', 'frame', { home: isHome }]}>
+    <div class="shell frame">
       <nav class="site-nav" aria-label={t.navLabel}>
         <ul>
           {TOPICS.map((key) => (
@@ -217,22 +217,17 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
   }
 
   /*
-   * PC 幅：左に 6 つの話題、右に開いた話題。ホームでは目次の行がそのまま話題の名前を左の列に出すので、
-   * ナビは出さない（同じ名前が 2 回並ばないように。行の名前の列の幅はナビと同じ）。
+   * PC 幅：左に 6 つの話題、右に開いた話題。ホームも同じ並びにする（ADR 0010）。
    */
   @media (min-width: 56rem) {
     .top-bar {
       grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
     }
 
-    .frame:not(.home) {
+    .frame {
       display: grid;
       grid-template-columns: var(--rail) minmax(0, 1fr);
       gap: 2.5rem;
-    }
-
-    .home .site-nav {
-      display: none;
     }
 
     .site-nav {

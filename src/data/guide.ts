@@ -15,10 +15,10 @@ const link = z.object({ title: z.string(), url: https });
 const guideItem = z.object({
   id: slug,
   title: z.string(),
-  /** 開かなくても見える 1 行の答え。 */
+  /** 開かなくても見える答え。文にせず、行き先か物の名前で書く。 */
   answer: z.string(),
   /** 日付のない「いつ」（受付の時刻など）。日付のあるものは deadlineKind・dates・closures で持つ。 */
-  when: z.string().optional(),
+  when: z.array(z.string()).optional(),
   /** 履修の期限（content/deadlines）のどれを「いつ」に出すか。 */
   deadlineKind: z.enum(['register', 'add', 'cancel']).optional(),
   dates: z
@@ -33,7 +33,14 @@ const guideItem = z.object({
     .optional(),
   /** 使えない期間。過ぎたら出さない。 */
   closures: z.array(z.object({ label: z.string(), start: isoDate, end: isoDate })).optional(),
-  how: z.array(z.string()).min(1),
+  /** 手順。Web と紙のように道が分かれるときは、見出しを付けて分ける。1 手順は 1 つの動作にする。 */
+  how: z.array(z.object({ title: z.string().optional(), steps: z.array(z.string()).min(1) })).min(1),
+  /** 持ち物・対象など、名前を並べるもの。ng は「対象にならない」もの。 */
+  lists: z
+    .array(z.object({ label: z.string(), items: z.array(z.string()).min(1), ng: z.boolean().optional() }))
+    .optional(),
+  /** 知らないと困ること。 */
+  notes: z.array(z.string()).optional(),
   where: z.string(),
   /** 場所のページへつなぐ建物。building は教室表の書き方。 */
   places: z.array(z.object({ label: z.string(), building: z.string() })).optional(),
@@ -51,7 +58,11 @@ const guideFile = z
     sources: z.array(
       z.object({ id: z.string(), title: z.string(), url: https, checkedOn: isoDate }),
     ),
-    portals: z.object({ links: z.array(link), sourceId: z.string() }),
+    /** ホームの「システムを開く」。note は用途、via は入口。 */
+    portals: z.object({
+      links: z.array(link.extend({ note: z.string(), via: z.string() })),
+      sourceId: z.string(),
+    }),
     officeHours: z.object({
       sourceId: z.string(),
       periods: z.array(z.object({ start: isoDate, end: isoDate, hours: z.string() })),

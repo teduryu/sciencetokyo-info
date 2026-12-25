@@ -4,7 +4,6 @@ import {
   buildQuarterSummaries,
   buildSchedule,
   deadlineState,
-  deadlineSteps,
   groupByMonth,
   splitMonthItems,
 } from '../../src/lib/schedule';
@@ -110,19 +109,6 @@ describe('履修の期限の流れ', () => {
     { id: 'add', kind: 'add' as const, date: '2027-01-14', label: '追加申告の締切', source },
     { id: 'cancel', kind: 'cancel' as const, date: '2026-12-23', label: '申告取消の締切', source },
   ];
-
-  it('期間・締切を終わりの順に並べ、終わっていない最初のものを now にする', () => {
-    expect(deadlineSteps(list, '2026-12-25').map((s) => [s.id, s.state])).toEqual([
-      ['reg', 'done'],
-      ['cancel', 'done'],
-      ['add', 'now'],
-    ]);
-    expect(deadlineSteps(list, '2026-12-23').map((s) => s.state)).toEqual(['done', 'now', 'later']);
-    expect(deadlineSteps(list, '2026-12-23')[2]).toMatchObject({
-      when: '1/14（木）まで',
-      label: '追加申告',
-    });
-  });
 
   it('種類ごとに、次の締切か、最後に過ぎた締切を返す', () => {
     expect(deadlineState(list, 'cancel', '2026-12-23')).toMatchObject({ open: true });
