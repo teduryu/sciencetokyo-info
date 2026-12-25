@@ -110,7 +110,13 @@ test('検索の結果と、開いた項目にも a11y 違反と横スクロー�
 
 test('ダークモードでも、文字の濃さに a11y 違反がない', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  for (const route of ['/', '/registration/#add', '/schedule/', '/exams/', '/places/#suzukakedai']) {
+  for (const route of [
+    '/',
+    '/registration/#add',
+    '/schedule/',
+    '/exams/',
+    '/places/#suzukakedai',
+  ]) {
     await page.goto(route);
     await page.reload();
     const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();

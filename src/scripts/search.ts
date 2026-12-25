@@ -2,13 +2,7 @@
  * サイト内検索。検索欄に触れたときに初めて索引（1 つの JSON）を読み込み、端末の中だけで引く。
  * 結果は文字と要素だけで組み立てる（innerHTML は使わない）。
  */
-import {
-  academicYearOf,
-  daysBetween,
-  formatDay,
-  formatRange,
-  tokyoDate,
-} from '../lib/dates';
+import { academicYearOf, daysBetween, formatDay, formatRange, tokyoDate } from '../lib/dates';
 import { type EntryKind, type GroupKey, type SearchEntry, search } from '../lib/search';
 
 interface Words {
