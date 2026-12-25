@@ -1,19 +1,30 @@
 /** サイト内検索の索引。ビルドで 1 つの JSON にする（ADR 0009）。 */
 import type { APIRoute } from 'astro';
 import { loadExamQuarters } from '../data/exam-quarters';
-import { loadGuide } from '../data/guide';
+import { type GuideItem, loadGuide } from '../data/guide';
 import { loadRooms } from '../data/isct-data';
 import { loadPlaceList } from '../data/place-list';
 import { loadShops } from '../data/shops';
-import { loadSiteYears } from '../data/site-year';
+import { loadSiteYears, registrationYear } from '../data/site-year';
 import { t } from '../i18n';
-import { tokyoDate } from '../lib/dates';
+import { formatDay, tokyoDate } from '../lib/dates';
 import { createRoomLookup } from '../lib/rooms';
 import { TOPICS, type TopicKey } from '../lib/routes';
+import { deadlineState } from '../lib/schedule';
 import { buildSearchIndex } from '../lib/search-index';
 
 export const GET: APIRoute = () => {
-  const { current, next } = loadSiteYears(tokyoDate(new Date()));
+  const today = tokyoDate(new Date());
+  const { current, next } = loadSiteYears(today);
+  const deadlines = registrationYear(today)?.deadlines ?? [];
+  /** 締切のある項目の、いまの状態。 */
+  const now = (item: GuideItem) => {
+    const state = item.deadlineKind && deadlineState(deadlines, item.deadlineKind, today);
+    if (!state) return undefined;
+    const label = state.entry.label.replace(/の締切$/, '');
+    const day = formatDay(state.entry.date);
+    return state.open ? t.guide.openLine(label, day) : t.guide.closedOn(label, day);
+  };
   const guide = loadGuide();
   const lookup = createRoomLookup(loadRooms());
   const campuses = loadPlaceList();
@@ -28,7 +39,7 @@ export const GET: APIRoute = () => {
     schedule: [...(current?.items ?? []), ...(next?.items ?? [])],
     guide: Object.entries(guide.topics).map(([topic, sections]) => ({
       topic: topic as TopicKey,
-      items: sections.flatMap((s) => s.items),
+      items: sections.flatMap((s) => s.items.map((i) => ({ ...i, now: now(i) }))),
     })),
     exams: latest
       ? [

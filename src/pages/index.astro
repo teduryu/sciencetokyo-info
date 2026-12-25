@@ -228,6 +228,8 @@ const todayData = JSON.stringify({
     display: grid;
     gap: 0.05rem;
     min-width: 0;
+    /* 「まで」「業」だけが次の行に残らないよう、文節で折る（対応していないブラウザではふつうに折る） */
+    word-break: auto-phrase;
   }
 
   .a {

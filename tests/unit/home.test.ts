@@ -41,8 +41,8 @@ describe('ホームの答え', () => {
 
   it('履修：次の締切を出し、近ければ目立たせる。終わった締切は続きに書く', () => {
     expect(homeAnswers('2026-12-25', input).registration).toEqual({
-      a: '4Q 開講科目の追加申告（Web）は1/14（木）まで',
-      b: '4Q 開講科目の申告取消（Web）は12/23（水）で終了',
+      a: '4Q の追加申告（Web）は1/14（木）まで',
+      b: '4Q の申告取消（Web）は12/23（水）で終了',
       hot: true,
     });
     expect(homeAnswers('2026-11-01', input).registration.hot).toBeUndefined();

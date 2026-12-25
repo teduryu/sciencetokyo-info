@@ -15,6 +15,8 @@ export interface SearchEntry {
   k: EntryKind;
   /** 題の下に出す 1 行（答え・日時・建物） */
   s?: string;
+  /** やり方の項目の、いまの締切（「…は1/14（木）まで。」など） */
+  n?: string;
   /** 画面に出さない別の言い方 */
   a?: string[];
   /** 予定の始まりと終わり */

@@ -2,7 +2,13 @@
  * サイト内検索。検索欄に触れたときに初めて索引（1 つの JSON）を読み込み、端末の中だけで引く。
  * 結果は文字と要素だけで組み立てる（innerHTML は使わない）。
  */
-import { daysBetween, formatDay, formatRange, tokyoDate } from '../lib/dates';
+import {
+  academicYearOf,
+  daysBetween,
+  formatDay,
+  formatRange,
+  tokyoDate,
+} from '../lib/dates';
 import { type EntryKind, type GroupKey, type SearchEntry, search } from '../lib/search';
 
 interface Words {
@@ -47,7 +53,13 @@ function untilText(entry: SearchEntry, today: string, words: Words): string {
   return words.until.replace('{n}', String(daysBetween(today, start)));
 }
 
-const when = (entry: SearchEntry) => (entry.d ? formatRange(entry.d[0], entry.d[1]) : '');
+/** 予定の日付。今年度でないものには年を付ける。 */
+function when(entry: SearchEntry, today: string): string {
+  if (!entry.d) return '';
+  const [start, end] = entry.d;
+  if (academicYearOf(start) === academicYearOf(today)) return formatRange(start, end);
+  return start === end ? formatDay(start, true) : `${formatDay(start, true)}〜${formatDay(end)}`;
+}
 
 /** 答え：予定なら日付、教室なら番号、やり方なら 1 行の答えを大きく出す。 */
 function answerNode(entry: SearchEntry, today: string, words: Words): HTMLElement {
@@ -56,9 +68,11 @@ function answerNode(entry: SearchEntry, today: string, words: Words): HTMLElemen
   const a = link(entry, isGuide ? 'search-answer search-guide-answer' : 'search-answer');
   a.append(
     el('span', 'search-label', isDate || isGuide ? entry.t : (entry.s ?? '')),
-    el('strong', '', isDate ? when(entry) : isGuide ? (entry.s ?? '') : entry.t),
+    el('strong', '', isDate ? when(entry, today) : isGuide ? (entry.s ?? '') : entry.t),
   );
-  const rest = isDate ? [untilText(entry, today, words), entry.s].filter(Boolean).join('。') : '';
+  const rest = isDate
+    ? [untilText(entry, today, words), entry.s].filter(Boolean).join('。')
+    : (entry.n ?? '');
   if (rest) a.append(el('span', 'search-sub', rest));
   return a;
 }
@@ -67,7 +81,7 @@ function hitNode(entry: SearchEntry, today: string, words: Words): HTMLElement {
   const li = document.createElement('li');
   const a = link(entry, 'search-hit');
   a.append(el('span', 'search-title', entry.t));
-  const sub = entry.k === 'date' ? [when(entry), untilText(entry, today, words)] : [entry.s];
+  const sub = entry.k === 'date' ? [when(entry, today), untilText(entry, today, words)] : [entry.s];
   a.append(el('span', 'search-sub', sub.filter(Boolean).join('　')));
   li.append(a);
   return li;

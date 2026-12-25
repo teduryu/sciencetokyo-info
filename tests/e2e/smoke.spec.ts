@@ -108,6 +108,16 @@ test('検索の結果と、開いた項目にも a11y 違反と横スクロー�
   expect(axe.violations).toEqual([]);
 });
 
+test('ダークモードでも、文字の濃さに a11y 違反がない', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const route of ['/', '/registration/#add', '/schedule/', '/exams/', '/places/#suzukakedai']) {
+    await page.goto(route);
+    await page.reload();
+    const axe = await new AxeBuilder({ page }).withRules(['color-contrast']).analyze();
+    expect(axe.violations, route).toEqual([]);
+  }
+});
+
 test('試験のページで科目コードを引くと、科目の一覧が出る', async ({ page }) => {
   await page.goto('/exams/');
   const code = (await page.locator('.code').first().textContent())?.trim() ?? '';

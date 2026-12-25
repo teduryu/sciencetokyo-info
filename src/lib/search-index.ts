@@ -9,7 +9,14 @@ export interface IndexInput {
   schedule: ScheduleItem[];
   guide: {
     topic: TopicKey;
-    items: { id: string; title: string; answer: string; aliases: string[] }[];
+    items: {
+      id: string;
+      title: string;
+      answer: string;
+      aliases: string[];
+      /** いまの締切の 1 文 */
+      now?: string | undefined;
+    }[];
   }[];
   exams: { quarter: string; kind: 'exam' | 'class'; entries: ExamLike[] }[];
   /** 場所のページに出る建物だけ */
@@ -85,6 +92,7 @@ export function buildSearchIndex(input: IndexInput): SearchEntry[] {
         k: 'guide',
         s: i.answer,
         a: i.aliases,
+        ...(i.now ? { n: i.now } : {}),
       });
     }
   }

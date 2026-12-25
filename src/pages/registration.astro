@@ -1,7 +1,7 @@
 ---
 import Guide from '../components/Guide.astro';
 import { loadGuide } from '../data/guide';
-import { loadSiteYears } from '../data/site-year';
+import { registrationYear } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { tokyoDate } from '../lib/dates';
@@ -9,10 +9,7 @@ import { ROUTES } from '../lib/routes';
 import { deadlineSteps } from '../lib/schedule';
 
 const today = tokyoDate(new Date());
-const { current, next } = loadSiteYears(today);
-// 次の年度の期限が書けたら、今年度の分がすべて過ぎたあとはそちらに切り替える。
-const shown = [current, next].find((y) => y?.deadlines.some((d) => (d.endDate ?? d.date) >= today));
-const year = shown ?? current;
+const year = registrationYear(today);
 const steps = deadlineSteps(year?.deadlines ?? [], today);
 ---
 

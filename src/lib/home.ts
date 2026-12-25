@@ -93,7 +93,7 @@ function schedule(date: string, terms: Term[], calendars: CalendarInput[]): Answ
 
 function registration(date: string, deadlines: DeadlineInput[]): Answer {
   const end = (d: DeadlineInput) => d.endDate ?? d.date;
-  const name = (d: DeadlineInput) => d.label.replace(/の締切$/, '');
+  const name = (d: DeadlineInput) => d.label.replace(/ 開講科目の/, ' の').replace(/の締切$/, '');
   const closing = deadlines.filter((d) => d.kind !== 'open' && !d.endDate);
   const sorted = [...closing].sort((x, y) => end(x).localeCompare(end(y)));
   const next = sorted.find((d) => end(d) >= date);
