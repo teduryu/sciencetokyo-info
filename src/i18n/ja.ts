@@ -50,7 +50,7 @@ export const ja = {
     quartersHeading: (year: number) => `${year}年度のクォーター`,
     quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
     currentQuarter: '今期',
-    quarterCol: 'クォーター',
+    quarterCol: '学期',
     teachingCol: '授業期間',
     examCol: '期末試験・補講',
     monthJumpLabel: '月へ移動',

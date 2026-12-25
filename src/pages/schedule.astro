@@ -317,6 +317,30 @@ const tsOf = (key: string) => {
     white-space: nowrap;
   }
 
+  /* スマホ幅では字と余白を詰めて、横に流さずに 3 列を収める。 */
+  @media (max-width: 34rem) {
+    .quarter-table th,
+    .quarter-table td {
+      padding: 0.5rem 0.35rem;
+      font-size: var(--text-xs);
+      letter-spacing: -0.02em;
+    }
+
+    .quarter-table th:first-child {
+      padding-inline-start: 0.6rem;
+    }
+
+    .quarter-table thead th:first-child {
+      width: 3rem;
+      white-space: normal;
+    }
+
+    .q-name {
+      display: grid;
+      justify-items: start;
+    }
+  }
+
   .month-jump {
     margin-top: 2rem;
   }
