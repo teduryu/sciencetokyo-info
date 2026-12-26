@@ -335,6 +335,8 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .campus-section h2 {
     margin-top: 1.25rem;
+    /* ほかのページから飛んできたとき、上のキャンパスの札が切れないように止める */
+    scroll-margin-top: 4.5rem;
   }
 
   /* スマホ幅では、上の札に名前があるので読み上げにだけ残し、地図を上に寄せる */
