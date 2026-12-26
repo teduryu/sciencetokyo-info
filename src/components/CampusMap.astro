@@ -235,6 +235,8 @@ const credit = background ? background.source.attribution : attribution.join(' /
   }
 
   .zoomable .scroller {
+    /* ドラッグとボタンで動かせるので、バーは出さない */
+    scrollbar-width: none;
     /* 2 本指のピンチはページではなく地図の拡大にする（map-zoom.ts） */
     touch-action: pan-x pan-y;
     cursor: grab;
@@ -391,6 +393,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
   }
 
   .attribution {
+    display: inline-block;
     margin-inline-start: 0.5rem;
   }
 

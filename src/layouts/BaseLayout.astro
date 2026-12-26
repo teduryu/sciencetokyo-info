@@ -285,7 +285,7 @@ const active = isHome ? 'home' : current;
   }
 
   /* 広いページでも、段落は読みやすい長さに保つ */
-  .site-main.wide :global(p) {
+  .site-main.wide :global(p:not(.meta)) {
     max-width: var(--measure-layout);
   }
 

@@ -132,9 +132,11 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
                       data-start={item.start}
                       data-end={item.end}
                     >
-                      <span class="tag">{KIND_LABELS[item.kind]}</span>
-                      <span class="period-when">{formatRange(item.start, item.end)}</span>
-                      <span class="period-label">{item.label}</span>
+                      <div class="event-meta">
+                        <span class="when">{formatRange(item.start, item.end)}</span>
+                        <span class="tag">{KIND_LABELS[item.kind]}</span>
+                      </div>
+                      <span class="label">{item.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -401,19 +403,10 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     opacity: 0.35;
   }
 
-  .period {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.7rem;
-    align-items: baseline;
-    font-size: var(--text-sm);
-  }
-
   .period.kind-exam {
     background-color: var(--accent-soft);
   }
 
-  .period-when,
   .when {
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
@@ -421,19 +414,17 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     white-space: nowrap;
   }
 
-  .period-label {
-    font-weight: 600;
-    color: var(--fg-primary);
-  }
-
+  .period,
   .event {
     display: grid;
     gap: 0.2rem 1rem;
   }
 
   @media (min-width: 34rem) {
+    /* 期間と札の列は幅をそろえ、予定の名前を同じ所から始める */
+    .period,
     .event {
-      grid-template-columns: minmax(11rem, auto) minmax(0, 1fr);
+      grid-template-columns: 14.5rem minmax(0, 1fr);
       align-items: baseline;
     }
   }

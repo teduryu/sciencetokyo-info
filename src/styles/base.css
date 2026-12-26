@@ -16,6 +16,16 @@
     }
   }
 
+  /* 画面の中で動く枠（検索の結果・部屋の一覧など）のバーは細く、目立たせない */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--fg-muted) 45%, transparent) transparent;
+  }
+
+  html {
+    scrollbar-width: auto;
+  }
+
   body {
     background-color: var(--bg-canvas);
     color: var(--fg-primary);
