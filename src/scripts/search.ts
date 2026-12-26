@@ -78,6 +78,7 @@ if (dialog && form && input && status && results && quick) {
   const favor = FAVOR[form.dataset.topic ?? ''] ?? [];
   const scopes = [...dialog.querySelectorAll<HTMLButtonElement>('[data-scope]')];
   let scope: Scope = 'all';
+  const canHover = window.matchMedia('(hover: hover)');
 
   let loading: Promise<SearchEntry[]> | undefined;
   const load = () => {
@@ -236,9 +237,12 @@ if (dialog && form && input && status && results && quick) {
   for (const b of scopes) {
     b.addEventListener('click', () => {
       pickScope((b.dataset.scope ?? 'all') as Scope);
-      input.focus();
+      // スマホでは、種類を選ぶたびにキーボードが出て結果が隠れないようにする
+      if (canHover.matches) input.focus();
     });
   }
+  // 結果を指で送り始めたら、キーボードをしまって結果を広く見せる
+  results.parentElement?.addEventListener('touchmove', () => input.blur(), { passive: true });
   input.addEventListener('input', () => void run());
   form.addEventListener('submit', (e) => {
     e.preventDefault();

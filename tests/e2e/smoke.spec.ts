@@ -65,7 +65,11 @@ test('日程の札と「いま」は、今日の日付のものに切り替わ�
   await expect(tiles.locator('[data-label]')).toHaveText(cards.map((c) => c.label));
 });
 
-test('どのページからもホームと 6 つの話題へ移れ、今いるページが分かる', async ({ page }) => {
+test('PC 幅では、どのページからもホームと 6 つの話題へ移れ、今いるページが分かる', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'スマホ幅は下のバーで見る');
   await page.goto('/exams/');
   const nav = page.getByRole('navigation', { name: 'ページ', exact: true });
   await expect(nav.getByRole('link')).toHaveText(PAGES);
@@ -74,6 +78,60 @@ test('どのページからもホームと 6 つの話題へ移れ、今いる�
   await expect(page).toHaveURL(/\/places\/$/);
   await nav.getByRole('link', { name: 'ホーム' }).click();
   await expect(nav.getByRole('link', { name: 'ホーム' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('スマホ幅では、下のバーとメニューからどのページへも移れ、今いるページが分かる', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(!isMobile, 'PC 幅は左の列で見る');
+  await page.goto('/');
+  const nav = page.getByRole('navigation', { name: 'ページ', exact: true });
+  await expect(nav.getByRole('link')).toHaveText(['ホーム', '日程', '場所']);
+  // 指で押し間違えない大きさで、画面の下の端まで続いている
+  const view = page.viewportSize() ?? { width: 0, height: 0 };
+  for (const tab of await nav.locator('.tab').all()) {
+    const box = await tab.boundingBox();
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(60);
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(56);
+  }
+  const bar = await nav.boundingBox();
+  expect(Math.round((bar?.y ?? 0) + (bar?.height ?? 0))).toBe(view.height);
+
+  const opener = nav.getByRole('button', { name: 'メニュー' });
+  const menu = page.getByRole('dialog', { name: 'ページを選ぶ' });
+  await opener.tap();
+  await expect(menu.locator('.page')).toHaveText(PAGES.slice(1));
+  const axe = await new AxeBuilder({ page }).analyze();
+  expect(axe.violations).toEqual([]);
+  // 外を押すと閉じる
+  await page.touchscreen.tap(view.width / 2, 40);
+  await expect(menu).toBeHidden();
+
+  await opener.tap();
+  await menu.getByRole('link', { name: '試験' }).tap();
+  await expect(page).toHaveURL(/\/exams\/$/);
+  await expect(opener).toHaveClass(/here/);
+  await nav.getByRole('link', { name: '場所' }).tap();
+  await expect(page).toHaveURL(/\/places\/$/);
+  await expect(nav.getByRole('link', { name: '場所' })).toHaveAttribute('aria-current', 'page');
+
+  // いまのページをもう一度押すと、いちばん上へ戻る
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await nav.getByRole('link', { name: '場所' }).tap();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('スマホ幅のどのページも、いちばん下の文が下のバーに隠れない', async ({ page, isMobile }) => {
+  test.skip(!isMobile, '下のバーはスマホ幅だけ');
+  const nav = page.getByRole('navigation', { name: 'ページ', exact: true });
+  for (const route of ROUTES) {
+    await page.goto(route);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const bar = await nav.boundingBox();
+    const last = await page.locator('footer a').last().boundingBox();
+    expect((last?.y ?? 0) + (last?.height ?? 0), route).toBeLessThanOrEqual(bar?.y ?? 0);
+  }
 });
 
 test('ホームの入口から、答えのある項目が開いた状態で出る', async ({ page }) => {

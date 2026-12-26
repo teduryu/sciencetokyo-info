@@ -39,6 +39,7 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     scroller.scrollLeft = left;
     scroller.scrollTop = top;
     scale = to;
+    figure.classList.toggle('zoomed', to > 1);
     const preset = presetFor(to);
     for (const r of radios) r.checked = preset !== undefined && levelOf(r) === preset;
   };

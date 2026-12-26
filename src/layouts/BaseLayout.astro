@@ -4,6 +4,7 @@ import Icon from '../components/Icon.astro';
 import ReportFooter from '../components/ReportFooter.astro';
 import SearchDialog from '../components/SearchDialog.astro';
 import SearchTrigger from '../components/SearchTrigger.astro';
+import TabBar from '../components/TabBar.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
@@ -53,8 +54,8 @@ const active = isHome ? 'home' : current;
   </head>
   <body>
     <a class="skip" href="#main">{t.skipToMain}</a>
-    <div class:list={['app', { home: isHome }]}>
-      {/* PC 幅では左の 1 列。スマホ幅では、上のヘッダーと下のナビに分かれる。 */}
+    <div class="app">
+      {/* PC 幅では左の 1 列。スマホ幅ではサイト名だけをページの上に置き、ナビと検索は下のバーに出す。 */}
       <div class="side">
         <header class="site-top">
           <div class="site-brand">
@@ -96,6 +97,7 @@ const active = isHome ? 'home' : current;
         <ReportFooter />
       </div>
     </div>
+    <TabBar active={active} />
     <SearchDialog topic={current} />
     <p class="toast" data-toast role="status"></p>
     <noscript><p class="no-script">{t.search.noScript}</p></noscript>
@@ -128,23 +130,13 @@ const active = isHome ? 'home' : current;
     display: contents;
   }
 
-  /* スマホ幅：ヘッダーは上に留め、下の本文を透かす。 */
+  /* スマホ幅：サイト名は本文と一緒に流し、読む所を広く取る。検索とナビは下のバー（TabBar）にある。 */
   .site-top {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    display: flex;
-    gap: 0.75rem;
-    align-items: center;
-    justify-content: space-between;
-    padding: calc(0.5rem + env(safe-area-inset-top)) var(--gutter) 0.5rem;
-    background-color: var(--bg-glass);
-    backdrop-filter: blur(18px) saturate(1.6);
-    view-transition-name: top;
+    padding: calc(0.9rem + env(safe-area-inset-top)) var(--gutter) 0.4rem;
   }
 
-  /* ホームには大きな検索の欄があるので、スマホ幅では重ねて置かない */
-  .home .site-top > :global(.trigger) {
+  .site-top > :global(.trigger),
+  .site-nav {
     display: none;
   }
 
@@ -175,35 +167,19 @@ const active = isHome ? 'home' : current;
     white-space: nowrap;
   }
 
-  /* スマホ幅：ホームと 6 つの話題を画面の下に浮かべ、どこまで読んでも 1 回で移れるようにする。 */
-  .site-nav {
-    position: fixed;
-    inset: auto 0 0;
-    z-index: 20;
-    width: min(100% - 1rem, 34rem);
-    margin: 0 auto calc(0.5rem + env(safe-area-inset-bottom));
-    border-radius: var(--radius-xl);
-    background-color: var(--bg-glass);
-    box-shadow: var(--shadow-3);
-    backdrop-filter: blur(18px) saturate(1.6);
-    view-transition-name: nav;
-  }
-
   .site-nav ul {
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.15rem;
     margin: 0;
-    padding: 0.3rem;
+    padding: 0;
     list-style: none;
   }
 
   .site-nav a {
     position: relative;
     display: block;
-    border-radius: var(--radius-lg);
+    border-radius: var(--radius-md);
     color: var(--fg-secondary);
-    font-size: var(--text-2xs);
-    line-height: 1.6;
     white-space: nowrap;
     transition:
       color var(--duration-fast) ease,
@@ -214,12 +190,14 @@ const active = isHome ? 'home' : current;
   .item {
     position: relative;
     display: grid;
-    justify-items: center;
-    padding: 0.4rem 0 0.3rem;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.6rem 0.8rem;
   }
 
   .site-nav a:active {
-    transform: scale(0.94);
+    transform: scale(0.98);
   }
 
   .site-nav a[aria-current='page'] {
@@ -269,14 +247,14 @@ const active = isHome ? 'home' : current;
   }
 
   .site-main {
-    padding-block: 1.25rem 3rem;
+    padding-block: 1rem 2.5rem;
     view-transition-name: page;
   }
 
-  /* 下に浮いたナビの分を空ける */
+  /* 下のバーの分を空ける */
   .content {
     min-width: 0;
-    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(var(--tab-bar) + env(safe-area-inset-bottom));
   }
 
   /* 文章のページは 1 行およそ 39 字に収める */
@@ -292,7 +270,7 @@ const active = isHome ? 'home' : current;
   /* 操作の結果を短く知らせる（リンクをコピーしたとき など） */
   .toast {
     position: fixed;
-    inset: auto 0 6.5rem;
+    inset: auto 0 calc(var(--tab-bar) + 1rem + env(safe-area-inset-bottom));
     z-index: 50;
     width: fit-content;
     margin-inline: auto;
@@ -347,16 +325,12 @@ const active = isHome ? 'home' : current;
     }
 
     .site-top {
-      position: static;
       display: grid;
       gap: 1rem;
       padding: 0;
-      background: none;
-      backdrop-filter: none;
-      view-transition-name: none;
     }
 
-    .home .site-top > :global(.trigger) {
+    .site-top > :global(.trigger) {
       display: grid;
     }
 
@@ -372,33 +346,7 @@ const active = isHome ? 'home' : current;
     }
 
     .site-nav {
-      position: static;
-      width: auto;
-      margin: 0;
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      backdrop-filter: none;
-      view-transition-name: none;
-    }
-
-    .site-nav ul {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.15rem;
-      padding: 0;
-    }
-
-    .site-nav a {
-      border-radius: var(--radius-md);
-      font-size: var(--text-base);
-    }
-
-    .item {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0.75rem;
-      align-items: center;
-      justify-items: start;
-      padding: 0.6rem 0.8rem;
+      display: block;
     }
 
     .content {

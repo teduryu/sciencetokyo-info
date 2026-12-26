@@ -255,6 +255,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
 <style>
   .code-hint summary {
+    padding-block: 0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     font-weight: 600;
@@ -280,9 +281,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .find-room {
-    display: inline-flex;
+    display: flex;
+    flex: 1 0 auto;
     gap: 0.5rem;
     align-items: center;
+    justify-content: center;
     min-height: 2.9rem;
     padding: 0.3rem 1.2rem 0.3rem 0.9rem;
     border: 0;
@@ -322,6 +325,12 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     display: none;
   }
 
+  @media (min-width: 56rem) {
+    .find-room {
+      flex: none;
+    }
+  }
+
   .campus-section h2 {
     margin-top: 1.25rem;
   }
@@ -336,9 +345,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .building-index a {
-    display: inline-block;
-    min-width: 3.1rem;
-    padding: 0.45rem 0.7rem;
+    display: grid;
+    place-items: center;
+    min-width: 3.25rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.75rem;
     border-radius: var(--radius-md);
     background-color: var(--bg-elevated);
     box-shadow: var(--shadow-1);
@@ -522,8 +533,10 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .prose .room-list a {
-    display: inline-block;
-    padding: 0.4rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.6rem;
+    padding: 0.3rem 0.85rem;
     border-radius: var(--radius-sm);
     background-color: var(--bg-elevated);
     box-shadow: var(--shadow-1);
@@ -547,6 +560,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .other-rooms > summary {
+    padding-block: 0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     font-weight: 600;

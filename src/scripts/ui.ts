@@ -1,10 +1,22 @@
-/** どのページでも使う小さな操作：検索のキーの案内、リンクのコピー、飛び先の項目を開くこと。 */
+/** どのページでも使う小さな操作：検索のキーの案内、先読み、リンクのコピー、飛び先の項目を開くこと。 */
+import { prefetch } from 'astro:prefetch';
 import { hashTarget, jumpTo } from './jump';
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 for (const key of document.querySelectorAll('[data-search-key]')) {
   key.setAttribute('data-search-key', mac ? '⌘ K' : 'Ctrl K');
 }
+
+// 指が触れたところで次のページを読み始める（Astro の先読みは、絵や字の上に触れると働かない）
+document.addEventListener(
+  'touchstart',
+  (e) => {
+    const link = e.target instanceof Element ? e.target.closest('a') : null;
+    if (!(link instanceof HTMLAnchorElement) || link.origin !== location.origin) return;
+    if (link.pathname !== location.pathname) prefetch(link.href);
+  },
+  { passive: true },
+);
 
 const toast = document.querySelector<HTMLElement>('[data-toast]');
 let timer: number | undefined;

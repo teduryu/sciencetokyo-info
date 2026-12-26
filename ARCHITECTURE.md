@@ -18,6 +18,8 @@
 
 - 日付の札は `src/lib/cards.ts`（日程のページの日ごとの分は `src/lib/upcoming.ts`）が校暦・期限・試験のデータから作る。ホームの入口は `src/lib/entrances.ts`。案内は `content/guide/guide.json` を `src/components/Guide.astro` が同じ形（いつ・どうする・どこへ・元の資料）で出す。
 
+- ナビ：PC 幅は左の列に全ページを並べる（`BaseLayout.astro`）。スマホ幅は画面の下のバーに、ホーム・日程・検索・場所・メニューを置き、残りの話題はメニューの一覧から選ぶ（`TabBar.astro`、ADR 0012）。バーに出すページは `src/lib/routes.ts` の `TAB_PAGES`。
+
 ## 構成
 
 - Astro 6 の静的出力（`output: 'static'`）を Cloudflare Workers の静的配信（`wrangler.jsonc` の `assets`）で出す。住所は `sciencetokyo-info.noyu.workers.dev`。
@@ -43,7 +45,8 @@
 
 | スクリプト（`src/scripts/`） | ページ   | 役目                                                                                                             |
 | :--------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
-| `ui.ts`                      | 全ページ | 飛び先の項目を開く、リンクのコピー、検索のキーの案内                                                             |
+| `ui.ts`                      | 全ページ | 飛び先の項目を開く、リンクのコピー、検索のキーの案内、触れたリンクの先読み                                       |
+| `tab-bar.ts`                 | 全ページ | スマホの下のバー：押したらすぐ印を移す、もう一度押すと上へ戻る、メニューの開け閉め（`src/lib/sheet.ts`）         |
 | `search.ts`                  | 全ページ | 検索の窓。開いたときに `search-index.json` を読み、端末の中で引く（`src/lib/search.ts`）。`innerHTML` は使わない |
 | `today.ts`                   | 日程     | 「いま」と日付の札を東京の今日に合わせる。ビルド時に前日から 62 日分を JSON で入れておく                         |
 | `planner.ts`                 | 日程     | 月をめくる、種類で絞る、日を押す（`src/lib/planner.ts`）                                                         |

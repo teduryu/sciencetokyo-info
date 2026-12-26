@@ -31,6 +31,9 @@ export const NAV = ['home', ...TOPICS] as const satisfies readonly RouteKey[];
 
 export type NavKey = (typeof NAV)[number];
 
+/** スマホの画面の下のバーに、検索・メニューと並べて出しておくページ。歩きながらよく開くものに絞る（ADR 0012）。 */
+export const TAB_PAGES = ['home', 'schedule', 'places'] as const satisfies readonly NavKey[];
+
 /** 検索の索引（ビルドで作る 1 つの JSON）。 */
 export const SEARCH_INDEX = '/search-index.json';
 

@@ -22,6 +22,8 @@ export const ja = {
     grades: '成績',
     places: '場所',
   },
+  /** スマホの下のバーから開く、ページの一覧。 */
+  menu: { label: 'メニュー', heading: 'ページを選ぶ', close: 'メニューを閉じる' },
   /** 検索で話題のページそのものを出すときの 1 行。 */
   topicNotes: {
     schedule: '授業期間・試験期間・休みと振替・履修の期限・行事',
@@ -262,6 +264,8 @@ export const ja = {
   },
   search: {
     label: 'サイト内を検索',
+    /** スマホの下のバーに出す短い名前。 */
+    short: '検索',
     /** 検索欄の例。開いている話題に合わせる。 */
     placeholders: {
       home: '教室・締切・手続きを探す',

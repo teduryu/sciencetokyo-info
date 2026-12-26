@@ -141,12 +141,12 @@ const tsOf = (key: string) => {
                         {q.current && <span class="q-badge">{t.schedule.currentQuarter}</span>}
                       </span>
                     </th>
-                    <td>
+                    <td data-name={t.schedule.segments.class}>
                       {q.teaching.map((r) => (
                         <span class="range">{formatRange(r.start, r.end)}</span>
                       ))}
                     </td>
-                    <td>
+                    <td data-name={t.schedule.segments.exam}>
                       {q.exam.map((r) => (
                         <span class="range">{formatRange(r.start, r.end)}</span>
                       ))}
@@ -389,26 +389,64 @@ const tsOf = (key: string) => {
     white-space: nowrap;
   }
 
-  /* スマホ幅では字と余白を詰めて、横に流さずに 3 列を収める。 */
+  /* スマホ幅では、クォーターごとに「授業」と「試験」を縦に並べ、字を小さくせずに読ませる。 */
   @media (max-width: 34rem) {
-    .quarter-table th,
-    .quarter-table td {
-      padding: 0.5rem 0.35rem;
+    .quarter-table,
+    .quarter-table tbody {
+      display: block;
+    }
+
+    /* 列の名前は、それぞれの日付の前に出す */
+    .quarter-table thead {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    .quarter-table tbody tr {
+      display: grid;
+      grid-template-columns: 3rem minmax(0, 1fr);
+      gap: 0.6rem;
+      padding: 1rem 1.1rem;
+    }
+
+    .quarter-table tbody tr:not(:last-child) {
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .quarter-table tbody :is(th, td) {
+      padding: 0;
+      border-bottom: none;
+    }
+
+    .quarter-table tbody th {
+      grid-row: 1 / span 2;
+      font-size: var(--text-lg);
+    }
+
+    .quarter-table tbody td {
+      display: grid;
+      grid-template-columns: 2.75rem minmax(0, 1fr);
+      grid-column: 2;
+    }
+
+    .quarter-table tbody td::before {
+      content: attr(data-name);
+      grid-row: 1 / span 6;
+      color: var(--fg-muted);
       font-size: var(--text-xs);
-      letter-spacing: -0.02em;
+      line-height: 1.9;
     }
 
-    .quarter-table th:first-child {
-      padding-inline-start: 0.6rem;
-    }
-
-    .quarter-table thead th:first-child {
-      width: 3rem;
-      white-space: normal;
+    .range {
+      grid-column: 2;
     }
 
     .q-name {
       display: grid;
+      gap: 0.2rem;
       justify-items: start;
     }
   }

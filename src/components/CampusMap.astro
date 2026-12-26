@@ -231,6 +231,10 @@ const credit = background ? background.source.attribution : attribution.join(' /
     border-radius: var(--radius-lg);
     background-color: var(--map-ground);
     box-shadow: var(--shadow-1);
+  }
+
+  /* 拡大している間だけ、指の動きを地図の中に留める。全体を見ている間は、ページをそのまま送れるようにする。 */
+  .zoomed .scroller {
     overscroll-behavior: contain;
   }
 
