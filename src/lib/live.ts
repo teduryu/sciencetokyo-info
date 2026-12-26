@@ -21,7 +21,8 @@ const minutes = (time: string) => {
 export function liveState(slots: Slot[], time: string): LiveState {
   const now = minutes(time);
   for (const [index, slot] of slots.entries()) {
-    if (now < minutes(slot.start)) return { kind: 'before', index, left: minutes(slot.start) - now };
+    if (now < minutes(slot.start))
+      return { kind: 'before', index, left: minutes(slot.start) - now };
     if (now < minutes(slot.end)) return { kind: 'in', index, left: minutes(slot.end) - now };
   }
   return { kind: 'done' };

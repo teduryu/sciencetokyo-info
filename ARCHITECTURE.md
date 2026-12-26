@@ -41,15 +41,15 @@
 
 中身はすべて HTML に書き出してあり、JS は絞る・めくる・動かすことだけを受け持つ。計算は `src/lib/` の純粋関数に置く。
 
-| スクリプト（`src/scripts/`） | ページ | 役目 |
-| :--------------------------- | :----- | :--- |
-| `ui.ts` | 全ページ | 飛び先の項目を開く、リンクのコピー、検索のキーの案内 |
-| `search.ts` | 全ページ | 検索の窓。開いたときに `search-index.json` を読み、端末の中で引く（`src/lib/search.ts`）。`innerHTML` は使わない |
-| `today.ts` | 日程 | 「いま」と日付の札を東京の今日に合わせる。ビルド時に前日から 62 日分を JSON で入れておく |
-| `planner.ts` | 日程 | 月をめくる、種類で絞る、日を押す（`src/lib/planner.ts`） |
-| `periods.ts` | 授業 | 授業のある日に、いまの時限へ印を付ける（`src/lib/live.ts`） |
-| `exams.ts` | 試験 | 日と文字で一覧を絞る（`src/lib/exams.ts`） |
-| `map-zoom.ts` | 場所 | 地図の拡大・移動、選んだ建物へ寄せる（`src/lib/zoom.ts`） |
+| スクリプト（`src/scripts/`） | ページ   | 役目                                                                                                             |
+| :--------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
+| `ui.ts`                      | 全ページ | 飛び先の項目を開く、リンクのコピー、検索のキーの案内                                                             |
+| `search.ts`                  | 全ページ | 検索の窓。開いたときに `search-index.json` を読み、端末の中で引く（`src/lib/search.ts`）。`innerHTML` は使わない |
+| `today.ts`                   | 日程     | 「いま」と日付の札を東京の今日に合わせる。ビルド時に前日から 62 日分を JSON で入れておく                         |
+| `planner.ts`                 | 日程     | 月をめくる、種類で絞る、日を押す（`src/lib/planner.ts`）                                                         |
+| `periods.ts`                 | 授業     | 授業のある日に、いまの時限へ印を付ける（`src/lib/live.ts`）                                                      |
+| `exams.ts`                   | 試験     | 日と文字で一覧を絞る（`src/lib/exams.ts`）                                                                       |
+| `map-zoom.ts`                | 場所     | 地図の拡大・移動、選んだ建物へ寄せる（`src/lib/zoom.ts`）                                                        |
 
 - 検索の索引は `src/pages/search-index.json.ts` がビルドで作る 1 つの JSON。予定・やり方・試験の科目・教室・建物・店を 1 件ずつ入れる（`src/lib/search-index.ts`）。科目は、時間割が出ているいちばん新しいクォーターだけ。
 - ページの切り替えの動きは CSS の View Transitions（`src/styles/base.css`）。リンクの先読みは Astro の prefetch（`astro.config.mjs`）。

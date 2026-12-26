@@ -205,7 +205,8 @@ if (dialog && form && input && status && results && quick) {
 
   document.addEventListener('keydown', (e) => {
     const typing =
-      e.target instanceof HTMLElement && e.target.matches('input, textarea, select, [contenteditable]');
+      e.target instanceof HTMLElement &&
+      e.target.matches('input, textarea, select, [contenteditable]');
     const combo = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
     if (!combo && (e.key !== '/' || typing || e.metaKey || e.ctrlKey || e.altKey)) return;
     e.preventDefault();
