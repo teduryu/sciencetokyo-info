@@ -272,7 +272,6 @@ export const ja = {
       grades: '手続きを探す　例：成績証明書、奨学金',
       places: '教室を探す　例：W9-323、本館',
     },
-    button: '検索',
     close: '検索を閉じる',
     keys: '↑ ↓ で選ぶ　Enter で開く　Esc で閉じる',
     /** 結果をしぼる種類。 */

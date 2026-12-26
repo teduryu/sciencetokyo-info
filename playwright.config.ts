@@ -11,6 +11,8 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:8787',
     trace: 'on-first-retry',
+    // 動きの途中で押したり測ったりしないよう、ふだんは動きを止めて見る。動きのある形は、要る試験だけで見る。
+    contextOptions: { reducedMotion: 'reduce' },
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },

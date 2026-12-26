@@ -11,7 +11,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    html {
+    html:not(.instant) {
       scroll-behavior: smooth;
     }
   }

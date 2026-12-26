@@ -18,12 +18,12 @@ const { topic, large = false } = Astro.props;
   type="button"
   class:list={['trigger', { large }]}
   data-open-search
-  aria-label={t.search.label}
   aria-haspopup="dialog"
 >
   <Icon name="search" />
-  <span class="hint">{large ? t.search.placeholders[topic ?? 'home'] : t.search.button}</span>
-  <kbd data-search-key aria-hidden="true"></kbd>
+  {large && <span class="visually-hidden">{t.search.label}：</span>}
+  <span class="hint">{large ? t.search.placeholders[topic ?? 'home'] : t.search.label}</span>
+  <kbd data-search-key="" />
 </button>
 
 <style>
@@ -50,9 +50,23 @@ const { topic, large = false } = Astro.props;
     transform: scale(0.97);
   }
 
-  .hint,
+  /* スマホ幅の小さなボタンでは、字は読み上げにだけ使う */
+  .hint {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   kbd {
     display: none;
+  }
+
+  /* 飾りなので、ボタンの名前には入れない */
+  kbd::after {
+    content: attr(data-search-key) / '';
   }
 
   kbd {
@@ -64,7 +78,7 @@ const { topic, large = false } = Astro.props;
     font-size: var(--text-xs);
   }
 
-  kbd:empty {
+  kbd[data-search-key=''] {
     visibility: hidden;
   }
 
@@ -80,12 +94,13 @@ const { topic, large = false } = Astro.props;
   }
 
   .large .hint {
-    display: block;
-    overflow: hidden;
+    position: static;
+    width: auto;
     max-width: 100%;
+    height: auto;
     color: var(--fg-muted);
+    clip-path: none;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   @media (hover: hover) {
@@ -110,7 +125,13 @@ const { topic, large = false } = Astro.props;
       font-size: var(--text-sm);
     }
 
-    .hint,
+    .hint {
+      position: static;
+      width: auto;
+      height: auto;
+      clip-path: none;
+    }
+
     kbd {
       display: block;
     }

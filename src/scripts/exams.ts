@@ -1,5 +1,6 @@
 /** 試験の一覧を、日と、科目名・コード・教室の文字でその場で絞る（ADR 0011）。 */
 import { examMatches } from '../lib/exams';
+import { hashTarget, jumpTo } from './jump';
 
 for (const root of document.querySelectorAll<HTMLElement>('[data-exam-table]')) {
   const tools = root.querySelector<HTMLElement>('[data-exam-tools]');
@@ -46,12 +47,11 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-exam-table]')) 
 
   // 検索の結果からこの一覧の科目へ飛んできたら、隠れないように絞り込みを外す
   window.addEventListener('hashchange', () => {
-    const target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    const target = hashTarget();
     if (!target || !root.contains(target)) return;
     query.value = '';
     pick('');
-    target.closest('details')?.setAttribute('open', '');
-    target.scrollIntoView();
+    jumpTo(target);
   });
   tools.hidden = false;
 }

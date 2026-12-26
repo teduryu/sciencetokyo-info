@@ -258,6 +258,9 @@ const sourceOf = (id: string) => guide.sources.find((s) => s.id === id);
   .card::details-content {
     block-size: 0;
     overflow: clip;
+  }
+
+  :global(html:not(.instant)) .card::details-content {
     transition:
       block-size var(--duration-base) var(--ease-out),
       content-visibility var(--duration-base) allow-discrete;

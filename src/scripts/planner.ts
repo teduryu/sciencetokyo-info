@@ -4,6 +4,7 @@
  */
 import { tokyoDate } from '../lib/dates';
 import { matches, type PlannerFilter, stepMonth } from '../lib/planner';
+import { hashTarget, jumpTo } from './jump';
 
 const root = document.querySelector<HTMLElement>('[data-planner]');
 const bar = root?.querySelector<HTMLElement>('[data-planner-bar]');
@@ -112,13 +113,12 @@ if (root && bar) {
 
   /** 日付の札や検索の結果から飛んできたら、その予定のある月を開く。 */
   const follow = () => {
-    const id = decodeURIComponent(location.hash.slice(1));
-    const target = id ? document.getElementById(id) : null;
+    const target = hashTarget();
     const card = target?.closest<HTMLElement>('.month-card');
     if (!target || !card) return;
     if (root.dataset.filter) filterBy('all');
     show(card.dataset.month);
-    (target.matches('h2') ? root : target).scrollIntoView();
+    jumpTo(target.matches('h2') ? root : target);
   };
   window.addEventListener('hashchange', follow);
 

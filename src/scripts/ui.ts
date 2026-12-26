@@ -1,8 +1,9 @@
 /** どのページでも使う小さな操作：検索のキーの案内、リンクのコピー、飛び先の項目を開くこと。 */
+import { hashTarget, jumpTo } from './jump';
 
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 for (const key of document.querySelectorAll('[data-search-key]')) {
-  key.textContent = mac ? '⌘ K' : 'Ctrl K';
+  key.setAttribute('data-search-key', mac ? '⌘ K' : 'Ctrl K');
 }
 
 const toast = document.querySelector<HTMLElement>('[data-toast]');
@@ -34,18 +35,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-li
  * 検索の結果やほかのページから飛んだ先が閉じた <details> の中にあるときは、開いて見せる。
  * 項目の見出し（summary の中）に飛んだときも、その項目を開く。
  */
-function revealHash() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const target = id ? document.getElementById(id) : null;
-  if (!target) return;
-  let opened = false;
-  for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
-    if (!d.open) {
-      d.open = true;
-      opened = true;
-    }
-  }
-  if (opened) target.scrollIntoView();
+function reveal() {
+  const target = hashTarget();
+  if (target?.closest('details')) jumpTo(target);
 }
-window.addEventListener('hashchange', revealHash);
-revealHash();
+window.addEventListener('hashchange', reveal);
+reveal();

@@ -226,6 +226,8 @@ test('ダークモードでも、文字の濃さに a11y 違反がない', async
 });
 
 test('試験のページで科目コードを引くと、科目の一覧が出る', async ({ page }) => {
+  // 開く動きの途中で着く場所がずれないかを見る
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/exams/');
   const code = (await page.locator('.code').first().textContent())?.trim() ?? '';
   await searchFor(page, code);
