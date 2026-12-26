@@ -4,9 +4,9 @@ import {
   cardView,
   changedCards,
   deadlineName,
-  upcomingCards,
   leftText,
   registrationCards,
+  upcomingCards,
 } from '../../src/lib/cards';
 import { calendar2026 } from '../helpers/calendar';
 
