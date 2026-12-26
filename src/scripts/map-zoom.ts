@@ -13,6 +13,9 @@ interface GestureLike extends UIEvent {
 
 const DRAG_START = 4;
 const GLIDE_MS = 280;
+/** スマホ幅で最初に出す倍率。 */
+const PHONE_START = 2;
+const wide = window.matchMedia('(min-width: 56rem)');
 
 for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   const scroller = figure.querySelector<HTMLElement>('.scroller');
@@ -91,7 +94,30 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     });
   };
   window.addEventListener('hashchange', showBuilding);
-  showBuilding();
+
+  // スマホ幅で全体を出すと建物の記号が読めないので、はじめは建物の集まる所を 2 倍で出す（ADR 0012）。
+  const start = () => {
+    if (!wide.matches && scale === 1) {
+      zoomTo(PHONE_START, 0, 0);
+      const view = scroller.getBoundingClientRect();
+      const boxes = [...svg.querySelectorAll('.building')].map((b) => b.getBoundingClientRect());
+      const middle = (at: (box: DOMRect) => number) =>
+        boxes.reduce((sum, box) => sum + at(box), 0) / Math.max(1, boxes.length);
+      scroller.scrollLeft += middle((b) => b.left + b.width / 2) - view.left - view.width / 2;
+      scroller.scrollTop += middle((b) => b.top + b.height / 2) - view.top - view.height / 2;
+    }
+    showBuilding();
+  };
+  if (scroller.clientWidth > 0) start();
+  else {
+    // ほかのキャンパスの地図は隠れていて大きさが決まらないので、出てきたときに合わせる
+    const shown = new ResizeObserver(() => {
+      if (scroller.clientWidth === 0) return;
+      shown.disconnect();
+      start();
+    });
+    shown.observe(scroller);
+  }
 
   // 3 段の切り替え（ボタンを出さないとき用）。
   for (const r of radios) {
@@ -208,16 +234,29 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   scroller.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-// PC 幅で地図か一覧から建物を選んだときは、ページの位置を動かさない（欄は地図の横に出る）。
-const wide = window.matchMedia('(min-width: 56rem)');
+/** 飛び先だけを変え、ページの位置は動かさない。 */
+function stayAndGo(hash: string) {
+  const top = window.scrollY;
+  location.hash = hash;
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+// キャンパスの札を押したときは、札の並びが画面の外へ出ないように、ページの位置を動かさない。
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-campus-tab]')) {
+  link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    stayAndGo(link.hash.slice(1));
+  });
+}
+
+// PC 幅で地図か一覧から建物を選んだときも、ページの位置を動かさない（欄は地図の横に出る）。
 for (const layout of document.querySelectorAll<HTMLElement>('[data-campus-layout]')) {
   layout.addEventListener('click', (e) => {
     const link = e.target instanceof Element ? e.target.closest('a[href*="#"]') : null;
     const hash = link?.getAttribute('href')?.split('#')[1];
     if (!hash || !wide.matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    const top = window.scrollY;
-    location.hash = hash;
-    window.scrollTo({ top, behavior: 'instant' });
+    stayAndGo(hash);
   });
 }

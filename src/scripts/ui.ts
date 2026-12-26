@@ -7,6 +7,11 @@ for (const key of document.querySelectorAll('[data-search-key]')) {
   key.setAttribute('data-search-key', mac ? '⌘ K' : 'Ctrl K');
 }
 
+// 飛び先に着いてから、ページの中の移動をなめらかにする（base.css の .smooth）
+window.addEventListener('load', () =>
+  requestAnimationFrame(() => document.documentElement.classList.add('smooth')),
+);
+
 // 指が触れたところで次のページを読み始める（Astro の先読みは、絵や字の上に触れると働かない）
 document.addEventListener(
   'touchstart',

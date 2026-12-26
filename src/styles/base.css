@@ -11,8 +11,9 @@
     }
   }
 
+  /* なめらかに送るのは、開いたあとの移動だけ。ほかのページから飛んできたときは、着いた所をすぐ見せる（ui.ts） */
   @media (prefers-reduced-motion: no-preference) {
-    html:not(.instant) {
+    html.smooth:not(.instant) {
       scroll-behavior: smooth;
     }
   }

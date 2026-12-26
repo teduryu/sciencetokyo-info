@@ -77,7 +77,9 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
         <ul class="segments">
           {campuses.map((c) => (
             <li>
-              <a href={`#${c.key}`} class={`to-${c.key}`}>{c.name}</a>
+              <a href={`#${c.key}`} class={`to-${c.key}`} data-campus-tab>
+                {c.name}
+              </a>
             </li>
           ))}
           <li>
@@ -333,6 +335,23 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .campus-section h2 {
     margin-top: 1.25rem;
+  }
+
+  /* スマホ幅では、上の札に名前があるので読み上げにだけ残し、地図を上に寄せる */
+  @media (max-width: 55.99rem) {
+    .campus-section h2 {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      clip-path: inset(50%);
+    }
+
+    .prose .campuses {
+      display: grid;
+      gap: 0;
+    }
   }
 
   .building-index {
