@@ -167,6 +167,10 @@ test('試験の一覧は、科目コードと日でその場で絞れる', async
     for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null)
       d.open = true;
   });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, '開いても横にはみ出さない').toBeLessThanOrEqual(0);
   const code = ((await table.locator('.code').first().textContent()) ?? '').trim();
   await table.locator('[data-exam-query]').fill(code);
   await expect(table.locator('.row:visible')).toHaveCount(

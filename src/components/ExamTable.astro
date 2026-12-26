@@ -184,6 +184,8 @@ function roomLink(text: string): string | undefined {
     top: calc(3.75rem + env(safe-area-inset-top));
     z-index: 5;
     display: grid;
+    /* 日の札が多くても欄は広げず、札の列だけを横に流す */
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
     min-width: 0;
     padding: 0.75rem;
