@@ -9,7 +9,11 @@ export function jumpTo(target: Element) {
     d.open = true;
   }
   target.scrollIntoView();
-  requestAnimationFrame(() => root.classList.remove('instant'));
+  // 開いた中身の高さは、次の描画で決まることがある。決まってから、もう一度合わせる
+  requestAnimationFrame(() => {
+    target.scrollIntoView();
+    root.classList.remove('instant');
+  });
 }
 
 /** いまの # の指す要素。 */
