@@ -1,4 +1,4 @@
-/** 年度ごとの校暦・行事・履修の期限を、日程の 1 本の時系列にして読む。ホーム・日程・検索の索引が同じものを使う。 */
+/** 年度ごとの校暦・行事・履修の期限を、日程の 1 本の時系列にして読む。日程・履修・検索の索引が同じものを使う。 */
 import { academicYearOf } from '../lib/dates';
 import { buildSchedule, type DeadlineInput, type ScheduleItem } from '../lib/schedule';
 import { type DeadlinesFile, loadDeadlines } from './deadlines';

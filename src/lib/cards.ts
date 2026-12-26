@@ -1,6 +1,6 @@
 /**
  * 日付の札。締切・試験・休み・振替を、文ではなく「種類・大きな日付・短い名前・あと何日」の同じ形で見せる。
- * ホームと、日程・履修・試験のページで同じものを使う（ADR 0010）。
+ * 日程・履修・試験のページで同じものを使う（ADR 0010）。
  */
 import { addDays, daysBetween, weekdayIndex, weekdayName } from './dates';
 import { ROUTES } from './routes';
@@ -115,8 +115,8 @@ export function allCards(date: string, input: CardsInput): DateCard[] {
   return cards.filter((c) => c.end >= date).sort(byDate);
 }
 
-/** ホームに出す札。次の締切と次の試験は必ず入れ、残りを近いものから足して、日付の順に並べる。 */
-export function homeCards(date: string, input: CardsInput, limit: number): DateCard[] {
+/** 日程のいちばん上に出す札。次の締切と次の試験は必ず入れ、残りを近いものから足して、日付の順に並べる。 */
+export function upcomingCards(date: string, input: CardsInput, limit: number): DateCard[] {
   const all = allCards(date, input);
   const must = (['deadline', 'exam'] as const).flatMap((kind) => {
     const card = all.find((c) => c.kind === kind);

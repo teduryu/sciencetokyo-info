@@ -59,7 +59,7 @@ export function dayStatus(date: string, calendars: CalendarInput[]): DayStatus {
   return { date, kind: 'break', text: '授業なし' };
 }
 
-/** start から days 日分の状態。トップの小さなスクリプトが今日の分を選ぶ。 */
+/** start から days 日分の状態。日程のページのスクリプトが今日の分を選ぶ。 */
 export function dayStatuses(start: string, days: number, calendars: CalendarInput[]): DayStatus[] {
   return Array.from({ length: days }, (_, i) => dayStatus(addDays(start, i), calendars));
 }
@@ -77,7 +77,7 @@ export interface UpcomingItem {
 /**
  * from 以降に来る予定（期限・試験期間・休み・振替・祝日・行事）を、来る順に並べる。
  * 期限は締切の日で、それ以外は始まりの日で見る。授業期間そのものは「今日」の文が言うので出さない。
- * トップの小さなスクリプトが、今日以降の最初の数件を選ぶ。
+ * 日程のページのスクリプトが、今日以降の最初の数件を選ぶ。
  */
 export function upcomingItems(items: ScheduleItem[], from: string): UpcomingItem[] {
   // 休みや試験の期間の中にある 1 日だけの休み（冬休みの中の元日など）は、期間の側で足りるので出さない。

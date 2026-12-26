@@ -11,9 +11,10 @@ export const ja = {
     note: '大学の公式サイトではありません。大事なことは必ず公式の元ページで確かめてください。',
     aboutLink: 'このサイトについて',
   },
-  navLabel: '話題',
+  navLabel: 'ページ',
   skipToMain: '本文へ',
   nav: {
+    home: 'ホーム',
     schedule: '日程',
     registration: '履修',
     classes: '授業',
@@ -30,7 +31,7 @@ export const ja = {
     grades: '成績・証明書・届出・奨学金・問い合わせ先',
     places: '教室番号から建物、キャンパスの地図、食堂と店',
   },
-  /** 日付の札（lib/cards.ts）。{n} に日数。トップのスクリプトにもこのまま渡す。 */
+  /** 日付の札（lib/cards.ts）。{n} に日数。scripts/today.ts にもこのまま渡す。 */
   cards: {
     tags: {
       deadline: '締切',
@@ -67,7 +68,23 @@ export const ja = {
       '授業期間・期末試験・休みと振替授業・履修申告の期限・行事を、月ごとの 1 本の時系列にまとめています。',
     thisMonth: '今月',
     yearBarLabel: (year: number) => `${year}年度の 1 年の流れ`,
-    changedHeading: '授業がいつもと変わる日',
+    upcomingHeading: 'これからの予定',
+    /** {q} に次のクォーター。scripts/today.ts にもこのまま渡す。 */
+    term: {
+      inClass: '授業期間',
+      inExam: '期末試験の期間',
+      inBreak: '授業のない期間',
+      between: '学期の間',
+      toExam: '試験まで',
+      toExamEnd: '終わりまで',
+      toClass: '{q} まで',
+      lastDay: '今日が最終日',
+    },
+    days: '日',
+    today: '今日',
+    segments: { class: '授業', exam: '試験', break: '休み' },
+    termBarLabel: (quarter: string, start: string, exam: string, end: string) =>
+      `${quarter} は${start}に始まり、期末試験は${exam}から${end}まで`,
     quartersHeading: (year: number) => `${year}年度のクォーター`,
     quartersTableLabel: (year: number) => `${year}年度のクォーターの表`,
     currentQuarter: '今期',
@@ -186,43 +203,43 @@ export const ja = {
     moved: '「使い方」は、話題ごとのページに分かれました。',
   },
   home: {
-    /** {q} に次のクォーター。トップのスクリプトにもこのまま渡す。 */
-    term: {
-      inClass: '授業期間',
-      inExam: '期末試験の期間',
-      inBreak: '授業のない期間',
-      between: '学期の間',
-      toExam: '試験まで',
-      toExamEnd: '終わりまで',
-      toClass: '{q} まで',
-      lastDay: '今日が最終日',
+    heading: '何を探していますか？',
+    /** 各ページの入口（lib/entrances.ts と同じ形）。 */
+    entrances: {
+      schedule: {
+        upcoming: '次の締切・休み',
+        quarters: '授業と試験の期間',
+        months: 'カレンダー',
+      },
+      registration: {
+        register: '履修申告',
+        add: '科目を追加',
+        cancel: '科目を取消',
+        requirements: '卒業に要る単位',
+      },
+      classes: {
+        periods: '時限の時刻',
+        lms: '課題・休講',
+        syllabus: 'シラバス',
+        timetable: '時間割',
+      },
+      exams: { dates: '日時と教室', rules: '持ち物・受け方', makeup: '追試験' },
+      grades: {
+        view: '成績を見る',
+        certificates: '証明書',
+        tuition: '奨学金・免除',
+        notifications: '住所変更・休学',
+        contact: '問い合わせ先',
+      },
+      places: {
+        ookayama: '大岡山',
+        suzukakedai: 'すずかけ台',
+        tamachi: '田町',
+        shops: '食堂・店',
+        codes: '教室番号の読み方',
+      },
     },
-    days: '日',
-    today: '今日',
-    segments: { class: '授業', exam: '試験', break: '休み' },
-    termBarLabel: (quarter: string, start: string, exam: string, end: string) =>
-      `${quarter} は${start}に始まり、期末試験は${exam}から${end}まで`,
-    cardsHeading: 'これからの予定',
-    allCards: '日程をすべて見る',
-    systemsHeading: 'システムを開く',
-    periodsHeading: '時限',
-    proceduresHeading: '手続き',
-    /** 履修・試験・成績のページの項目への近道。 */
-    procedures: {
-      add: '科目を追加',
-      cancel: '科目を取消',
-      grades: '成績を見る',
-      certificate: '証明書',
-      makeup: '追試験',
-      tuition: '奨学金・免除',
-      notifications: '住所変更・休学',
-      contact: '問い合わせ先',
-    },
-    /** {range} に期間。トップのスクリプトにもこのまま渡す。 */
-    stop: '{range} 停止',
-    placesHeading: '場所',
-    campuses: { ookayama: '大岡山', suzukakedai: 'すずかけ台', tamachi: '田町' },
-    shortcutsSource: (date: string) => `出典（${date} 確認）`,
+    systemsHeading: '大学のシステムを開く',
   },
   search: {
     label: 'サイト内を検索',
@@ -253,7 +270,7 @@ export const ja = {
     loading: '検索しています…',
     empty: '見つかりませんでした。短い言葉や、別の言い方でも試してください。',
     error: '検索を読み込めませんでした。',
-    noScript: '検索には JavaScript が要ります。下の話題から探せます。',
+    noScript: '検索には JavaScript が要ります。ページの一覧から探せます。',
   },
   notFound: {
     title: 'ページが見つかりませんでした',

@@ -1,12 +1,11 @@
 ---
-import DateTiles from '../components/DateTiles.astro';
 import ScheduleList from '../components/ScheduleList.astro';
 import TermBar from '../components/TermBar.astro';
+import Upcoming from '../components/Upcoming.astro';
 import { loadIndex } from '../data/isct-data';
 import { loadSiteYears, type SiteYear } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { changedCards } from '../lib/cards';
 import {
   academicYearOf,
   formatDay,
@@ -27,7 +26,6 @@ const quarters = current ? buildQuarterSummaries(current.calendar, today) : [];
 const months = (y: SiteYear | undefined) => (y ? groupByMonth(y.items) : []);
 const earlier = months(current).filter((m) => m.key < currentMonth);
 const upcoming = months(current).filter((m) => m.key >= currentMonth);
-const changed = current ? changedCards([current.calendar], today) : [];
 
 // 1 年の帯：4 月から 3 月まで。名前は各クォーターの始まりに書く。
 const yearRange = { start: `${thisYear}-04-01`, end: `${thisYear + 1}-03-31` };
@@ -52,6 +50,7 @@ const tsOf = (key: string) => {
 <BaseLayout wide title={t.schedule.title} description={t.schedule.description}>
   <article class="prose">
     <h1>{t.schedule.title}</h1>
+    {current && <Upcoming years={[current, next].filter((y) => y !== undefined)} today={today} />}
 
     {
       quarters.length > 0 && (
@@ -109,15 +108,6 @@ const tsOf = (key: string) => {
     }
 
     {
-      changed.length > 0 && (
-        <section class="changed" aria-labelledby="changed">
-          <h2 id="changed">{t.schedule.changedHeading}</h2>
-          <DateTiles cards={changed} today={today} />
-        </section>
-      )
-    }
-
-    {
       upcoming.length > 1 && (
         <nav class="month-jump" aria-label={t.schedule.monthJumpLabel}>
           <ul>
@@ -136,12 +126,14 @@ const tsOf = (key: string) => {
     {
       current ? (
         <>
-          <ScheduleList
-            months={upcoming}
-            allItems={current.items}
-            current={currentMonth}
-            today={today}
-          />
+          <div id="months">
+            <ScheduleList
+              months={upcoming}
+              allItems={current.items}
+              current={currentMonth}
+              today={today}
+            />
+          </div>
           {earlier.length > 0 && (
             <details class="earlier">
               <summary>{t.schedule.earlierMonths}</summary>
@@ -209,10 +201,6 @@ const tsOf = (key: string) => {
 
   .year-bar {
     margin-top: 0.75rem;
-  }
-
-  .changed h2 {
-    margin-block: 2rem 0.75rem;
   }
 
   .table-wrap {

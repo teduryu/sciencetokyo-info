@@ -1,0 +1,54 @@
+---
+/** ページごとの絵。ホームの入口とナビで同じものを使い、行き先を字を読む前に見分けられるようにする。 */
+import type { NavKey } from '../lib/routes';
+
+interface Props {
+  name: NavKey;
+}
+
+/** 24×24 の枠に描く線。 */
+const PATHS: Record<NavKey, string[]> = {
+  home: ['M4 11.2 12 4l8 7.2V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z'],
+  schedule: [
+    'M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
+    'M4 10h16M8 3v4M16 3v4',
+  ],
+  registration: [
+    'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2',
+    'M9 3h6v4H9zM8.8 14l2.2 2.2 4.2-4.4',
+  ],
+  classes: [
+    'M12 7c-2-1.4-4.7-2-8-2v13c3.3 0 6 .6 8 2 2-1.4 4.7-2 8-2V5c-3.3 0-6 .6-8 2z',
+    'M12 7v13',
+  ],
+  exams: [
+    'M13 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
+    'm10 15.5.8-3.3L18.5 4.5l2.5 2.5-7.7 7.7z',
+  ],
+  grades: [
+    'M12 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z',
+    'm8.5 13.5-1.5 7 5-2.5 5 2.5-1.5-7',
+  ],
+  places: [
+    'M12 21c4.7-4.8 7-8.4 7-11.5a7 7 0 1 0-14 0c0 3.1 2.3 6.7 7 11.5z',
+    'M12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+  ],
+};
+---
+
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+  {PATHS[Astro.props.name].map((d) => <path d={d} />)}
+</svg>
+
+<style>
+  .icon {
+    display: block;
+    flex: none;
+    width: 1.4rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+</style>

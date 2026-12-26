@@ -1,12 +1,13 @@
 ---
 import '../styles/main.css';
+import Icon from '../components/Icon.astro';
 import ReportFooter from '../components/ReportFooter.astro';
 import Search from '../components/Search.astro';
 import SearchResults from '../components/SearchResults.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
-import { ROUTES, TOPICS } from '../lib/routes';
+import { NAV, ROUTES, TOPICS } from '../lib/routes';
 
 interface Props {
   title?: string;
@@ -27,6 +28,7 @@ const canonicalUrl = new URL(pathname, baseUrl).toString();
 const robotsNoindex = noindex || !SITE.indexable;
 const isHome = pathname === ROUTES.home;
 const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
+const active = isHome ? 'home' : current;
 ---
 
 <!doctype html>
@@ -62,17 +64,19 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
             )}
             <a class="unofficial-badge" data-unofficial href={ROUTES.about}>{t.unofficial.badge}</a>
           </div>
-          <Search topic={current} />
+          {/* ホームでは、検索を入口の先頭に大きく置く（pages/index.astro）。 */}
+          {!isHome && <Search topic={current} />}
         </div>
-        <SearchResults />
+        {!isHome && <SearchResults />}
       </div>
     </header>
     <div class="shell frame">
       <nav class="site-nav" aria-label={t.navLabel}>
         <ul>
-          {TOPICS.map((key) => (
+          {NAV.map((key) => (
             <li>
-              <a href={ROUTES[key]} aria-current={current === key ? 'page' : undefined}>
+              <a href={ROUTES[key]} aria-current={active === key ? 'page' : undefined}>
+                <Icon name={key} />
                 {t.nav[key]}
               </a>
             </li>
@@ -166,7 +170,7 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
     }
   }
 
-  /* スマホ幅：6 つの話題を画面の下に固定し、どこまで読んでも 1 回で移れるようにする。 */
+  /* スマホ幅：ホームと 6 つの話題を画面の下に固定し、どこまで読んでも 1 回で移れるようにする。 */
   .site-nav {
     position: fixed;
     inset: auto 0 0;
@@ -177,21 +181,22 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
 
   .site-nav ul {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    max-width: 34rem;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    max-width: 36rem;
     margin: 0 auto;
     padding: 0;
     list-style: none;
   }
 
   .site-nav a {
-    display: block;
-    padding: 0.7rem 0.1rem 0.75rem;
+    display: grid;
+    gap: 0.1rem;
+    justify-items: center;
+    padding: 0.4rem 0.1rem 0.45rem;
     border-top: 2px solid transparent;
     color: var(--fg-secondary);
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     line-height: 1.5;
-    text-align: center;
     white-space: nowrap;
     transition: color var(--duration-fast) ease;
   }
@@ -217,7 +222,7 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
   }
 
   /*
-   * PC 幅：左に 6 つの話題、右に開いた話題。ホームも同じ並びにする（ADR 0010）。
+   * PC 幅：左にホームと 6 つの話題、右に開いたページ（ADR 0010）。
    */
   @media (min-width: 56rem) {
     .top-bar {
@@ -246,11 +251,14 @@ const current = TOPICS.find((key) => pathname.startsWith(ROUTES[key]));
     }
 
     .site-nav a {
-      padding: 0.45rem 0.8rem;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.6rem;
+      align-items: center;
+      justify-items: start;
+      padding: 0.45rem 0.7rem;
       border-top: 0;
       border-radius: var(--radius-md);
       font-size: var(--text-base);
-      text-align: start;
     }
 
     .site-nav a[aria-current='page'] {

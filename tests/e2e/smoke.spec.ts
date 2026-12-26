@@ -12,7 +12,7 @@ const ROUTES = [
   '/about/',
   '/howto/',
 ] as const;
-const TOPICS = ['日程', '履修', '授業', '試験', '成績', '場所'];
+const PAGES = ['ホーム', '日程', '履修', '授業', '試験', '成績', '場所'];
 
 for (const route of ROUTES) {
   test(`${route} が描画され、非公式の表示があり、a11y 違反と横スクロールがない`, async ({
@@ -38,10 +38,10 @@ test('非公式の表示から「このサイトについて」を開ける', as
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
-test('ホームの札と「いま」は、今日の日付のものに切り替わる', async ({ page }) => {
+test('日程の札と「いま」は、今日の日付のものに切り替わる', async ({ page }) => {
   // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中の日で見る
   // （日付を固定すると、その日を過ぎたときに毎日の作り直しが止まる）。
-  await page.goto('/');
+  await page.goto('/schedule/');
   const data = JSON.parse((await page.locator('#today-data').textContent()) ?? '{}') as {
     statuses: { date: string; text: string }[];
     days: { from: string; cards: { label: string; kind: string }[] }[];
@@ -57,13 +57,23 @@ test('ホームの札と「いま」は、今日の日付のものに切り替�
   await expect(tiles.locator('[data-label]')).toHaveText(cards.map((c) => c.label));
 });
 
-test('どのページからも 6 つの話題へ移れ、今いる話題が分かる', async ({ page }) => {
+test('どのページからもホームと 6 つの話題へ移れ、今いるページが分かる', async ({ page }) => {
   await page.goto('/exams/');
-  const nav = page.getByRole('navigation', { name: '話題' });
-  await expect(nav.getByRole('link')).toHaveText(TOPICS);
+  const nav = page.getByRole('navigation', { name: 'ページ', exact: true });
+  await expect(nav.getByRole('link')).toHaveText(PAGES);
   await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: '場所' }).click();
   await expect(page).toHaveURL(/\/places\/$/);
+  await nav.getByRole('link', { name: 'ホーム' }).click();
+  await expect(nav.getByRole('link', { name: 'ホーム' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('ホームの入口から、答えのある項目が開いた状態で出る', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('main').getByRole('link', { name: '追試験' }).click();
+  await expect(page).toHaveURL(/\/exams\/#makeup$/);
+  await expect(page.locator('details:has(#makeup)')).toHaveAttribute('open', '');
+  await expect(page.locator('details:has(#makeup) dl')).toBeInViewport();
 });
 
 test('検索で教室番号を引くと答えが先頭に出て、開くと教室・建物・地図が 1 画面に収まる', async ({

@@ -1,6 +1,6 @@
 ---
 /**
- * サイト内検索の欄。どのページのヘッダーにも同じものを置く（ADR 0009）。
+ * サイト内検索の欄。どのページのヘッダーにも同じものを置き、ホームでは入口の先頭に大きく置く（ADR 0009・0010）。
  * 結果は欄のすぐ下に出し、いちばん合う 1 件を答えとして大きく見せる。
  */
 import { t } from '../i18n';
@@ -9,9 +9,11 @@ import { SEARCH_INDEX, type TopicKey } from '../lib/routes';
 interface Props {
   /** いま開いている話題。同じくらい合うものなら、この話題のものを先に出す。 */
   topic?: TopicKey | undefined;
+  /** 大きな欄にする（ホーム）。 */
+  large?: boolean;
 }
 
-const { topic } = Astro.props;
+const { topic, large = false } = Astro.props;
 const words = JSON.stringify({
   groups: t.search.groups,
   until: t.search.until,
@@ -25,6 +27,7 @@ const words = JSON.stringify({
 
 <form
   role="search"
+  class:list={[{ large }]}
   aria-label={t.search.label}
   data-search
   data-index={SEARCH_INDEX}
@@ -93,6 +96,23 @@ const words = JSON.stringify({
     fill: none;
     stroke: currentcolor;
     stroke-width: 2;
+  }
+
+  .large input {
+    min-height: 3.5rem;
+    padding: 0.6rem 3.75rem 0.6rem 1.1rem;
+    border: 2px solid var(--accent);
+    border-radius: var(--radius-lg);
+  }
+
+  .large button {
+    width: 3.5rem;
+    height: 3.5rem;
+    color: var(--accent);
+  }
+
+  .large svg {
+    width: 1.4rem;
   }
 
   noscript p {

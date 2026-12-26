@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { SITE } from '../../src/config/site';
-import { HOWTO_MOVED, ROUTES } from '../../src/lib/routes';
+import { ENTRANCES } from '../../src/lib/entrances';
+import { HOWTO_MOVED, ROUTES, TOPICS } from '../../src/lib/routes';
 import { walkFiles } from '../helpers/files';
 
 const DIST_DIR = path.join(process.cwd(), 'dist');
@@ -51,15 +52,15 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
-  it('JS は検索（全ページ）・ホームの「今日」・地図の拡大だけで、ページごとの重さに上限がある', () => {
+  it('JS は検索（全ページ）・日程の「今日」・地図の拡大だけで、ページごとの重さに上限がある', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
       const rel = path.relative(DIST_DIR, file);
       const modules = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(
         ([, attrs]) => !/type=["']application\/json["']/i.test(attrs ?? ''),
       );
-      // 検索のほかにスクリプトがあるのは、ホーム（今日）と場所（地図）だけ。
-      const extra = ['index.html', 'places/index.html'].includes(rel);
+      // 検索のほかにスクリプトがあるのは、日程（今日）と場所（地図）だけ。
+      const extra = ['schedule/index.html', 'places/index.html'].includes(rel);
       expect(modules.length, `Unexpected <script> in ${rel}`).toBeLessThanOrEqual(extra ? 2 : 1);
       // 別ファイルになったものと、そこから読み込む共通の部品も数える。
       const files = new Set<string>();
@@ -129,6 +130,17 @@ describe('ページの間のリンク', () => {
       expect(howto, `#${id} がない`).toContain(`id="${id}"`);
       const page = fs.readFileSync(path.join(DIST_DIR, ROUTES[to.topic], 'index.html'), 'utf8');
       expect(page, `${to.topic} に #${to.id} がない`).toContain(`id="${to.id}"`);
+    }
+  });
+
+  it('ホームの入口は、どれも飛び先のページにある節を指す', () => {
+    const home = fs.readFileSync(path.join(DIST_DIR, 'index.html'), 'utf8');
+    for (const topic of TOPICS) {
+      const page = fs.readFileSync(path.join(DIST_DIR, ROUTES[topic], 'index.html'), 'utf8');
+      for (const id of Object.values(ENTRANCES[topic])) {
+        expect(home).toContain(`href="${ROUTES[topic]}#${id}"`);
+        expect(page, `${topic} に #${id} がない`).toContain(`id="${id}"`);
+      }
     }
   });
 

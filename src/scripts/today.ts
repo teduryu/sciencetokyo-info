@@ -1,20 +1,19 @@
 /**
- * ホームの「いま」と日付の札を、端末の時計を東京の日付に直して、今日のものに切り替える。
+ * 日程のページの「いま」と日付の札を、端末の時計を東京の日付に直して、今日のものに切り替える。
  * JS が動かないときや、用意した日付の外では、ビルドした日の表示のまま。
  */
 import { type CardWords, cardView } from '../lib/cards';
 import { formatDay, tokyoDate } from '../lib/dates';
-import { type DatedHome, homeOn, shortRange } from '../lib/home';
 import { positionIn, type Term, type TermWords, termFor, termHeadline } from '../lib/term';
 import type { DayStatus } from '../lib/today';
+import { cardsOn, type DatedCards } from '../lib/upcoming';
 
 interface TodayData {
   statuses: DayStatus[];
-  days: DatedHome[];
+  days: DatedCards[];
   terms: Term[];
   words: TermWords;
   cards: CardWords;
-  stop: string;
 }
 
 function set(from: ParentNode, name: string, text: string | undefined) {
@@ -34,8 +33,8 @@ if (root && raw) {
   const data = JSON.parse(raw) as TodayData;
   const today = tokyoDate(new Date());
   const status = data.statuses.find((s) => s.date === today);
-  const home = status && homeOn(today, data.days);
-  if (home) {
+  const cards = status && cardsOn(today, data.days);
+  if (cards) {
     const headline = termHeadline(today, data.terms, data.words);
     set(root, 'term-quarter', headline.quarter);
     set(root, 'term-now', headline.now);
@@ -50,8 +49,8 @@ if (root && raw) {
     const x = term && positionIn(term, today);
     if (x !== undefined) root.querySelector('[data-term-marker]')?.setAttribute('x', `${x}%`);
 
-    for (const [i, tile] of [...document.querySelectorAll<HTMLElement>('[data-tile]')].entries()) {
-      const card = home.cards[i];
+    for (const [i, tile] of [...root.querySelectorAll<HTMLElement>('[data-tile]')].entries()) {
+      const card = cards[i];
       const link = tile.querySelector('a');
       tile.hidden = !card;
       if (!card || !link) continue;
@@ -67,6 +66,5 @@ if (root && raw) {
       set(tile, 'end-week', v.end?.week);
       set(tile, 'label', v.label);
     }
-    set(document, 'stop', home.stop && data.stop.replace('{range}', shortRange(home.stop)));
   }
 }

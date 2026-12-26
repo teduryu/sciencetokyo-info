@@ -1,7 +1,7 @@
 ---
 /**
  * 日付の札の並び。種類で面の色を変え（締切＝黄、試験＝青、休み＝灰、振替＝青い枠、終了＝点線）、
- * 日付をいちばん大きく出す。ホームでは scripts/today.ts が中の字だけを今日のものに入れ替える。
+ * 日付をいちばん大きく出す。日程では scripts/today.ts が中の字だけを今日のものに入れ替える。
  */
 import { t } from '../i18n';
 import { cardView, type DateCard } from '../lib/cards';
@@ -9,7 +9,7 @@ import { cardView, type DateCard } from '../lib/cards';
 interface Props {
   cards: DateCard[];
   today: string;
-  /** 用意しておく枚数。足りない分は隠しておく（ホームで日によって枚数が変わるため）。 */
+  /** 用意しておく枚数。足りない分は隠しておく（日程で日によって枚数が変わるため）。 */
   slots?: number;
 }
 

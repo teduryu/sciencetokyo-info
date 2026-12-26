@@ -66,7 +66,7 @@ const guideFile = z
     sources: z.array(
       z.object({ id: z.string(), title: z.string(), url: https, checkedOn: isoDate }),
     ),
-    /** ホームの「システムを開く」。note は用途、via は入口。 */
+    /** ホームの「大学のシステムを開く」。note は用途、via は入口。 */
     portals: z.object({
       links: z.array(link.extend({ note: z.string(), via: z.string() })),
       sourceId: z.string(),

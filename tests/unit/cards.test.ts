@@ -4,7 +4,7 @@ import {
   cardView,
   changedCards,
   deadlineName,
-  homeCards,
+  upcomingCards,
   leftText,
   registrationCards,
 } from '../../src/lib/cards';
@@ -67,7 +67,7 @@ describe('日付の札', () => {
   });
 
   it('枚数を絞っても、次の締切と次の試験は残す', () => {
-    expect(homeCards('2026-12-25', input, 3).map((c) => c.kind)).toEqual([
+    expect(upcomingCards('2026-12-25', input, 3).map((c) => c.kind)).toEqual([
       'off',
       'deadline',
       'exam',

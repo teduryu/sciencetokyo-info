@@ -53,7 +53,7 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
     {
       pending && thisYear && currentQuarter && (
-        <section class="pending-quarter" aria-labelledby="q-pending">
+        <section id="dates" class="pending-quarter" aria-labelledby="q-pending">
           <h2 id="q-pending">{t.exams.examsHeading(`${thisYear.year}年度 ${currentQuarter}`)}</h2>
           {pendingCard && <DateTiles cards={[pendingCard]} today={today} />}
           <p class="pending">{t.exams.notPublished}</p>
@@ -63,7 +63,7 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
     {
       top?.exams.undergraduate && (
-        <section aria-labelledby={`q-${top.key}`}>
+        <section id="dates" aria-labelledby={`q-${top.key}`}>
           <h2 id={`q-${top.key}`}>{t.exams.examsHeading(label(top))}</h2>
           <QuarterExams
             quarter={top.quarter}
