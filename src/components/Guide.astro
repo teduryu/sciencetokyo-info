@@ -238,7 +238,9 @@ const sourceOf = (id: string) => guide.sources.find((s) => s.id === id);
 
   .cards {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.6rem;
+    container-type: inline-size;
     margin-top: 0.9rem;
   }
 
@@ -581,8 +583,6 @@ const sourceOf = (id: string) => guide.sources.find((s) => s.id === id);
 
     .head {
       flex: 1;
-      grid-template-columns: 19rem minmax(0, 1fr);
-      align-items: baseline;
     }
 
     dl {
@@ -593,12 +593,20 @@ const sourceOf = (id: string) => guide.sources.find((s) => s.id === id);
       grid-template-columns: 5rem minmax(0, 1fr);
     }
 
-    .ways.split {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
     .copy {
       margin-inline-start: 7.25rem;
+    }
+
+    /* 横に並べるのは、左の列を除いた枠の幅が足りるときだけ */
+    @container (min-width: 46rem) {
+      .head {
+        grid-template-columns: 19rem minmax(0, 1fr);
+        align-items: baseline;
+      }
+
+      .ways.split {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
     }
   }
 

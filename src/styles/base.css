@@ -24,8 +24,15 @@
     scrollbar-color: color-mix(in oklab, var(--fg-muted) 45%, transparent) transparent;
   }
 
+  /* バーの出る長いページと出ない短いページの間や、窓を開いたときに、中身が横にずれないようにする */
   html {
     scrollbar-width: auto;
+    scrollbar-gutter: stable;
+  }
+
+  /* 検索やメニューの窓を開いている間は、後ろのページを動かさない */
+  html:has(dialog[open]) {
+    overflow: hidden;
   }
 
   body {
@@ -97,31 +104,21 @@
   }
 }
 
+/* 切り替えの動きの間も、次のページを押せるようにする */
+::view-transition {
+  pointer-events: none;
+}
+
+/*
+ * 本文には名前を付けず、画面全体の入れ替え（root）に任せる。本文に名前を付けると、下まで送ったページから
+ * 移ったときに、長い本文が元の位置から上へ大きく流れて見えた。
+ */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(*) {
-    animation-duration: var(--duration-base);
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--duration-fast);
     animation-timing-function: var(--ease-out);
-  }
-
-  ::view-transition-old(page) {
-    animation: page-out var(--duration-fast) ease both;
-  }
-
-  ::view-transition-new(page) {
-    animation: page-in var(--duration-slow) var(--ease-out) both;
-  }
-
-  @keyframes page-out {
-    to {
-      opacity: 0;
-    }
-  }
-
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.75rem);
-    }
   }
 }
 

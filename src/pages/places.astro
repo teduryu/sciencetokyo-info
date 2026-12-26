@@ -83,7 +83,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
             </li>
           ))}
           <li>
-            <a href="#shops">{t.places.shopsHeading}</a>
+            <a href="#shops" data-scroll-only>{t.places.shopsHeading}</a>
           </li>
         </ul>
       </nav>
@@ -435,7 +435,8 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   @media (min-width: 56rem) {
     .campus-layout {
-      grid-template-columns: minmax(0, 1fr) 18rem;
+      /* 画面が狭いときは、欄を先に細くして地図の幅を残す */
+      grid-template-columns: minmax(0, 1fr) clamp(13rem, 24vw, 18rem);
       grid-template-rows: auto 1fr;
       grid-template-areas: 'map panel' 'map rooms';
       gap: 1rem 1.5rem;

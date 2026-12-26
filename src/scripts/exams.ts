@@ -10,12 +10,14 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-exam-table]')) 
   const buttons = [...tools.querySelectorAll<HTMLButtonElement>('[data-day]')];
   const days = [...root.querySelectorAll<HTMLDetailsElement>('.day-card')];
   /** 絞る前に開いていた日。絞り込みをやめたら、その形に戻す。 */
-  const opened = new Set(days.filter((d) => d.open));
+  let opened = new Set<HTMLDetailsElement>();
+  let wasNarrowed = false;
   let day = '';
 
   const apply = () => {
     const text = query.value.trim();
     const narrowed = day !== '' || text !== '';
+    if (narrowed && !wasNarrowed) opened = new Set(days.filter((d) => d.open));
     let total = 0;
     for (const card of days) {
       const inDay = day === '' || card.dataset.date === day;
@@ -30,9 +32,11 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-exam-table]')) 
         count += rows;
       }
       card.hidden = count === 0;
-      card.open = narrowed ? count > 0 : opened.has(card);
+      if (narrowed) card.open = count > 0;
+      else if (wasNarrowed) card.open = opened.has(card);
       total += count;
     }
+    wasNarrowed = narrowed;
     found.textContent = narrowed ? (found.dataset.words ?? '').replace('{n}', String(total)) : '';
   };
 
@@ -42,8 +46,21 @@ for (const root of document.querySelectorAll<HTMLElement>('[data-exam-table]')) 
     apply();
   };
 
-  for (const b of buttons) b.addEventListener('click', () => pick(b.dataset.day ?? ''));
-  query.addEventListener('input', apply);
+  /** 一覧の途中で絞ると、短くなった一覧が画面の上へ消えてしまうので、一覧の頭から見せる。 */
+  const showTop = () => {
+    if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: 'instant' });
+  };
+
+  for (const b of buttons) {
+    b.addEventListener('click', () => {
+      pick(b.dataset.day ?? '');
+      showTop();
+    });
+  }
+  query.addEventListener('input', () => {
+    apply();
+    showTop();
+  });
 
   // 検索の結果からこの一覧の科目へ飛んできたら、隠れないように絞り込みを外す
   window.addEventListener('hashchange', () => {

@@ -81,7 +81,11 @@ if (bar && menu && sheet) {
   const release = (e: TouchEvent) => {
     const t = e.changedTouches[0];
     sheet.classList.remove('dragging');
-    if (!from || !t) return;
+    if (!from || !t) {
+      // 途中で 2 本目の指が触れたときも、下がったまま止まらないように戻す
+      sheet.style.removeProperty('--drag');
+      return;
+    }
     const moved = t.clientY - from.y;
     const ms = e.timeStamp - from.at;
     from = undefined;

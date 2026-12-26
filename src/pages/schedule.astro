@@ -64,7 +64,7 @@ const tsOf = (key: string) => {
 
     {
       shown ? (
-        <section class="planner" aria-labelledby="months" data-planner data-current={currentMonth}>
+        <section class="planner" aria-labelledby="months" data-planner>
           <h2 id="months">{t.schedule.plannerHeading}</h2>
           <div class="planner-bar" data-planner-bar hidden>
             <div class="pager" data-pager>
@@ -211,6 +211,7 @@ const tsOf = (key: string) => {
 
   .planner {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.9rem;
   }
 

@@ -199,9 +199,13 @@ if (dialog && form && input && status && results && quick) {
     b.addEventListener('pointerenter', () => void load().catch(() => undefined), { once: true });
   }
   dialog.querySelector('[data-close-search]')?.addEventListener('click', () => dialog.close());
-  // 窓の外（背景）を押したら閉じる
+  // 窓の外（背景）を押したら閉じる。欄の字をなぞって窓の外で離しただけのときは閉じない
+  let pressed: EventTarget | null = null;
+  dialog.addEventListener('pointerdown', (e) => {
+    pressed = e.target;
+  });
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+    if (e.target === dialog && pressed === dialog) dialog.close();
   });
 
   document.addEventListener('keydown', (e) => {

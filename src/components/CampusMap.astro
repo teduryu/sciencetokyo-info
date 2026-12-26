@@ -74,6 +74,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
           <input
             class:list={['zoom-input', `z${z.level}`]}
             type="radio"
+            autocomplete="off"
             name={zoomName}
             id={`${zoomName}-${z.level}`}
             data-level={z.level}

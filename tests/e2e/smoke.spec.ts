@@ -63,6 +63,53 @@ test('日程の札と「いま」は、今日の日付のものに切り替わ�
   const tiles = page.locator('[data-tile]:visible');
   await expect(tiles).toHaveCount(cards.length);
   await expect(tiles.locator('[data-label]')).toHaveText(cards.map((c) => c.label));
+  // カレンダーの「今日」の印も、作った日ではなく今日に付く
+  const cell = page.locator(`td[data-date="${day.date}"]`);
+  const marked = page.locator('.month-card td.today');
+  await expect(marked).toHaveCount(await cell.count());
+  if ((await cell.count()) > 0) await expect(cell).toHaveClass(/today/);
+});
+
+test('左の列が出てすぐの狭い PC 幅でも、横にはみ出さない', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'PC 幅だけの並べ方を見る');
+  for (const width of [900, 1024, 1180]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const route of ROUTES) {
+      await page.goto(route);
+      const over = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(over, `${route} を ${width}px で`).toBeLessThanOrEqual(0);
+    }
+  }
+});
+
+test('閉じた項目へのリンクをもう一度押すと、また開く', async ({ page }) => {
+  await page.goto('/registration/');
+  const item = page.locator('details:has(#cancel)');
+  for (let i = 0; i < 2; i++) {
+    await searchFor(page, '申告取消');
+    await page.locator('.search-answer').click();
+    await expect(item).toHaveAttribute('open', '');
+    await item.locator('summary').click();
+    await expect(item).not.toHaveAttribute('open', '');
+  }
+});
+
+test('検索の欄の字をなぞって窓の外で離しても、窓は閉じない', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'スマホ幅では窓が画面いっぱいに出る');
+  await page.goto('/');
+  await searchFor(page, '試験');
+  const box = await page.getByRole('searchbox', { name: 'サイト内を検索' }).boundingBox();
+  if (!box) throw new Error('検索の欄がない');
+  await page.mouse.move(box.x + 30, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(10, box.y + box.height / 2, { steps: 4 });
+  await page.mouse.up();
+  const dialog = page.getByRole('dialog', { name: 'サイト内を検索' });
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(10, box.y);
+  await expect(dialog).toBeHidden();
 });
 
 test('PC 幅では、どのページからもホームと 6 つの話題へ移れ、今いるページが分かる', async ({
@@ -240,6 +287,13 @@ test('試験の一覧は、科目コードと日でその場で絞れる', async
   await table.locator('[data-exam-query]').fill('');
   await table.locator('[data-day]').nth(1).click();
   await expect(table.locator('.day-card:visible')).toHaveCount(1);
+
+  // 一覧の下の方で絞っても、欄と結果が画面に残る
+  await table.locator('[data-day]').first().click();
+  await table.locator('.day-card').last().scrollIntoViewIfNeeded();
+  await table.locator('[data-exam-query]').fill(code);
+  await expect(table.locator('[data-exam-tools]')).toBeInViewport();
+  await expect(table.locator('.row:visible').first()).toBeInViewport();
 });
 
 test('地図のボタンで拡大でき、建物を選ぶとページは動かずに欄が出る', async ({ page, isMobile }) => {
@@ -305,6 +359,10 @@ test('キャンパスは 1 つずつ出し、札で切り替わる', async ({ pa
   await page.locator('.campus-nav').getByRole('link', { name: 'すずかけ台' }).click();
   await expect(page.getByRole('heading', { name: 'すずかけ台キャンパス' })).toBeVisible();
   await expect(page.locator('.campus-map:visible')).toHaveCount(1);
+  // 「食堂・店」へ送っても、見ていたキャンパスのまま
+  await page.locator('.campus-nav').getByRole('link', { name: '食堂・店' }).click();
+  await expect(page.locator('#shops')).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'すずかけ台キャンパス' })).toHaveCount(1);
 });
 
 test('一覧から建物を選ぶと、その建物の部屋が出る', async ({ page }) => {
