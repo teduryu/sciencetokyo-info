@@ -1,78 +1,52 @@
 ---
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
+import Periods from '../components/Periods.astro';
 import { loadGuide } from '../data/guide';
 import { loadPeriods } from '../data/periods';
+import { loadSiteYears } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { tokyoDate } from '../lib/dates';
+import { tokyoDate, weekdayIndex } from '../lib/dates';
+import { dayStatuses } from '../lib/today';
 
-const { pairs, source } = loadPeriods();
+const { source } = loadPeriods();
+const today = tokyoDate(new Date());
+const { current, next } = loadSiteYears(today);
+const calendars = [current, next].flatMap((y) => (y ? [y.calendar] : []));
+// 毎日作り直すので、少し先までで足りる。日曜は授業がない。
+const openDays = dayStatuses(today, 45, calendars)
+  .filter((d) => d.kind !== 'off' && d.kind !== 'break' && weekdayIndex(d.date) !== 0)
+  .map((d) => d.date);
 ---
 
-<BaseLayout title={t.classes.title} description={t.classes.description}>
+<BaseLayout wide title={t.classes.title} description={t.classes.description}>
   <article class="prose">
-    <h1>{t.classes.title}</h1>
+    <PageTitle topic="classes" />
 
     <section class="periods" aria-labelledby="periods">
       <h2 id="periods">{t.classes.periodsHeading}</h2>
-      <table>
-        <thead class="visually-hidden">
-          <tr>
-            <th scope="col">{t.classes.periodCol}</th>
-            <th scope="col">{t.classes.timeCol}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            pairs.map((p) => (
-              <tr>
-                <th scope="row">{t.classes.periodName(p.periods[0], p.periods[1])}</th>
-                <td>
-                  {p.start}〜{p.end}
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-      <p>{t.classes.saturday}</p>
+      <Periods openDays={openDays} />
       <p class="meta">
+        {t.classes.saturday}
         <a href={source.url} rel="noopener noreferrer">{source.title}</a>（{t.guide.checkedOn(
           source.checkedOn,
         )}）
       </p>
     </section>
 
-    <Guide sections={loadGuide().topics.classes} today={tokyoDate(new Date())} />
+    <Guide sections={loadGuide().topics.classes} today={today} />
   </article>
 </BaseLayout>
 
 <style>
   .periods {
+    display: grid;
+    gap: 0.6rem;
     margin-bottom: 1.5rem;
   }
 
-  .periods h2 {
+  .prose .periods h2 {
     margin-top: 0.75rem;
-  }
-
-  .periods table {
-    width: auto;
-    margin-block: 0.6rem;
-    font-size: var(--text-base);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .periods th,
-  .periods td {
-    padding: 0.45rem 1.5rem 0.45rem 0;
-  }
-
-  .periods th {
-    color: var(--fg-primary);
-  }
-
-  .periods p:not(.meta) {
-    font-size: var(--text-sm);
   }
 </style>

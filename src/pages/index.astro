@@ -1,311 +1,296 @@
 ---
-import TermBar from '../components/TermBar.astro';
-import { loadExamQuarters } from '../data/exam-quarters';
+import Icon from '../components/Icon.astro';
+import SearchTrigger from '../components/SearchTrigger.astro';
 import { loadGuide } from '../data/guide';
-import { loadPeriods } from '../data/periods';
-import { loadSiteYears } from '../data/site-year';
 import { warnStaleSources } from '../data/stale-log';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { addDays, formatDay, tokyoDate } from '../lib/dates';
-import { answersByDay, answersOn, type HomeInput } from '../lib/home';
+import { tokyoDate } from '../lib/dates';
+import { ENTRANCES, entranceHref } from '../lib/entrances';
 import { ROUTES, TOPICS } from '../lib/routes';
-import {
-  buildSegments,
-  positionIn,
-  segmentLabels,
-  termFor,
-  termHeadline,
-  termsOf,
-} from '../lib/term';
-import { dayStatus, dayStatuses } from '../lib/today';
 
-const today = tokyoDate(new Date());
-warnStaleSources(today);
-const { current, next } = loadSiteYears(today);
-const siteYears = [current, next].filter((y) => y !== undefined);
-const calendars = siteYears.map((y) => y.calendar);
-const terms = termsOf(calendars);
-const guide = loadGuide();
+warnStaleSources(tokyoDate(new Date()));
 
-const input: HomeInput = {
-  calendars,
-  deadlines: siteYears.flatMap((y) => y.deadlines),
-  published: Object.fromEntries(
-    loadExamQuarters().flatMap((q) => {
-      const calendar = siteYears.find((y) => y.year === q.year)?.calendar;
-      const start = calendar?.quarters[q.quarter as '1Q' | '2Q' | '3Q' | '4Q']?.start;
-      return start ? [[start, q.exams.undergraduate?.entries.length ?? 0]] : [];
-    }),
-  ),
-  closures: Object.values(guide.topics).flatMap((sections) =>
-    sections.flatMap((s) => s.items.flatMap((i) => i.closures ?? [])),
-  ),
-  firstPeriod: loadPeriods().pairs[0]?.start ?? '',
-};
-
-// 前日から 60 日分を用意する。毎日作り直すので、ふつうは今日がこの中にある。
-const from = addDays(today, -1);
-const DAYS = 62;
-const answers = answersByDay(from, DAYS, input);
-const rows = answersOn(today, answers);
-const headline = termHeadline(today, terms, t.home.term);
-
-const term = termFor(today, terms);
-const segments = term ? buildSegments(term, term.teaching, term.exams) : [];
-const firstExam = term?.exams[0];
-
-const portalSource = guide.sources.find((s) => s.id === guide.portals.sourceId);
-
-// <script> の中に置くので、"<" は書き換えて閉じタグにならないようにする。
-const todayData = JSON.stringify({
-  statuses: dayStatuses(from, DAYS, calendars),
-  answers,
-  terms,
-  words: t.home.term,
-}).replaceAll('<', '\\u003c');
+const entrances = TOPICS.map((topic) => {
+  const labels: Record<string, string> = t.home.entrances[topic];
+  return {
+    topic,
+    links: Object.entries(ENTRANCES[topic]).map(([key, id]) => ({
+      label: labels[key],
+      href: entranceHref(topic, id),
+    })),
+  };
+});
+const { portals } = loadGuide();
 ---
 
 <BaseLayout wide>
   <div class="home-page">
-    <section class="now" data-today aria-label={formatDay(today, true)}>
-      <p class="line">
-        <strong data-term-now>{headline.now}</strong>
-        <span data-term-next>{headline.next}</span>
-      </p>
-      {
-        term && firstExam && (
-          <TermBar
-            segments={segments}
-            labels={segmentLabels(segments, t.home.segments)}
-            marker={positionIn(term, today)}
-            label={t.home.termBarLabel(
-              term.quarter,
-              formatDay(term.start),
-              formatDay(firstExam.start),
-              formatDay(term.end),
-            )}
-          />
-        )
-      }
-      <p class="day">
-        <span data-today-date>{formatDay(today, true)}</span>
-        <span data-today-text>{dayStatus(today, calendars).text}</span>
-      </p>
-    </section>
-
-    <nav class="topics" aria-labelledby="topics">
-      <h2 id="topics" class="visually-hidden">{t.home.topicsHeading}</h2>
-      <ul>
+    <section class="find" aria-labelledby="find">
+      <h2 id="find">{t.home.heading}</h2>
+      <SearchTrigger large />
+      <ul class="entrances">
         {
-          rows &&
-            TOPICS.map((key) => (
-              <li>
-                <a
-                  href={ROUTES[key]}
-                  data-topic-row={key}
-                  class:list={['row', { hot: rows[key].hot }]}
-                >
-                  <span class="name">{t.nav[key]}</span>
-                  <span class="text">
-                    <span class="a" data-a>
-                      {rows[key].a}
-                    </span>
-                    <span class="b" data-b>
-                      {rows[key].b}
-                    </span>
+          entrances.map(({ topic, links }) => (
+            <li class="entrance" data-topic={topic}>
+              <h3>
+                <a href={ROUTES[topic]}>
+                  <span class="topic-mark">
+                    <Icon name={topic} />
                   </span>
+                  {t.nav[topic]}
                 </a>
-              </li>
-            ))
+              </h3>
+              <ul class="links">
+                {links.map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
         }
       </ul>
-    </nav>
+    </section>
 
-    <section class="shortcuts" aria-labelledby="shortcuts">
-      <h2 id="shortcuts">{t.home.shortcutsHeading}</h2>
-      <ul class="buttons">
+    <section aria-labelledby="systems">
+      <h2 id="systems" class="small">{t.home.systemsHeading}</h2>
+      <ul class="systems">
         {
-          guide.portals.links.map((l) => (
+          portals.links.map((l) => (
             <li>
-              <a class="button" href={l.url} rel="noopener noreferrer">
-                {l.title}
+              <a href={l.url} rel="noopener noreferrer">
+                <b>{l.title}</b>
+                <span>{l.note}</span>
+                <small>{l.via}</small>
               </a>
             </li>
           ))
         }
       </ul>
-      <p class="meta">
-        {t.home.shortcutsNote}
-        {
-          portalSource && (
-            <a href={portalSource.url} rel="noopener noreferrer">
-              {t.home.shortcutsSource(formatDay(portalSource.checkedOn))}
-            </a>
-          )
-        }
-      </p>
     </section>
   </div>
-  <script type="application/json" id="today-data" set:html={todayData} />
 </BaseLayout>
-
-<script>
-  import '../scripts/today';
-</script>
 
 <style>
   .home-page {
     display: grid;
-    gap: 1.75rem;
+    gap: 2.5rem;
   }
 
-  .now {
+  section {
     display: grid;
-    gap: 0.5rem;
+    gap: 0.9rem;
+    align-content: start;
+    min-width: 0;
   }
 
-  .line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.5rem;
-    align-items: baseline;
-    justify-content: space-between;
-    max-width: none;
+  .find {
+    gap: 1.25rem;
+  }
+
+  h2 {
+    font-size: var(--font-size-page-title);
+    line-height: 1.2;
+    letter-spacing: -0.05em;
+  }
+
+  h2.small {
     font-size: var(--text-lg);
+    letter-spacing: -0.02em;
   }
 
-  .home-page .line,
-  .home-page .day {
-    max-width: none;
-  }
-
-  .line strong {
-    font-weight: 600;
-  }
-
-  .line span {
-    color: var(--fg-secondary);
-    font-size: var(--text-base);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .day {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 0.75rem;
-    color: var(--fg-secondary);
-    font-size: var(--text-sm);
-  }
-
-  .topics ul {
+  ul {
     margin: 0;
     padding: 0;
-    border-bottom: 1px solid var(--border-subtle);
     list-style: none;
   }
 
-  .topics li {
-    border-top: 1px solid var(--border-subtle);
-  }
-
-  .row {
+  .entrances {
     display: grid;
-    grid-template-columns: 3.4rem minmax(0, 1fr);
     gap: 0.75rem;
-    align-items: baseline;
-    padding: 0.85rem 0;
-    transition: background-color var(--duration-fast) ease;
+    margin-top: 0.5rem;
   }
 
-  .name {
-    color: var(--accent);
-    font-size: var(--text-lg);
-    font-weight: 600;
-  }
-
-  .text {
+  .entrance {
+    position: relative;
     display: grid;
-    gap: 0.05rem;
-    min-width: 0;
-    /* 「まで」「業」だけが次の行に残らないよう、文節で折る（対応していないブラウザではふつうに折る） */
-    word-break: auto-phrase;
+    gap: 0.75rem;
+    align-content: start;
+    padding: 1rem 1.1rem 1.15rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) ease;
   }
 
-  .a {
-    font-weight: 600;
-    line-height: 1.6;
-    font-variant-numeric: tabular-nums;
+  h3 {
+    font-size: var(--text-xl);
   }
 
-  .b {
+  h3 a {
+    display: flex;
+    gap: 0.8rem;
+    align-items: center;
+  }
+
+  /* カードのどこを押しても、その話題のページへ進む。中の小さなリンクは、その上に置く。 */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  h3 a:focus-visible {
+    outline: none;
+  }
+
+  h3 a:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .topic-mark {
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .links a {
+    position: relative;
+    display: block;
+    padding: 0.42rem 0.9rem;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-canvas);
     color: var(--fg-secondary);
     font-size: var(--text-sm);
-    line-height: 1.6;
-    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      transform var(--duration-fast) var(--ease-out);
   }
 
-  .row.hot {
-    margin-inline: -0.75rem;
-    padding-inline: 0.75rem;
-    border-radius: var(--radius-md);
-    background-color: var(--notice-bg);
+  .links a:active {
+    transform: scale(0.95);
   }
 
-  .row.hot .name,
-  .row.hot .a,
-  .row.hot .b {
-    color: var(--notice-fg);
-  }
-
-  .row:active {
-    background-color: var(--bg-subtle);
-  }
-
-  @media (hover: hover) {
-    .row:hover .a {
-      text-decoration: underline;
-      text-underline-offset: 0.25em;
-    }
-  }
-
-  @media (min-width: 56rem) {
-    .home-page {
-      gap: 2.25rem;
-    }
-
-    /* 話題の名前の列を、ほかのページの左のナビと同じ幅にそろえる。 */
-    .row {
-      grid-template-columns: var(--rail) minmax(0, 1fr);
-      gap: 2.5rem;
-      padding-block: 1rem;
-    }
-
-    .a {
-      font-size: var(--text-lg);
-    }
-
-    .b {
-      font-size: var(--text-base);
-    }
-  }
-
-  .shortcuts {
+  .systems {
     display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.6rem;
   }
 
-  .shortcuts h2 {
-    font-size: var(--text-base);
+  .systems a {
+    display: grid;
+    align-content: start;
+    height: 100%;
+    padding: 0.9rem 1rem 1rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--accent-soft);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) ease;
   }
 
-  .meta {
-    font-size: var(--text-sm);
+  .systems a:active {
+    transform: scale(0.98);
+  }
+
+  .systems b {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .systems span {
+    color: var(--fg-primary);
+    font-size: var(--text-xs);
+    word-break: auto-phrase;
+  }
+
+  .systems small {
+    display: none;
     color: var(--fg-secondary);
+    font-size: var(--text-xs);
   }
 
-  .meta a {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+  @media (hover: hover) {
+    .entrance:hover,
+    .systems a:hover {
+      box-shadow: var(--shadow-2);
+      transform: translateY(-3px);
+    }
+
+    .entrance:hover .topic-mark {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    .links a:hover {
+      background-color: color-mix(in oklab, var(--topic) 14%, var(--bg-elevated));
+      color: var(--fg-primary);
+    }
+  }
+
+  @media (min-width: 34rem) {
+    h2 {
+      font-size: var(--text-hero);
+    }
+
+    .systems b::after {
+      content: ' ↗';
+      font-weight: 400;
+    }
+
+    .entrances {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (min-width: 72rem) {
+    .home-page {
+      gap: 3rem;
+    }
+
+    .find {
+      gap: 1.5rem;
+    }
+
+    .entrances {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 1rem;
+    }
+
+    .entrance {
+      gap: 1rem;
+      padding: 1.4rem 1.4rem 1.5rem;
+    }
+
+    .systems {
+      gap: 1rem;
+    }
+
+    .systems a {
+      padding: 1.1rem 1.4rem 1.2rem;
+    }
+
+    .systems b {
+      font-size: var(--text-lg);
+    }
+
+    .systems span {
+      font-size: var(--text-sm);
+    }
+
+    .systems small {
+      display: block;
+    }
   }
 </style>

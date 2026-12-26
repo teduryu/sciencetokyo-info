@@ -1,6 +1,9 @@
 ---
+import Icon from '../components/Icon.astro';
+import PageTitle from '../components/PageTitle.astro';
 import ScheduleList from '../components/ScheduleList.astro';
 import TermBar from '../components/TermBar.astro';
+import Upcoming from '../components/Upcoming.astro';
 import { loadIndex } from '../data/isct-data';
 import { loadSiteYears, type SiteYear } from '../data/site-year';
 import { t } from '../i18n';
@@ -13,7 +16,7 @@ import {
   monthKey,
   tokyoDate,
 } from '../lib/dates';
-import { changedDays } from '../lib/home';
+import { initialMonth } from '../lib/planner';
 import { buildQuarterSummaries, groupByMonth } from '../lib/schedule';
 import { buildSegments, positionIn, termsOf } from '../lib/term';
 
@@ -24,9 +27,15 @@ const thisYear = academicYearOf(today);
 const { current, next } = loadSiteYears(today);
 const quarters = current ? buildQuarterSummaries(current.calendar, today) : [];
 const months = (y: SiteYear | undefined) => (y ? groupByMonth(y.items) : []);
-const earlier = months(current).filter((m) => m.key < currentMonth);
-const upcoming = months(current).filter((m) => m.key >= currentMonth);
-const changed = current ? changedDays([current.calendar], today) : [];
+// 今年度と、出ていれば次の年度の月を、続けてめくれるように並べる。
+const books = [current, next]
+  .filter((y) => y !== undefined)
+  .map((y) => ({ year: y, months: months(y) }));
+const shown = initialMonth(
+  books.flatMap((b) => b.months.map((m) => m.key)),
+  currentMonth,
+);
+const filters = Object.entries(t.schedule.filters);
 
 // 1 年の帯：4 月から 3 月まで。名前は各クォーターの始まりに書く。
 const yearRange = { start: `${thisYear}-04-01`, end: `${thisYear + 1}-03-31` };
@@ -50,7 +59,51 @@ const tsOf = (key: string) => {
 
 <BaseLayout wide title={t.schedule.title} description={t.schedule.description}>
   <article class="prose">
-    <h1>{t.schedule.title}</h1>
+    <PageTitle topic="schedule" />
+    {current && <Upcoming years={[current, next].filter((y) => y !== undefined)} today={today} />}
+
+    {
+      shown ? (
+        <section class="planner" aria-labelledby="months" data-planner data-current={currentMonth}>
+          <h2 id="months">{t.schedule.plannerHeading}</h2>
+          <div class="planner-bar" data-planner-bar hidden>
+            <div class="pager" data-pager>
+              <button type="button" class="icon-button" data-step="-1" aria-label={t.schedule.prevMonth}>
+                <Icon name="prev" />
+              </button>
+              <p class="month-name" data-month-name aria-live="polite">{formatMonth(shown)}</p>
+              <button type="button" class="icon-button" data-step="1" aria-label={t.schedule.nextMonth}>
+                <Icon name="next" />
+              </button>
+              <button type="button" class="to-now" data-to-now hidden>
+                {t.schedule.toThisMonth}
+              </button>
+            </div>
+            <div class="segments" role="group" aria-label={t.schedule.filterLabel}>
+              {filters.map(([key, label]) => (
+                <button type="button" data-filter-by={key} aria-pressed={key === 'all' ? 'true' : 'false'}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p class="no-match" data-no-match hidden>
+            {t.schedule.noMatch}
+          </p>
+          {books.map((b) => (
+            <ScheduleList
+              months={b.months}
+              allItems={b.year.items}
+              current={currentMonth}
+              shown={shown}
+              today={today}
+            />
+          ))}
+        </section>
+      ) : (
+        <p>{t.schedule.noData}</p>
+      )
+    }
 
     {
       quarters.length > 0 && (
@@ -107,69 +160,6 @@ const tsOf = (key: string) => {
       )
     }
 
-    {
-      changed.length > 0 && (
-        <section class="changed" aria-labelledby="changed">
-          <h2 id="changed">{t.schedule.changedHeading}</h2>
-          <ul>
-            {changed.map((d) => (
-              <li>
-                <span class="changed-day">{formatDay(d.date)}</span>
-                <span>{d.text}</span>
-              </li>
-            ))}
-          </ul>
-          <p class="meta">{t.schedule.changedNote}</p>
-        </section>
-      )
-    }
-
-    {
-      upcoming.length > 1 && (
-        <nav class="month-jump" aria-label={t.schedule.monthJumpLabel}>
-          <ul>
-            {upcoming.map((m) => (
-              <li>
-                <a href={`#m-${m.key}`} class:list={[{ current: m.key === currentMonth }]}>
-                  {formatMonth(m.key)}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      )
-    }
-
-    {
-      current ? (
-        <>
-          <ScheduleList
-            months={upcoming}
-            allItems={current.items}
-            current={currentMonth}
-            today={today}
-          />
-          {earlier.length > 0 && (
-            <details class="earlier">
-              <summary>{t.schedule.earlierMonths}</summary>
-              <ScheduleList months={earlier} allItems={current.items} />
-            </details>
-          )}
-        </>
-      ) : (
-        <p>{t.schedule.noData}</p>
-      )
-    }
-
-    {
-      next && (
-        <details class="next-year">
-          <summary>{t.schedule.nextYear(thisYear + 1)}</summary>
-          <ScheduleList months={months(next)} allItems={next.items} />
-        </details>
-      )
-    }
-
     <h2 id="sources">{t.schedule.sourcesHeading}</h2>
     <ul>
       <li>{t.schedule.isctDataNote}</li>
@@ -202,55 +192,138 @@ const tsOf = (key: string) => {
   </article>
 </BaseLayout>
 
+<script>
+  import '../scripts/planner';
+</script>
+
 <style>
-  .quarters {
+  .quarters,
+  .planner {
     /* .prose は grid なので、節は表の幅まで広がろうとする。0 まで縮めて、表は .table-wrap の中で横に流す。 */
     min-width: 0;
     margin-top: 1.5rem;
   }
 
-  .quarters h2 {
+  .quarters h2,
+  .planner h2 {
     margin-top: 0;
+  }
+
+  .planner {
+    display: grid;
+    gap: 0.9rem;
+  }
+
+  .planner-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pager {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .month-name {
+    min-width: 8.5rem;
+    color: var(--fg-primary);
     font-size: var(--text-lg);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  .to-now {
+    min-height: 2.4rem;
+    padding: 0.25rem 1rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .no-match {
+    padding: 1.5rem;
+    color: var(--fg-secondary);
+    text-align: center;
+  }
+
+  /* 月は 1 つずつ出す。JS が動かないときは、すべての月を並べる。 */
+  .planner:not([data-filter]) :global(.month-card:not([data-shown])) {
+    display: none;
+  }
+
+  @media (scripting: none) {
+    .planner:not([data-filter]) :global(.month-card:not([data-shown])) {
+      display: block;
+    }
+  }
+
+  /* 上に月の名前があるので、カードの見出しは読み上げにだけ残す。 */
+  .planner[data-ready]:not([data-filter]) :global(.month-head) {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    clip-path: inset(50%);
+  }
+
+  .planner[data-dir='1'] :global(.month-card[data-shown] .month-body) {
+    animation: from-next var(--duration-slow) var(--ease-out);
+  }
+
+  .planner[data-dir='-1'] :global(.month-card[data-shown] .month-body) {
+    animation: from-prev var(--duration-slow) var(--ease-out);
+  }
+
+  @keyframes from-next {
+    from {
+      opacity: 0;
+      transform: translateX(2rem);
+    }
+  }
+
+  @keyframes from-prev {
+    from {
+      opacity: 0;
+      transform: translateX(-2rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .planner :global(.month-body) {
+      animation: none;
+    }
+  }
+
+  /* 種類で絞ると、月をまたいだ 1 本の一覧になる。 */
+  .planner[data-filter] :global(.cal-col) {
+    display: none;
+  }
+
+  .planner[data-filter] :global(.month-body) {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 0.75rem;
   }
 
   .year-bar {
     margin-top: 0.75rem;
   }
 
-  .changed h2 {
-    margin-top: 2rem;
-  }
-
-  .prose .changed ul {
-    gap: 0;
-    margin-top: 0.4rem;
-    padding: 0;
-    list-style: none;
-  }
-
-  .changed li {
-    display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 0.75rem;
-    padding: 0.45rem 0;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .changed-day {
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .changed .meta {
-    margin-top: 0.4rem;
-  }
-
   .table-wrap {
     overflow-x: auto;
-    margin-top: 0.6rem;
-    border: 1px solid var(--border-subtle);
+    margin-top: 1rem;
     border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
   }
 
   .table-wrap:focus-visible {
@@ -268,17 +341,16 @@ const tsOf = (key: string) => {
 
   .quarter-table th,
   .quarter-table td {
-    padding: 0.55rem 0.75rem;
+    padding: 0.85rem 1.25rem;
     border-bottom: 1px solid var(--border-subtle);
     text-align: left;
     vertical-align: top;
   }
 
   .quarter-table thead th {
-    background-color: var(--bg-subtle);
     font-size: var(--text-xs);
     font-weight: 600;
-    color: var(--fg-secondary);
+    color: var(--fg-muted);
     white-space: nowrap;
   }
 
@@ -288,7 +360,7 @@ const tsOf = (key: string) => {
   }
 
   .quarter-table tbody tr.current {
-    background-color: var(--bg-subtle);
+    background-color: var(--accent-soft);
   }
 
   /* th は表のセルのままにして、行の高さまで伸ばす（flex にすると罫線と背景がずれる）。 */
@@ -304,10 +376,10 @@ const tsOf = (key: string) => {
   }
 
   .q-badge {
-    padding: 0 0.35rem;
-    border-radius: var(--radius-sm);
+    padding: 0 0.6rem;
+    border-radius: var(--radius-full);
     background-color: var(--accent);
-    color: var(--bg-canvas);
+    color: var(--on-accent);
     font-size: var(--text-xs);
     font-weight: 600;
   }
@@ -341,57 +413,8 @@ const tsOf = (key: string) => {
     }
   }
 
-  .month-jump {
-    margin-top: 2rem;
-  }
-
-  .month-jump ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .month-jump a {
-    display: inline-block;
-    padding: 0.25rem 0.65rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background-color: var(--bg-canvas);
-    color: var(--fg-secondary);
-    font-size: var(--text-sm);
-    text-decoration: none;
-    transition:
-      border-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
-  }
-
-  .month-jump a.current {
-    border-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
-  }
-
-  @media (hover: hover) {
-    .month-jump a:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
-  }
-
   .updated {
     margin-top: 1.5rem;
   }
 
-  details {
-    margin-top: var(--space-section);
-  }
-
-  summary {
-    cursor: pointer;
-    font-weight: 600;
-    color: var(--fg-secondary);
-  }
 </style>

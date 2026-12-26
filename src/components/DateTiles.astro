@@ -1,0 +1,194 @@
+---
+/**
+ * 日付の札の並び。種類で面の色を変え（締切＝黄、試験＝青、休み＝白、振替＝薄い青、終了＝灰）、
+ * 日付をいちばん大きく出す。日程では scripts/today.ts が中の字だけを今日のものに入れ替える。
+ */
+import { t } from '../i18n';
+import { cardView, type DateCard } from '../lib/cards';
+
+interface Props {
+  cards: DateCard[];
+  today: string;
+  /** 用意しておく枚数。足りない分は隠しておく（日程で日によって枚数が変わるため）。 */
+  slots?: number;
+}
+
+const { cards, today, slots = cards.length } = Astro.props;
+const tiles = Array.from({ length: slots }, (_, i) => {
+  const card = cards[i];
+  return card && { ...cardView(card, today, t.cards), kind: card.kind, href: card.href };
+});
+---
+
+<ul class:list={['tiles', { odd: slots === cards.length && slots % 2 === 1 }]}>
+  {
+    tiles.map((v) => (
+      <li data-tile hidden={!v}>
+        <a href={v?.href} data-kind={v?.kind} class="tile">
+          <span class="top">
+            <span class="tag" data-tag>
+              {v?.tag}
+            </span>
+            <span class="left" data-left>
+              {v?.left}
+            </span>
+          </span>
+          <span class="date">
+            <b data-day>{v?.start.day}</b>
+            <i data-week>{v?.start.week}</i>
+            <span class="to" data-to hidden={!v?.end}>
+              <span class="dash">–</span>
+              <b data-end-day>{v?.end?.day}</b>
+              <i data-end-week>{v?.end?.week}</i>
+            </span>
+          </span>
+          <span class="label" data-label>
+            {v?.label}
+          </span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tile {
+    display: grid;
+    gap: 0.3rem;
+    align-content: start;
+    height: 100%;
+    padding: 0.9rem 1rem 1rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--fg-primary);
+    text-decoration: none;
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) ease;
+  }
+
+  .tile:active {
+    transform: scale(0.98);
+  }
+
+  .top {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: var(--text-xs);
+    white-space: nowrap;
+  }
+
+  .tag {
+    font-weight: 600;
+  }
+
+  .left {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .date,
+  .to {
+    display: flex;
+    align-items: baseline;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .date b {
+    font-size: var(--text-date);
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.04em;
+  }
+
+  .date i {
+    margin-inline-start: 0.15rem;
+    font-size: var(--text-xs);
+    font-style: normal;
+  }
+
+  .dash {
+    margin-inline: 0.2rem;
+  }
+
+  .label {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  .tile[data-kind='deadline'] {
+    background-color: var(--notice-bg);
+    color: var(--notice-fg);
+  }
+
+  .tile[data-kind='exam'] {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tile[data-kind='swap'],
+  .tile[data-kind='start'] {
+    background-color: var(--accent-soft);
+  }
+
+  .tile[data-kind='swap'] .tag,
+  .tile[data-kind='start'] .tag {
+    color: var(--accent);
+  }
+
+  .tile[data-kind='done'] {
+    background-color: var(--bg-subtle);
+    box-shadow: none;
+    color: var(--fg-muted);
+  }
+
+  .tile[data-kind='done'] .label {
+    font-weight: 400;
+  }
+
+  @media (hover: hover) {
+    .tile:hover {
+      box-shadow: var(--shadow-2);
+      transform: translateY(-2px);
+    }
+  }
+
+  /* 2 列のスマホ幅で奇数なら、いちばん大事な 1 枚目を横いっぱいにして、穴を空けない。 */
+  @media (max-width: 55.99rem) {
+    .odd > li:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  /* 2 列のスマホ幅では、期間の札だけ日付を一段小さくして 1 行に収める。 */
+  @media (max-width: 34rem) {
+    .date:has(.to:not([hidden])) b {
+      font-size: var(--text-lg);
+      line-height: 1.65;
+    }
+  }
+
+  @media (min-width: 56rem) {
+    .tiles {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.8rem;
+    }
+
+    .tile {
+      padding: 1.1rem 1.3rem 1.25rem;
+    }
+  }
+</style>

@@ -1,0 +1,117 @@
+---
+/**
+ * 時限の時刻。始まりの時刻を大きく出す。授業のある日は、scripts/periods.ts がいまの時限に印を付ける。
+ */
+import { loadPeriods } from '../data/periods';
+import { t } from '../i18n';
+
+interface Props {
+  /** 授業か試験のある日（この先の分）。 */
+  openDays: string[];
+}
+
+const { openDays } = Astro.props;
+const { pairs } = loadPeriods();
+---
+
+<div class="wrap" data-periods data-days={openDays.join(',')} data-words={JSON.stringify(t.classes.live)}>
+  <ol class="periods">
+    {
+      pairs.map((p) => (
+        <li data-from={p.start} data-to={p.end}>
+          <span>{t.classes.periodName(p.periods[0], p.periods[1])}</span>
+          <b>{p.start}</b>
+          <small>
+            <span class="visually-hidden">{t.classes.periodTo}</span>
+            {p.end}
+          </small>
+        </li>
+      ))
+    }
+  </ol>
+  <p class="live" data-live hidden></p>
+</div>
+
+<script>
+  import '../scripts/periods';
+</script>
+
+<style>
+  .wrap {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .periods {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    justify-items: center;
+    padding: 0.8rem 0.1rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    font-variant-numeric: tabular-nums;
+  }
+
+  li > span,
+  small {
+    color: var(--fg-secondary);
+    font-size: var(--text-xs);
+  }
+
+  b {
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: -0.03em;
+  }
+
+  /* いまの時限 */
+  li[aria-current] {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  li[aria-current] :is(span, small, b) {
+    color: inherit;
+  }
+
+  .live {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .live::before {
+    content: '';
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: var(--radius-full);
+    background-color: var(--marker);
+  }
+
+  @media (min-width: 56rem) {
+    .periods {
+      gap: 0.75rem;
+    }
+
+    li {
+      padding: 1.1rem 0.5rem;
+      border-radius: var(--radius-lg);
+    }
+
+    b {
+      font-size: var(--text-date);
+    }
+  }
+</style>

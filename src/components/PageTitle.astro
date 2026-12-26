@@ -1,0 +1,38 @@
+---
+/** 話題のページの見出し。ナビ・ホームの入口と同じ絵を添える。 */
+import { t } from '../i18n';
+import type { TopicKey } from '../lib/routes';
+import Icon from './Icon.astro';
+
+interface Props {
+  topic: TopicKey;
+}
+
+const { topic } = Astro.props;
+---
+
+<div class="page-title" data-topic={topic}>
+  <span class="topic-mark"><Icon name={topic} /></span>
+  <h1>{t.nav[topic]}</h1>
+</div>
+
+<style>
+  .page-title {
+    display: flex;
+    gap: 0.9rem;
+    align-items: center;
+  }
+
+  h1 {
+    margin: 0;
+  }
+
+  .topic-mark {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .topic-mark > :global(.icon) {
+    width: 1.65rem;
+  }
+</style>

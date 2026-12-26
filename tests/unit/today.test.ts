@@ -35,21 +35,21 @@ describe('今日の状態', () => {
   it('授業期間の平日は何曜日の授業か', () => {
     expect(dayStatus('2026-12-21', [calendar])).toMatchObject({
       kind: 'class',
-      text: '月曜日の授業の日です（4Q）。',
+      text: '月曜日の授業',
     });
   });
 
   it('振替の日は振替先の曜日', () => {
-    expect(dayStatus('2027-01-14', [calendar]).text).toBe('月曜日の授業を行う日です（振替、4Q）。');
+    expect(dayStatus('2027-01-14', [calendar]).text).toBe('月曜日の授業（振替）');
   });
 
   it('授業期間中の祝日は授業なし', () => {
     expect(dayStatus('2026-11-23', [calendar])).toMatchObject({ kind: 'off' });
   });
 
-  it('日曜日は授業なし、土曜日は授業期間中とだけ書く', () => {
+  it('日曜日は授業なし、土曜日は一部の科目だけと書く', () => {
     expect(dayStatus('2026-12-20', [calendar]).kind).toBe('off');
-    expect(dayStatus('2026-12-19', [calendar]).text).toBe('土曜日です（4Q の授業期間中）。');
+    expect(dayStatus('2026-12-19', [calendar]).text).toBe('土曜日（授業は一部の科目だけ）');
   });
 
   it('試験期間', () => {
@@ -58,9 +58,7 @@ describe('今日の状態', () => {
 
   it('授業期間の切れ目と、クォーターの外', () => {
     expect(dayStatus('2026-12-30', [calendar]).kind).toBe('break');
-    expect(dayStatus('2027-01-01', [calendar]).text).toBe(
-      '授業のない期間です（元日（国民の祝日））。',
-    );
+    expect(dayStatus('2027-01-01', [calendar]).text).toBe('授業なし（元日）');
     expect(dayStatus('2026-09-15', [calendar]).kind).toBe('break');
   });
 

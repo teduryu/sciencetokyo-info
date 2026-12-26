@@ -8,6 +8,54 @@
     white-space: nowrap;
   }
 
+  /* 話題の色。data-topic の付いた要素の中で --topic として使う。 */
+  [data-topic] {
+    --topic: var(--topic-home);
+  }
+
+  [data-topic="schedule"] {
+    --topic: var(--topic-schedule);
+  }
+
+  [data-topic="registration"] {
+    --topic: var(--topic-registration);
+  }
+
+  [data-topic="classes"] {
+    --topic: var(--topic-classes);
+  }
+
+  [data-topic="exams"] {
+    --topic: var(--topic-exams);
+  }
+
+  [data-topic="grades"] {
+    --topic: var(--topic-grades);
+  }
+
+  [data-topic="places"] {
+    --topic: var(--topic-places);
+  }
+
+  /* 話題の絵の台 */
+  .topic-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: var(--radius-md);
+    background-color: color-mix(in oklab, var(--topic) 14%, var(--bg-elevated));
+    color: var(--topic);
+  }
+
+  /* 白いカード */
+  .surface {
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+  }
+
   /* 公式のページやシステムを開くボタンの並び */
   .buttons {
     display: flex;
@@ -20,29 +68,129 @@
 
   .button,
   .prose a.button {
-    display: inline-block;
-    padding: 0.45rem 0.85rem;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-md);
-    color: var(--accent);
+    display: inline-flex;
+    gap: 0.4rem;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.45rem 1.1rem;
+    border-radius: var(--radius-full);
+    background-color: var(--accent);
+    color: var(--on-accent);
     font-size: var(--text-sm);
     font-weight: 600;
     text-decoration: none;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) ease;
+  }
+
+  /* 別のサイトを開くしるし */
+  .button[href^="http"]::after {
+    content: "↗";
+    font-weight: 400;
+  }
+
+  .button:active {
+    transform: scale(0.97);
   }
 
   @media (hover: hover) {
     .button:hover {
-      background-color: var(--bg-elevated);
+      box-shadow: var(--shadow-2);
     }
   }
 
   /*
-   * 小さなリンクの見た目の位置は変えずに、タップできる高さを約 44px に広げる。
-   * 負の margin で広げた分を打ち消すので、周りの行の高さは変わらない。
+   * 切り替えの並び（キャンパス・種類・日）。いま選んでいるものだけが白く浮く。
+   * 幅が足りなければ横に流す。
    */
-  .tap-target {
-    display: inline-block;
-    padding-block: 0.6rem;
-    margin-block: -0.6rem;
+  .segments {
+    display: flex;
+    gap: 0.2rem;
+    max-width: 100%;
+    width: max-content;
+    margin: 0;
+    padding: 0.25rem;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-subtle);
+    list-style: none;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .segments :is(button, a) {
+    display: flex;
+    gap: 0.35rem;
+    align-items: center;
+    min-height: 2.4rem;
+    padding: 0.25rem 0.95rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      box-shadow var(--duration-fast) ease;
+  }
+
+  .segments small {
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .segments :is(button, a):is([aria-pressed="true"], [aria-selected="true"], .on) {
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--accent);
+  }
+
+  @media (hover: hover) {
+    .segments :is(button, a):hover {
+      color: var(--fg-primary);
+    }
+  }
+
+  /* 丸い絵のボタン（前の月・拡大・消す など） */
+  .icon-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--fg-secondary);
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) ease,
+      color var(--duration-fast) ease;
+  }
+
+  .icon-button:active {
+    transform: scale(0.92);
+  }
+
+  .icon-button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  @media (hover: hover) {
+    .icon-button:not(:disabled):hover {
+      box-shadow: var(--shadow-2);
+      color: var(--accent);
+    }
   }
 }

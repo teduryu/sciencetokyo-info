@@ -11,13 +11,13 @@ import { calendar2026 } from '../helpers/calendar';
 
 const terms = termsOf([calendar2026]);
 const words = {
-  inClass: 'いまは {q} の授業期間',
-  inExam: 'いまは {q} の期末試験の期間',
-  inBreak: 'いまは授業のない期間（{q}）',
-  between: 'いまは学期の間',
-  toExam: '試験まで あと {n} 日',
-  toExamEnd: '終わりまで あと {n} 日',
-  toClass: '{q} の始まりまで あと {n} 日',
+  inClass: '授業期間',
+  inExam: '期末試験の期間',
+  inBreak: '授業のない期間',
+  between: '学期の間',
+  toExam: '試験まで',
+  toExamEnd: '終わりまで',
+  toClass: '{q} まで',
   lastDay: '今日が最終日',
 };
 
@@ -51,17 +51,28 @@ describe('学期の帯', () => {
 describe('いまの言い方', () => {
   it('授業期間は試験まで、試験期間は終わりまで、学期の間は次の始まりまでを数える', () => {
     expect(termHeadline('2026-12-25', terms, words)).toEqual({
-      now: 'いまは 4Q の授業期間',
-      next: '試験まで あと 38 日',
+      quarter: '4Q',
+      now: '授業期間',
+      next: '試験まで',
+      days: 38,
     });
-    expect(termHeadline('2026-12-30', terms, words).now).toBe('いまは授業のない期間（4Q）');
-    expect(termHeadline('2027-02-05', terms, words).next).toBe('終わりまで あと 3 日');
-    expect(termHeadline('2027-02-08', terms, words).next).toBe('今日が最終日');
+    expect(termHeadline('2026-12-30', terms, words).now).toBe('授業のない期間');
+    expect(termHeadline('2027-02-05', terms, words)).toMatchObject({
+      next: '終わりまで',
+      days: 3,
+    });
+    expect(termHeadline('2027-02-08', terms, words)).toEqual({
+      quarter: '4Q',
+      now: '期末試験の期間',
+      next: '今日が最終日',
+    });
     expect(termHeadline('2026-09-30', terms, words)).toEqual({
-      now: 'いまは学期の間',
-      next: '3Q の始まりまで あと 1 日',
+      quarter: '',
+      now: '学期の間',
+      next: '3Q まで',
+      days: 1,
     });
-    expect(termHeadline('2027-02-09', terms, words)).toEqual({ now: '', next: '' });
+    expect(termHeadline('2027-02-09', terms, words)).toEqual({ quarter: '', now: '', next: '' });
   });
 
   it('学期の間は次のクォーターを選ぶ', () => {

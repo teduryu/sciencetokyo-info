@@ -6,8 +6,8 @@
 
 | ページ             | URL              | 中身                                                         |
 | :----------------- | :--------------- | :----------------------------------------------------------- |
-| ホーム             | `/`              | 学期の帯と、話題ごとの答え（目次）                           |
-| 日程               | `/schedule/`     | 1 年の流れ、授業が変わる日、月ごとの予定と期限               |
+| ホーム             | `/`              | 検索と、各ページへの入口。中身は持たない（ADR 0010）         |
+| 日程               | `/schedule/`     | いまの学期、これからの日付の札、クォーターの表、月ごとの予定 |
 | 履修               | `/registration/` | 履修申告・追加・取消の流れとやり方                           |
 | 授業               | `/classes/`      | 時限の時刻、LMS、シラバス                                    |
 | 試験               | `/exams/`        | 期末試験の日時と教室、受け方、追試験                         |
@@ -16,12 +16,12 @@
 | このサイトについて | `/about/`        | ナビには並べず、ヘッダーの「非公式」バッジとフッターから開く |
 | 使い方             | `/howto/`        | 前のリンクを、移った先へつなぐだけ（noindex）                |
 
-- ホームの答えは `src/lib/home.ts` が校暦・期限・試験のデータから作る。案内は `content/guide/guide.json` を `src/components/Guide.astro` が同じ形（いつ・どうする・どこへ・元の資料）で出す。
+- 日付の札は `src/lib/cards.ts`（日程のページの日ごとの分は `src/lib/upcoming.ts`）が校暦・期限・試験のデータから作る。ホームの入口は `src/lib/entrances.ts`。案内は `content/guide/guide.json` を `src/components/Guide.astro` が同じ形（いつ・どうする・どこへ・元の資料）で出す。
 
 ## 構成
 
 - Astro 6 の静的出力（`output: 'static'`）を Cloudflare Workers の静的配信（`wrangler.jsonc` の `assets`）で出す。住所は `sciencetokyo-info.noyu.workers.dev`。
-- CSS は `@layer reset, tokens, base, prose, utilities;`（`src/styles/main.css`）。トークンは teduryu-web と同じで、「非公式」の表示の色（`--notice-*`）だけを足している。
+- CSS は `@layer reset, tokens, base, prose, utilities;`（`src/styles/main.css`）。トークンはこのサイトのもの（ADR 0011）。話題の色は `data-topic` を付けた要素の中で `--topic` として使う。
 - CSP は Astro の組み込み CSP（`astro.config.mjs`）。`frame-ancestors` は `public/_headers` で送る。
 
 ## 配信
@@ -37,8 +37,19 @@
 - `src/data/isct-data.ts` がビルド時に読み、使う部分の形を zod で確かめる。形が違えばビルドが止まる。
 - `.github/workflows/sync-data.yml` が毎日 05:00 JST に動く。`pnpm verify` と E2E を通し、変更があれば main に直接コミットする。変更がなくても毎日作り直して本番へ配信する（ビルドした日で決まる表示を新しくするため）（GITHUB_TOKEN のプッシュでは `ci.yml` が動かないため、このワークフローから `deploy.yml` を呼ぶ）。
 
-## JS（3 つだけ）
+## JS（ADR 0011）
 
-- **今日**（`src/scripts/today.ts`、ホームだけ）：ビルド時に前日から 62 日分の「その日の状態」と話題ごとの答え（変わる日の分だけ）を JSON でページに入れ、端末の時計を東京の日付に直して今日の分を選ぶ。JS が動かないときや範囲の外では、ビルドした日の表示のまま（毎日作り直すので、ふつうはずれない）。
-- **検索**（`src/scripts/search.ts`、全ページ）：索引は `src/pages/search-index.json.ts` がビルドで作る 1 つの JSON。予定・やり方・試験の科目・教室・建物・店を 1 件ずつ入れる（`src/lib/search-index.ts`）。検索欄に触れたときに読み込み、端末の中で引く（`src/lib/search.ts`）。結果は文字と要素だけで組み立て、`innerHTML` は使わない。科目は、時間割が出ているいちばん新しいクォーターだけ。
-- **地図の拡大**（`src/scripts/map-zoom.ts`、場所のページだけ）：ホイール・ピンチで SVG の幅を 1〜8 倍に変え、指した点が動かないようにスクロールを合わせる。マウスはドラッグで動かす。計算は `src/lib/zoom.ts`。JS が動かないときは CSS の 3 段のボタンのまま（ADR 0008）。
+中身はすべて HTML に書き出してあり、JS は絞る・めくる・動かすことだけを受け持つ。計算は `src/lib/` の純粋関数に置く。
+
+| スクリプト（`src/scripts/`） | ページ   | 役目                                                                                                             |
+| :--------------------------- | :------- | :--------------------------------------------------------------------------------------------------------------- |
+| `ui.ts`                      | 全ページ | 飛び先の項目を開く、リンクのコピー、検索のキーの案内                                                             |
+| `search.ts`                  | 全ページ | 検索の窓。開いたときに `search-index.json` を読み、端末の中で引く（`src/lib/search.ts`）。`innerHTML` は使わない |
+| `today.ts`                   | 日程     | 「いま」と日付の札を東京の今日に合わせる。ビルド時に前日から 62 日分を JSON で入れておく                         |
+| `planner.ts`                 | 日程     | 月をめくる、種類で絞る、日を押す（`src/lib/planner.ts`）                                                         |
+| `periods.ts`                 | 授業     | 授業のある日に、いまの時限へ印を付ける（`src/lib/live.ts`）                                                      |
+| `exams.ts`                   | 試験     | 日と文字で一覧を絞る（`src/lib/exams.ts`）                                                                       |
+| `map-zoom.ts`                | 場所     | 地図の拡大・移動、選んだ建物へ寄せる（`src/lib/zoom.ts`）                                                        |
+
+- 検索の索引は `src/pages/search-index.json.ts` がビルドで作る 1 つの JSON。予定・やり方・試験の科目・教室・建物・店を 1 件ずつ入れる（`src/lib/search-index.ts`）。科目は、時間割が出ているいちばん新しいクォーターだけ。
+- ページの切り替えの動きは CSS の View Transitions（`src/styles/base.css`）。リンクの先読みは Astro の prefetch（`astro.config.mjs`）。

@@ -1,0 +1,187 @@
+---
+/**
+ * 日程のページのいちばん上。いまの学期と試験までの日数、これからの日付の札を出す。
+ * 作った日のものを書いておき、scripts/today.ts が開いた日のものに切り替える。
+ */
+import { loadExamQuarters } from '../data/exam-quarters';
+import type { SiteYear } from '../data/site-year';
+import { t } from '../i18n';
+import type { CardsInput } from '../lib/cards';
+import { addDays, formatDay } from '../lib/dates';
+import {
+  buildSegments,
+  positionIn,
+  segmentLabels,
+  termFor,
+  termHeadline,
+  termsOf,
+} from '../lib/term';
+import { dayStatus, dayStatuses } from '../lib/today';
+import { CARD_LIMIT, cardsByDay, cardsOn } from '../lib/upcoming';
+import DateTiles from './DateTiles.astro';
+import TermBar from './TermBar.astro';
+
+interface Props {
+  years: SiteYear[];
+  today: string;
+}
+
+const { years, today } = Astro.props;
+const calendars = years.map((y) => y.calendar);
+const terms = termsOf(calendars);
+
+const input: CardsInput = {
+  calendars,
+  deadlines: years.flatMap((y) => y.deadlines),
+  published: Object.fromEntries(
+    loadExamQuarters().flatMap((q) => {
+      const calendar = years.find((y) => y.year === q.year)?.calendar;
+      const start = calendar?.quarters[q.quarter as '1Q' | '2Q' | '3Q' | '4Q']?.start;
+      return start ? [[start, q.exams.undergraduate?.entries.length ?? 0]] : [];
+    }),
+  ),
+  names: t.cardNames,
+};
+
+// 前日から 62 日分を用意する。毎日作り直すので、ふつうは今日がこの中にある。
+const from = addDays(today, -1);
+const DAYS = 62;
+const days = cardsByDay(from, DAYS, input);
+const headline = termHeadline(today, terms, t.schedule.term);
+
+const term = termFor(today, terms);
+const segments = term ? buildSegments(term, term.teaching, term.exams) : [];
+const firstExam = term?.exams[0];
+
+// <script> の中に置くので、"<" は書き換えて閉じタグにならないようにする。
+const todayData = JSON.stringify({
+  statuses: dayStatuses(from, DAYS, calendars),
+  days,
+  terms,
+  words: t.schedule.term,
+  cards: t.cards,
+}).replaceAll('<', '\\u003c');
+---
+
+<div class="upcoming" data-today>
+  <section class="now surface" aria-label={formatDay(today, true)}>
+    <div class="headline">
+      <p>
+        <strong data-term-quarter>{headline.quarter}</strong>
+        <span class="state" data-term-now>{headline.now}</span>
+      </p>
+      <p>
+        <span data-term-next>{headline.next}</span>
+        <span data-term-count hidden={headline.days === undefined}>
+          <strong data-term-days>{headline.days}</strong>
+          {t.schedule.days}
+        </span>
+      </p>
+    </div>
+    {
+      term && firstExam && (
+        <TermBar
+          segments={segments}
+          labels={segmentLabels(segments, t.schedule.segments)}
+          marker={positionIn(term, today)}
+          label={t.schedule.termBarLabel(
+            term.quarter,
+            formatDay(term.start),
+            formatDay(firstExam.start),
+            formatDay(term.end),
+          )}
+        />
+      )
+    }
+    <p class="day">
+      <b>{t.schedule.today} <span data-today-date>{formatDay(today)}</span></b>
+      <span data-today-text>{dayStatus(today, calendars).text}</span>
+    </p>
+  </section>
+
+  <section aria-labelledby="upcoming">
+    <h2 id="upcoming">{t.schedule.upcomingHeading}</h2>
+    <DateTiles cards={cardsOn(today, days) ?? []} today={today} slots={CARD_LIMIT} />
+  </section>
+</div>
+<script type="application/json" id="today-data" set:html={todayData} />
+
+<script>
+  import '../scripts/today';
+</script>
+
+<style>
+  .upcoming {
+    display: grid;
+    gap: 2.25rem;
+    min-width: 0;
+    margin-top: 0.5rem;
+  }
+
+  .now {
+    gap: 1rem;
+    padding: 1.1rem 1.25rem 1.25rem;
+  }
+
+  @media (min-width: 56rem) {
+    .now {
+      padding: 1.5rem 1.75rem 1.6rem;
+    }
+  }
+
+  section {
+    display: grid;
+    gap: 0.9rem;
+    min-width: 0;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-xl);
+  }
+
+  .headline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .headline p {
+    margin: 0;
+    color: var(--fg-secondary);
+    white-space: nowrap;
+  }
+
+  .headline strong {
+    margin-inline-end: 0.1rem;
+    color: var(--fg-primary);
+    font-size: var(--text-hero);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .headline .state {
+    color: var(--fg-primary);
+    font-size: var(--text-lg);
+    font-weight: 600;
+  }
+
+  .day {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.75rem;
+    margin: 0;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day b {
+    color: var(--fg-primary);
+    font-weight: 600;
+  }
+</style>

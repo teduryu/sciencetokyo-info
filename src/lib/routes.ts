@@ -14,7 +14,7 @@ export const ROUTES = {
 
 export type RouteKey = keyof typeof ROUTES;
 
-/** 6 つの話題。学期の進む順に並べ、ホームの目次とナビで同じ順に使う（ADR 0009）。 */
+/** 6 つの話題。学期の進む順に並べ、ホームの入口とナビで同じ順に使う（ADR 0009）。 */
 export const TOPICS = [
   'schedule',
   'registration',
@@ -25,6 +25,11 @@ export const TOPICS = [
 ] as const satisfies readonly RouteKey[];
 
 export type TopicKey = (typeof TOPICS)[number];
+
+/** ナビ（PC は左の列、スマホは画面の下）に並べるページ。 */
+export const NAV = ['home', ...TOPICS] as const satisfies readonly RouteKey[];
+
+export type NavKey = (typeof NAV)[number];
 
 /** 検索の索引（ビルドで作る 1 つの JSON）。 */
 export const SEARCH_INDEX = '/search-index.json';

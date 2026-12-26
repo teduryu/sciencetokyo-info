@@ -1,3 +1,5 @@
+import { normalize } from './search';
+
 export interface ExamLike {
   id: string;
   quarter: string;
@@ -131,4 +133,17 @@ const QUARTER_ORDER = ['1Q', '2Q', '3Q', '4Q'];
 /** "2026-3Q" のような、年度とクォーターの並べ替え用のキー。 */
 export function quarterKey(year: number, quarter: string): string {
   return `${year}-${QUARTER_ORDER.indexOf(quarter)}`;
+}
+
+/** 一覧をその場で絞るときに比べる文字（科目名・科目コード・教室・建物）。 */
+export function examText(entry: ExamLike, rooms: string[], places: string[]): string {
+  return [entry.label.ja, entry.courseCode, ...rooms, ...places].map(normalize).join(' ');
+}
+
+/** 空白で区切ったどの語も入っているか。何も打っていなければ、すべて出す。 */
+export function examMatches(text: string, query: string): boolean {
+  return query
+    .split(/\s+/)
+    .map(normalize)
+    .every((word) => text.includes(word));
 }

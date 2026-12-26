@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { formatDay } from '../lib/dates';
 import {
   type ExamLike,
+  examText,
   firstDateFrom,
   groupByDate,
   groupBySlot,
@@ -13,6 +14,7 @@ import {
 } from '../lib/exams';
 import { createPlaceResolver } from '../lib/rooms';
 import { buildingHref, roomHref } from '../lib/routes';
+import Icon from './Icon.astro';
 
 interface Props {
   entries: ExamLike[];
@@ -35,6 +37,8 @@ const openDate = openFrom
   : undefined;
 const { pairs } = loadPeriods();
 const { lookup, placesOf } = createPlaceResolver(loadRooms());
+/** 少ないときは、絞り込みの欄を出さない。 */
+const withTools = entries.length > 12;
 
 /** 教室表で 1 つの教室か建物に決まる書き方だけ、場所のページへつなぐ。 */
 function roomLink(text: string): string | undefined {
@@ -47,95 +51,215 @@ function roomLink(text: string): string | undefined {
 }
 ---
 
-<div class="days">
+<div class="exam-table" data-exam-table>
   {
-    days.map((day) => {
-      const slots = groupBySlot(day.entries);
-      return (
-        <details
-          class="day-card"
-          id={`d-${entries[0]?.quarter}-${day.date}`}
-          open={day.date === openDate}
-        >
-          <summary class="day-summary">
-            <span class="day-date">{formatDay(day.date)}</span>
-            <span class="day-meta">
-              <span class="slot-pills">
-                {slots.map((s) => s.slot).filter(Boolean).join(' / ')}
-              </span>
-              <span class="count">{t.exams.count(day.entries.length)}</span>
-            </span>
-          </summary>
-
-          <div class="day-body">
-            {slots.map((slotGroup) => (
-              <section class="slot-group">
-                <SlotHeading class="slot-heading">
-                  <span>{slotGroup.slot}</span>
-                  {slotGroup.entries[0] && periodTime(slotGroup.entries[0].periods, pairs) && (
-                    <span class="slot-time">
-                      {periodTime(slotGroup.entries[0].periods, pairs)}
-                    </span>
-                  )}
-                  <span class="count">{t.exams.count(slotGroup.entries.length)}</span>
-                </SlotHeading>
-                <ol class="rows">
-                  {slotGroup.entries.map((e) => {
-                    const rooms = roomList(e);
-                    const places = placesOf(rooms);
-                    return (
-                      <li class:list={['row', { cancelled: e.status === 'cancelled' }]}>
-                        <CourseHeading id={`e-${e.id}`} class="name">
-                          {e.label.ja}
-                          {e.status === 'cancelled' && (
-                            <strong class="status">{t.exams.cancelled}</strong>
-                          )}
-                        </CourseHeading>
-                        <span class="rooms">
-                          {rooms.length > 0
-                            ? rooms.map((room, i) => {
-                                const href = roomLink(room);
-                                return (
-                                  <>
-                                    {i > 0 && '、'}
-                                    {href ? <a href={href}>{room}</a> : room}
-                                  </>
-                                );
-                              })
-                            : t.exams.noRoom}
-                        </span>
-                        <code class="code">{e.courseCode}</code>
-                        {places.length > 0 && (
-                          <span class="where">
-                            {places.join('、')}
-                          </span>
-                        )}
-                        {e.notes && <span class="note">{e.notes.ja}</span>}
-                      </li>
-                    );
-                  })}
-                </ol>
-              </section>
-            ))}
-          </div>
-        </details>
-      );
-    })
+    withTools && (
+      <div class="tools" data-exam-tools hidden>
+        <label class="field">
+          <Icon name="search" />
+          <span class="visually-hidden">{t.exams.filterLabel}</span>
+          <input
+            type="text"
+            inputmode="search"
+            autocomplete="off"
+            placeholder={t.exams.filterPlaceholder}
+            data-exam-query
+          />
+        </label>
+        <div class="segments" role="group" aria-label={t.exams.dayLabel}>
+          <button type="button" data-day="" aria-pressed="true">
+            {t.exams.allDays}
+          </button>
+          {days.map((day) => (
+            <button type="button" data-day={day.date} aria-pressed="false">
+              {formatDay(day.date)}
+              <small>{day.entries.length}</small>
+            </button>
+          ))}
+        </div>
+        <p class="found" data-exam-found aria-live="polite" data-words={t.exams.found} />
+      </div>
+    )
   }
+  <div class="days">
+    {
+      days.map((day) => {
+        const slots = groupBySlot(day.entries);
+        return (
+          <details
+            class="day-card"
+            data-date={day.date}
+            id={`d-${entries[0]?.quarter}-${day.date}`}
+            open={day.date === openDate}
+          >
+            <summary class="day-summary">
+              <span class="day-date">{formatDay(day.date)}</span>
+              <span class="day-meta">
+                <span class="slot-pills">
+                  {slots.map((s) => s.slot).filter(Boolean).join(' / ')}
+                </span>
+                <span class="count">{t.exams.count(day.entries.length)}</span>
+                <span class="chevron">
+                  <Icon name="next" />
+                </span>
+              </span>
+            </summary>
+
+            <div class="day-body">
+              {slots.map((slotGroup) => (
+                <section class="slot-group" data-slot-group>
+                  <SlotHeading class="slot-heading">
+                    <span>{slotGroup.slot}</span>
+                    {slotGroup.entries[0] && periodTime(slotGroup.entries[0].periods, pairs) && (
+                      <span class="slot-time">
+                        {periodTime(slotGroup.entries[0].periods, pairs)}
+                      </span>
+                    )}
+                    <span class="count">{t.exams.count(slotGroup.entries.length)}</span>
+                  </SlotHeading>
+                  <ol class="rows">
+                    {slotGroup.entries.map((e) => {
+                      const rooms = roomList(e);
+                      const places = placesOf(rooms);
+                      return (
+                        <li
+                          class:list={['row', { cancelled: e.status === 'cancelled' }]}
+                          data-text={examText(e, rooms, places)}
+                        >
+                          <CourseHeading id={`e-${e.id}`} class="name">
+                            {e.label.ja}
+                            {e.status === 'cancelled' && (
+                              <strong class="status">{t.exams.cancelled}</strong>
+                            )}
+                          </CourseHeading>
+                          <span class="rooms">
+                            {rooms.length > 0
+                              ? rooms.map((room, i) => {
+                                  const href = roomLink(room);
+                                  return (
+                                    <>
+                                      {i > 0 && '、'}
+                                      {href ? <a href={href}>{room}</a> : room}
+                                    </>
+                                  );
+                                })
+                              : t.exams.noRoom}
+                          </span>
+                          <code class="code">{e.courseCode}</code>
+                          {places.length > 0 && (
+                            <span class="where">
+                              {places.join('、')}
+                            </span>
+                          )}
+                          {e.notes && <span class="note">{e.notes.ja}</span>}
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </section>
+              ))}
+            </div>
+          </details>
+        );
+      })
+    }
+  </div>
 </div>
 
+<script>
+  import '../scripts/exams';
+</script>
+
 <style>
-  .days {
+  .exam-table {
     display: grid;
-    gap: 0.6rem;
+    gap: 0.9rem;
+    min-width: 0;
     margin-top: 0.9rem;
   }
 
-  .day-card {
-    border: 1px solid var(--border-subtle);
+  /* 絞り込みの欄は、一覧を見ている間ずっと上に残す */
+  .tools {
+    position: sticky;
+    top: calc(3.75rem + env(safe-area-inset-top));
+    z-index: 5;
+    display: grid;
+    /* 日の札が多くても欄は広げず、札の列だけを横に流す */
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.6rem;
+    min-width: 0;
+    padding: 0.75rem;
     border-radius: var(--radius-lg);
-    background-color: var(--bg-canvas);
-    overflow: hidden;
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-2);
+  }
+
+  .field {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    padding-inline: 0.6rem;
+    color: var(--fg-muted);
+  }
+
+  .field input {
+    min-height: 2.6rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-primary);
+    font-size: var(--text-base);
+  }
+
+  .field input::placeholder {
+    color: var(--fg-muted);
+    opacity: 1;
+  }
+
+  .field input:focus-visible {
+    outline: none;
+  }
+
+  .field:focus-within {
+    border-radius: var(--radius-md);
+    outline: 2px solid var(--accent);
+  }
+
+  .found {
+    padding-inline: 0.6rem;
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+  }
+
+  .found:empty {
+    display: none;
+  }
+
+  .days {
+    display: grid;
+    gap: 0.6rem;
+  }
+
+  .day-card {
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+  }
+
+  .day-card::details-content {
+    block-size: 0;
+    overflow: clip;
+  }
+
+  :global(html:not(.instant)) .day-card::details-content {
+    transition:
+      block-size var(--duration-base) var(--ease-out),
+      content-visibility var(--duration-base) allow-discrete;
+  }
+
+  .day-card[open]::details-content {
+    block-size: auto;
   }
 
   .day-summary {
@@ -144,11 +268,10 @@ function roomLink(text: string): string | undefined {
     gap: 0.25rem 0.75rem;
     align-items: center;
     justify-content: space-between;
-    padding: 0.7rem 0.9rem;
-    background-color: var(--bg-subtle);
+    padding: 0.9rem 1.1rem 0.9rem 1.25rem;
+    border-radius: var(--radius-lg);
     cursor: pointer;
     list-style: none;
-    transition: background-color var(--duration-fast) ease;
   }
 
   .day-summary::-webkit-details-marker {
@@ -159,27 +282,38 @@ function roomLink(text: string): string | undefined {
     display: inline-flex;
     gap: 0.5rem;
     align-items: center;
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--fg-primary);
   }
 
-  .day-date::before {
-    content: '▸';
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-    transition: transform var(--duration-fast) ease;
+  .chevron {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-subtle);
+    color: var(--fg-secondary);
+    transition: transform var(--duration-base) var(--ease-out);
   }
 
-  .day-card[open] .day-date::before {
+  .chevron > :global(.icon) {
+    width: 1.1rem;
     transform: rotate(90deg);
+  }
+
+  .day-card[open] .chevron {
+    background-color: var(--accent-soft);
+    color: var(--accent);
+    transform: rotate(180deg);
   }
 
   .day-meta {
     display: inline-flex;
-    gap: 0.6rem;
-    align-items: baseline;
+    gap: 0.75rem;
+    align-items: center;
   }
 
   .slot-pills {
@@ -204,8 +338,7 @@ function roomLink(text: string): string | undefined {
   .day-body {
     display: grid;
     gap: 1rem;
-    padding: 0.85rem 0.9rem 1rem;
-    border-top: 1px solid var(--border-subtle);
+    padding: 0 1rem 1.1rem;
   }
 
   .slot-group {
@@ -218,8 +351,8 @@ function roomLink(text: string): string | undefined {
     gap: 0.5rem;
     align-items: baseline;
     margin: 0;
-    padding: 0.3rem 0.55rem;
-    border-radius: var(--radius-sm);
+    padding: 0.3rem 0.9rem;
+    border-radius: var(--radius-full);
     background-color: var(--bg-subtle);
     font-size: var(--text-sm);
     font-weight: 600;
@@ -244,7 +377,7 @@ function roomLink(text: string): string | undefined {
       'note note';
     gap: 0.1rem 0.9rem;
     align-items: baseline;
-    padding: 0.5rem 0.55rem;
+    padding: 0.65rem 0.9rem;
     border-bottom: 1px solid var(--border-subtle);
   }
 
@@ -253,7 +386,7 @@ function roomLink(text: string): string | undefined {
   }
 
   .row:has(.name:target) {
-    background-color: var(--bg-subtle);
+    background-color: var(--accent-soft);
     border-radius: var(--radius-md);
   }
 
@@ -304,7 +437,8 @@ function roomLink(text: string): string | undefined {
     font-weight: 400;
     letter-spacing: normal;
     line-height: inherit;
-    scroll-margin-top: 1rem;
+    /* 上に残る絞り込みの欄に隠れず、日と時限も見える所で止める */
+    scroll-margin-top: 14.75rem;
   }
 
   .code {
@@ -321,9 +455,8 @@ function roomLink(text: string): string | undefined {
 
   .status {
     margin-inline-start: 0.4rem;
-    padding: 0 0.35rem;
-    border: 1px solid var(--notice-border);
-    border-radius: var(--radius-sm);
+    padding: 0 0.6rem;
+    border-radius: var(--radius-full);
     background-color: var(--notice-bg);
     color: var(--notice-fg);
     font-size: var(--text-xs);
@@ -339,6 +472,12 @@ function roomLink(text: string): string | undefined {
     .where {
       justify-self: start;
       text-align: start;
+    }
+  }
+
+  @media (min-width: 56rem) {
+    .tools {
+      top: 0.75rem;
     }
   }
 </style>

@@ -38,3 +38,8 @@ export function presetFor(scale: number): (typeof ZOOM_PRESETS)[number] | undefi
 export function distance(a: { x: number; y: number }, b: { x: number; y: number }): number {
   return Math.hypot(a.x - b.x, a.y - b.y);
 }
+
+/** 動きの終わりをゆるめる（0〜1）。 */
+export function easeOut(p: number): number {
+  return 1 - (1 - p) ** 3;
+}

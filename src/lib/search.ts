@@ -172,6 +172,32 @@ const LIMITS: Record<GroupKey, number> = {
 };
 const LIMIT_FAVORED = 40;
 
+/** 検索の窓で選べる種類。 */
+export type Scope = 'all' | 'date' | 'guide' | 'exam' | 'place';
+
+export function inScope(entry: SearchEntry, scope: Scope): boolean {
+  return scope === 'all' || GROUP_OF[entry.k] === scope;
+}
+
+/** 題の中の、打った語と同じところ。結果で色を付けるために切り分ける。 */
+export function highlight(title: string, text: string): { text: string; hit: boolean }[] {
+  const lower = title.toLowerCase();
+  const word = text
+    .normalize('NFKC')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .sort((a, b) => b.length - a.length)
+    .find((w) => lower.includes(w));
+  if (!word) return [{ text: title, hit: false }];
+  const at = lower.indexOf(word);
+  return [
+    { text: title.slice(0, at), hit: false },
+    { text: title.slice(at, at + word.length), hit: true },
+    { text: title.slice(at + word.length), hit: false },
+  ].filter((part) => part.text !== '');
+}
+
 /** favor は、いま開いている話題の種類（試験のページなら exam）。同じくらい合うなら先に、たくさん出す。 */
 export function search(
   entries: SearchEntry[],

@@ -2,12 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   clampZoom,
   distance,
+  easeOut,
   presetFor,
   scrollAfterZoom,
   wheelFactor,
   ZOOM_MAX,
   ZOOM_MIN,
 } from '../../src/lib/zoom';
+
+describe('easeOut', () => {
+  it('0 から 1 へ、先に大きく進む', () => {
+    expect(easeOut(0)).toBe(0);
+    expect(easeOut(1)).toBe(1);
+    expect(easeOut(0.5)).toBeGreaterThan(0.5);
+  });
+});
 
 describe('clampZoom', () => {
   it('1〜8 倍に収める', () => {

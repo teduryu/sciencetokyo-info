@@ -18,6 +18,7 @@ import {
   shapePath,
 } from '../lib/map';
 import { buildingHref, buildingShapeClass } from '../lib/routes';
+import Icon from './Icon.astro';
 
 interface Props {
   campusKey: string;
@@ -83,6 +84,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
       ))
     }
   </fieldset>
+  <div class="frame">
   <div class="scroller" tabindex="0" role="region" aria-label={t.places.mapScrollLabel(campusName)}>
     <svg
       viewBox={`0 0 ${projection.width} ${projection.height}`}
@@ -136,6 +138,18 @@ const credit = background ? background.source.attribution : attribution.join(' /
       </g>
     </svg>
   </div>
+    <div class="controls" data-map-controls hidden>
+      <button type="button" class="icon-button" data-zoom="in" aria-label={t.places.zoomIn}>
+        <Icon name="plus" />
+      </button>
+      <button type="button" class="icon-button" data-zoom="out" aria-label={t.places.zoomOut}>
+        <Icon name="minus" />
+      </button>
+      <button type="button" class="icon-button" data-zoom="fit" aria-label={t.places.zoomReset}>
+        <Icon name="fit" />
+      </button>
+    </div>
+  </div>
   <figcaption>
     <span data-note-nojs>{t.places.mapNote}</span>
     <span data-note-js hidden>{t.places.mapNoteJs}</span>
@@ -150,6 +164,23 @@ const credit = background ? background.source.attribution : attribution.join(' /
     gap: 0.4rem;
     min-width: 0;
     margin: 0;
+  }
+
+  .frame {
+    position: relative;
+    min-width: 0;
+  }
+
+  /* 地図の上に浮かべたボタン。使えるときは、上の 3 段の切り替え（JS なしのとき用）を隠す。 */
+  .controls {
+    position: absolute;
+    inset: auto 0.75rem 0.75rem auto;
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .zoomable .zoom {
+    display: none;
   }
 
   .zoom {
@@ -197,13 +228,15 @@ const credit = background ? background.source.attribution : attribution.join(' /
   .scroller {
     max-height: min(70vh, 40rem);
     overflow: auto;
-    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
     background-color: var(--map-ground);
+    box-shadow: var(--shadow-1);
     overscroll-behavior: contain;
   }
 
   .zoomable .scroller {
+    /* ドラッグとボタンで動かせるので、バーは出さない */
+    scrollbar-width: none;
     /* 2 本指のピンチはページではなく地図の拡大にする（map-zoom.ts） */
     touch-action: pan-x pan-y;
     cursor: grab;
@@ -360,6 +393,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
   }
 
   .attribution {
+    display: inline-block;
     margin-inline-start: 0.5rem;
   }
 

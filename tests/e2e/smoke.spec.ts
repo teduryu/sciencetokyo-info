@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const ROUTES = [
   '/',
@@ -12,7 +12,15 @@ const ROUTES = [
   '/about/',
   '/howto/',
 ] as const;
-const TOPICS = ['日程', '履修', '授業', '試験', '成績', '場所'];
+const PAGES = ['ホーム', '日程', '履修', '授業', '試験', '成績', '場所'];
+
+/** 検索の窓を開いて、言葉を打つ。 */
+async function searchFor(page: Page, text: string) {
+  await page.getByRole('button', { name: 'サイト内を検索' }).first().click();
+  const box = page.getByRole('searchbox', { name: 'サイト内を検索' });
+  await expect(box).toBeFocused();
+  await box.fill(text);
+}
 
 for (const route of ROUTES) {
   test(`${route} が描画され、非公式の表示があり、a11y 違反と横スクロールがない`, async ({
@@ -38,42 +46,49 @@ test('非公式の表示から「このサイトについて」を開ける', as
   await expect(page).toHaveURL(/\/about\/$/);
 });
 
-test('ホームは 6 つの話題の答えを並べ、今日の日付のものに切り替わる', async ({ page }) => {
+test('日程の札と「いま」は、今日の日付のものに切り替わる', async ({ page }) => {
   // ページに入っているのは作った日の前日からの分だけなので、日付を書かず、その中の日で見る
   // （日付を固定すると、その日を過ぎたときに毎日の作り直しが止まる）。
-  await page.goto('/');
+  await page.goto('/schedule/');
   const data = JSON.parse((await page.locator('#today-data').textContent()) ?? '{}') as {
     statuses: { date: string; text: string }[];
-    answers: { from: string; rows: Record<string, { a: string; b: string }> }[];
+    days: { from: string; cards: { label: string; kind: string }[] }[];
   };
   const day = data.statuses[20];
   if (!day) throw new Error('20 日先の用意がない');
   await page.clock.setFixedTime(new Date(`${day.date}T09:00:00+09:00`));
   await page.reload();
   await expect(page.locator('[data-today-text]')).toHaveText(day.text);
-  const rows = data.answers.filter((a) => a.from <= day.date).at(-1)?.rows;
-  for (const [i, name] of TOPICS.entries()) {
-    const row = page.locator('[data-topic-row]').nth(i);
-    await expect(row).toContainText(name);
-    const key = await row.getAttribute('data-topic-row');
-    await expect(row.locator('[data-a]')).toHaveText(rows?.[key ?? '']?.a ?? '?');
-  }
+  const cards = data.days.filter((d) => d.from <= day.date).at(-1)?.cards ?? [];
+  const tiles = page.locator('[data-tile]:visible');
+  await expect(tiles).toHaveCount(cards.length);
+  await expect(tiles.locator('[data-label]')).toHaveText(cards.map((c) => c.label));
 });
 
-test('どのページからも 6 つの話題へ移れ、今いる話題が分かる', async ({ page }) => {
+test('どのページからもホームと 6 つの話題へ移れ、今いるページが分かる', async ({ page }) => {
   await page.goto('/exams/');
-  const nav = page.getByRole('navigation', { name: '話題' });
-  await expect(nav.getByRole('link')).toHaveText(TOPICS);
+  const nav = page.getByRole('navigation', { name: 'ページ', exact: true });
+  await expect(nav.getByRole('link')).toHaveText(PAGES);
   await expect(nav.getByRole('link', { name: '試験' })).toHaveAttribute('aria-current', 'page');
   await nav.getByRole('link', { name: '場所' }).click();
   await expect(page).toHaveURL(/\/places\/$/);
+  await nav.getByRole('link', { name: 'ホーム' }).click();
+  await expect(nav.getByRole('link', { name: 'ホーム' })).toHaveAttribute('aria-current', 'page');
+});
+
+test('ホームの入口から、答えのある項目が開いた状態で出る', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('main').getByRole('link', { name: '追試験' }).click();
+  await expect(page).toHaveURL(/\/exams\/#makeup$/);
+  await expect(page.locator('details:has(#makeup)')).toHaveAttribute('open', '');
+  await expect(page.locator('details:has(#makeup) dl')).toBeInViewport();
 });
 
 test('検索で教室番号を引くと答えが先頭に出て、開くと教室・建物・地図が 1 画面に収まる', async ({
   page,
 }) => {
   await page.goto('/');
-  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('W9-323');
+  await searchFor(page, 'W9-323');
   const answer = page.locator('.search-answer');
   await expect(answer).toContainText('W9-323');
   await answer.click();
@@ -88,17 +103,107 @@ test('検索で教室番号を引くと答えが先頭に出て、開くと教�
 
 test('検索で手続きを引くと、その項目が開いた状態で出る', async ({ page }) => {
   await page.goto('/grades/');
-  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('申告取消');
+  await searchFor(page, '申告取消');
   await page.locator('.search-answer').click();
   await expect(page).toHaveURL(/\/registration\/#cancel$/);
   await expect(page.locator('details:has(#cancel)')).toHaveAttribute('open', '');
   await expect(page.locator('details:has(#cancel) dl')).toBeVisible();
 });
 
+test('検索の窓はキーで開き、矢印で選んで Enter で進める', async ({ page }) => {
+  await page.goto('/');
+  await page.keyboard.press('/');
+  const dialog = page.getByRole('dialog', { name: 'サイト内を検索' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('証明書');
+  await expect(page.locator('.search-hit').first()).toBeVisible();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('.search-answer, .search-hit').first()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#/);
+  await expect(dialog).toBeHidden();
+});
+
+test('検索は種類で絞れる', async ({ page }) => {
+  await page.goto('/');
+  await searchFor(page, '試験');
+  await page.getByRole('button', { name: '場所', exact: true }).click();
+  await expect(page.locator('.search-exam')).toHaveCount(0);
+  await expect(page.locator('.search-date')).toHaveCount(0);
+});
+
+test('日程のカレンダーは、月をめくれて、種類で絞れて、日を押せる', async ({ page }) => {
+  await page.goto('/schedule/');
+  const cards = page.locator('.month-card:visible');
+  await expect(cards).toHaveCount(1);
+  const name = page.locator('[data-month-name]');
+  const before = (await name.textContent()) ?? '';
+  const prev = page.getByRole('button', { name: '前の月' });
+  const step = (await prev.isEnabled()) ? prev : page.getByRole('button', { name: '次の月' });
+  await step.click();
+  await expect(name).not.toHaveText(before);
+  await expect(cards).toHaveCount(1);
+
+  const cell = cards.locator('td.pickable').first();
+  await cell.click();
+  await expect(cell).toHaveClass(/picked/);
+  await expect(cards.locator('[data-item].on').first()).toBeVisible();
+
+  await page.getByRole('button', { name: '休み・振替' }).click();
+  await expect(page.locator('.cal-col:visible')).toHaveCount(0);
+  await expect(page.locator('[data-item="deadline"]:visible')).toHaveCount(0);
+  await page.getByRole('button', { name: 'すべて', exact: true }).click();
+  await expect(cards).toHaveCount(1);
+});
+
+test('試験の一覧は、科目コードと日でその場で絞れる', async ({ page }) => {
+  await page.goto('/exams/');
+  // 今のクォーターの時間割がまだないときは「これまで」の中にあるので、開いてから見る
+  const table = page.locator('[data-exam-table]:has([data-exam-tools])').first();
+  await table.evaluate((el) => {
+    for (let d = el.closest('details'); d; d = d.parentElement?.closest('details') ?? null)
+      d.open = true;
+  });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow, '開いても横にはみ出さない').toBeLessThanOrEqual(0);
+  const code = ((await table.locator('.code').first().textContent()) ?? '').trim();
+  await table.locator('[data-exam-query]').fill(code);
+  await expect(table.locator('.row:visible')).toHaveCount(
+    await table
+      .locator('.code')
+      .evaluateAll((all, c) => all.filter((el) => el.textContent?.includes(c)).length, code),
+  );
+  await expect(table.locator('[data-exam-found]')).toContainText('件');
+  await table.locator('[data-exam-query]').fill('');
+  await table.locator('[data-day]').nth(1).click();
+  await expect(table.locator('.day-card:visible')).toHaveCount(1);
+});
+
+test('地図のボタンで拡大でき、建物を選ぶとページは動かずに欄が出る', async ({ page, isMobile }) => {
+  await page.goto('/places/');
+  const map = page.locator('.campus-map').first();
+  const svg = map.locator('.scroller svg');
+  const before = (await svg.boundingBox())?.width ?? 0;
+  await map.getByRole('button', { name: '拡大' }).click();
+  await expect
+    .poll(async () => (await svg.boundingBox())?.width ?? 0)
+    .toBeGreaterThan(before * 1.5);
+  if (isMobile) return;
+  const top = await page.evaluate(() => window.scrollY);
+  await page.locator('.building-index a').first().click();
+  await expect(page.locator('.building-panel:target')).toBeVisible();
+  expect(Math.abs((await page.evaluate(() => window.scrollY)) - top)).toBeLessThan(4);
+});
+
 test('検索の結果と、開いた項目にも a11y 違反と横スクロールがない', async ({ page }) => {
   await page.goto('/registration/#add');
   await expect(page.locator('details:has(#add)')).toHaveAttribute('open', '');
-  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill('試験');
+  await searchFor(page, '試験');
   await expect(page.locator('.search-group').first()).toBeVisible();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
@@ -114,7 +219,7 @@ test('ダークモードでも、文字の濃さに a11y 違反がない', async
     '/',
     '/registration/#add',
     '/schedule/',
-    '/exams/',
+    '/exams/#exam-rules',
     '/places/#suzukakedai',
   ]) {
     await page.goto(route);
@@ -125,9 +230,11 @@ test('ダークモードでも、文字の濃さに a11y 違反がない', async
 });
 
 test('試験のページで科目コードを引くと、科目の一覧が出る', async ({ page }) => {
+  // 開く動きの途中で着く場所がずれないかを見る
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/exams/');
   const code = (await page.locator('.code').first().textContent())?.trim() ?? '';
-  await page.getByRole('searchbox', { name: 'サイト内を検索' }).fill(code);
+  await searchFor(page, code);
   const hit = page.locator('.search-exam a').first();
   await expect(hit).toHaveAttribute('href', /^\/exams\/#e-/);
   await hit.click();
@@ -154,20 +261,24 @@ test('一覧から建物を選ぶと、その建物の部屋が出る', async ({
   await expect(page.locator('.panel-index').first()).toBeHidden();
 });
 
-test('地図は JS なしで 2 倍に拡大できる', async ({ page }) => {
+test('地図は JS なしで 2 倍に拡大できる', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false, baseURL: baseURL ?? '' });
+  const page = await context.newPage();
   await page.goto('/places/');
   const map = page.locator('.campus-map').first();
-  const before = (await map.locator('svg').boundingBox())?.width ?? 0;
+  const svg = map.locator('.scroller svg');
+  const before = (await svg.boundingBox())?.width ?? 0;
   await map.getByText('2倍', { exact: true }).click();
-  const after = (await map.locator('svg').boundingBox())?.width ?? 0;
+  const after = (await svg.boundingBox())?.width ?? 0;
   expect(after).toBeGreaterThan(before * 1.5);
+  await context.close();
 });
 
 test('地図はホイールで拡大・縮小できる', async ({ page }) => {
   await page.goto('/places/');
   const map = page.locator('.campus-map').first();
   await expect(map).toHaveClass(/zoomable/);
-  const svg = map.locator('svg');
+  const svg = map.locator('.scroller svg');
   const scroller = map.locator('.scroller');
   // ホイールは指した点に届くので、地図の枠を画面の中に出してから回す
   await scroller.scrollIntoViewIfNeeded();

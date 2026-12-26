@@ -1,13 +1,17 @@
 ---
+import DateTiles from '../components/DateTiles.astro';
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
 import QuarterExams from '../components/QuarterExams.astro';
 import { loadExamQuarters, type QuarterData } from '../data/exam-quarters';
 import { loadGuide } from '../data/guide';
 import { loadYear } from '../data/isct-data';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { academicYearOf, formatRange, tokyoDate } from '../lib/dates';
+import type { DateCard } from '../lib/cards';
+import { academicYearOf, tokyoDate } from '../lib/dates';
 import { quarterKey } from '../lib/exams';
+import { ROUTES } from '../lib/routes';
 
 const today = tokyoDate(new Date());
 const withExams = loadExamQuarters();
@@ -26,6 +30,18 @@ const pendingRanges =
   pending && currentQuarter
     ? (thisYear?.calendar?.examRanges[currentQuarter as '1Q' | '2Q' | '3Q' | '4Q'] ?? [])
     : [];
+const firstRange = pendingRanges[0];
+const lastRange = pendingRanges.at(-1);
+const pendingCard: DateCard | undefined =
+  firstRange && lastRange
+    ? {
+        kind: 'exam',
+        label: `${currentQuarter} ${t.cardNames.exam}`,
+        start: firstRange.start,
+        end: lastRange.end,
+        href: `${ROUTES.schedule}#m-${firstRange.start.slice(0, 7)}`,
+      }
+    : undefined;
 const top = pending ? undefined : latest;
 const older = pending ? withExams : withExams.slice(1);
 
@@ -34,19 +50,13 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
 <BaseLayout wide title={t.exams.title} description={t.exams.description}>
   <article class="prose">
-    <h1>{t.exams.title}</h1>
+    <PageTitle topic="exams" />
 
     {
       pending && thisYear && currentQuarter && (
-        <section aria-labelledby="q-pending">
+        <section id="dates" class="pending-quarter" aria-labelledby="q-pending">
           <h2 id="q-pending">{t.exams.examsHeading(`${thisYear.year}年度 ${currentQuarter}`)}</h2>
-          {pendingRanges.length > 0 && (
-            <p class="summary-meta">
-              {pendingRanges.map((r) => (
-                <span>{formatRange(r.start, r.end)}</span>
-              ))}
-            </p>
-          )}
+          {pendingCard && <DateTiles cards={[pendingCard]} today={today} />}
           <p class="pending">{t.exams.notPublished}</p>
         </section>
       )
@@ -54,7 +64,7 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
     {
       top?.exams.undergraduate && (
-        <section aria-labelledby={`q-${top.key}`}>
+        <section id="dates" aria-labelledby={`q-${top.key}`}>
           <h2 id={`q-${top.key}`}>{t.exams.examsHeading(label(top))}</h2>
           <QuarterExams
             quarter={top.quarter}
@@ -103,58 +113,64 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
 <style>
   .guide-block {
-    max-width: var(--measure-layout);
-    margin-top: var(--space-section);
+    margin-top: 1.5rem;
   }
 
-  .summary-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.85rem;
-    margin-top: 0.35rem;
-    font-size: var(--text-sm);
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+  .pending-quarter {
+    display: grid;
+    gap: 0.7rem;
+  }
+
+  .prose .pending-quarter h2 {
+    margin-top: 0.5rem;
+  }
+
+  .prose .pending {
     color: var(--fg-secondary);
-  }
-
-  .pending {
-    padding: 0.6rem 0.8rem;
-    border: 1px solid var(--notice-border);
-    border-radius: var(--radius-md);
-    background-color: var(--notice-bg);
-    color: var(--notice-fg);
     font-size: var(--text-sm);
   }
 
   .older-quarter {
-    margin-top: 1.25rem;
+    margin-top: 0;
   }
 
   .older-quarter > summary {
-    display: inline-flex;
-    gap: 0.5rem;
-    align-items: baseline;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
     cursor: pointer;
     list-style: none;
     font-weight: 600;
-    color: var(--fg-secondary);
+    transition: box-shadow var(--duration-base) ease;
   }
 
   .older-quarter > summary::-webkit-details-marker {
     display: none;
   }
 
-  /* 日のカードと同じ印で、開けることを示す */
-  .older-quarter > summary::before {
-    content: '▸';
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-    transition: transform var(--duration-fast) ease;
+  .older-quarter > summary::after {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem 0.35rem 0 auto;
+    border: solid var(--fg-muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform var(--duration-base) var(--ease-out);
   }
 
-  .older-quarter[open] > summary::before {
-    transform: rotate(90deg);
+  .older-quarter[open] > summary::after {
+    transform: translateY(0.25rem) rotate(-135deg);
+  }
+
+  @media (hover: hover) {
+    .older-quarter > summary:hover {
+      box-shadow: var(--shadow-2);
+    }
   }
 
   .toggle-count {

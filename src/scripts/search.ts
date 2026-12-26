@@ -1,9 +1,17 @@
 /**
- * サイト内検索。検索欄に触れたときに初めて索引（1 つの JSON）を読み込み、端末の中だけで引く。
+ * サイト内検索の窓。開いたときに初めて索引（1 つの JSON）を読み込み、端末の中だけで引く。
  * 結果は文字と要素だけで組み立てる（innerHTML は使わない）。
  */
 import { academicYearOf, daysBetween, formatDay, formatRange, tokyoDate } from '../lib/dates';
-import { type EntryKind, type GroupKey, type SearchEntry, search } from '../lib/search';
+import {
+  type EntryKind,
+  type GroupKey,
+  highlight,
+  inScope,
+  type Scope,
+  type SearchEntry,
+  search,
+} from '../lib/search';
 
 interface Words {
   groups: Record<GroupKey, string>;
@@ -25,18 +33,21 @@ const FAVOR: Record<string, EntryKind[]> = {
   places: ['room', 'building', 'shop'],
 };
 
+/** 結果に添える絵（話題の絵を使う）。 */
+const ICON_OF: Partial<Record<EntryKind, string>> = {
+  date: 'schedule',
+  guide: 'registration',
+  exam: 'exams',
+  room: 'places',
+  building: 'places',
+  shop: 'places',
+};
+
 function el(tag: string, className: string, text = ''): HTMLElement {
   const node = document.createElement(tag);
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
-}
-
-function link(entry: SearchEntry, className: string): HTMLAnchorElement {
-  const a = document.createElement('a');
-  a.href = entry.u;
-  a.className = className;
-  return a;
 }
 
 /** 予定までの日数。始まっていれば終わりの日。 */
@@ -55,41 +66,19 @@ function when(entry: SearchEntry, today: string): string {
   return start === end ? formatDay(start, true) : `${formatDay(start, true)}〜${formatDay(end)}`;
 }
 
-/** 答え：予定なら日付、教室なら番号、やり方なら 1 行の答えを大きく出す。 */
-function answerNode(entry: SearchEntry, today: string, words: Words): HTMLElement {
-  const isDate = entry.k === 'date';
-  const isGuide = entry.k === 'guide';
-  const a = link(entry, isGuide ? 'search-answer search-guide-answer' : 'search-answer');
-  a.append(
-    el('span', 'search-label', isDate || isGuide ? entry.t : (entry.s ?? '')),
-    el('strong', '', isDate ? when(entry, today) : isGuide ? (entry.s ?? '') : entry.t),
-  );
-  const rest = isDate
-    ? [untilText(entry, today, words), entry.s].filter(Boolean).join('。')
-    : (entry.n ?? '');
-  if (rest) a.append(el('span', 'search-sub', rest));
-  return a;
-}
-
-function hitNode(entry: SearchEntry, today: string, words: Words): HTMLElement {
-  const li = document.createElement('li');
-  const a = link(entry, 'search-hit');
-  a.append(el('span', 'search-title', entry.t));
-  const sub = entry.k === 'date' ? [when(entry, today), untilText(entry, today, words)] : [entry.s];
-  a.append(el('span', 'search-sub', sub.filter(Boolean).join('　')));
-  li.append(a);
-  return li;
-}
-
-const form = document.querySelector<HTMLFormElement>('form[data-search]');
+const dialog = document.querySelector<HTMLDialogElement>('[data-search-dialog]');
+const form = dialog?.querySelector<HTMLFormElement>('form[data-search]');
 const input = form?.querySelector<HTMLInputElement>('input[type="search"]');
-const panel = document.querySelector<HTMLElement>('[data-search-panel]');
-const status = panel?.querySelector<HTMLElement>('[data-search-status]');
-const results = panel?.querySelector<HTMLElement>('[data-search-results]');
+const status = dialog?.querySelector<HTMLElement>('[data-search-status]');
+const results = dialog?.querySelector<HTMLElement>('[data-search-results]');
+const quick = dialog?.querySelector<HTMLElement>('[data-search-quick]');
 
-if (form && input && panel && status && results) {
+if (dialog && form && input && status && results && quick) {
   const words = JSON.parse(form.dataset.words ?? '{}') as Words;
   const favor = FAVOR[form.dataset.topic ?? ''] ?? [];
+  const scopes = [...dialog.querySelectorAll<HTMLButtonElement>('[data-scope]')];
+  let scope: Scope = 'all';
+
   let loading: Promise<SearchEntry[]> | undefined;
   const load = () => {
     loading ??= fetch(form.dataset.index ?? '').then((r) => {
@@ -103,34 +92,85 @@ if (form && input && panel && status && results) {
     return loading;
   };
 
-  const close = () => {
-    panel.hidden = true;
-    status.textContent = '';
-    results.replaceChildren();
+  const link = (entry: SearchEntry, className: string) => {
+    const a = document.createElement('a');
+    a.href = entry.u;
+    a.className = className;
+    // ページそのものの結果は、そのページの絵にする
+    const page = entry.u.split('/')[1] ?? '';
+    const topic = ICON_OF[entry.k] ?? page;
+    a.dataset.topic = topic;
+    const icon = dialog.querySelector<HTMLTemplateElement>(`template[data-icon="${topic}"]`);
+    if (icon) {
+      const mark = el('span', 'topic-mark');
+      mark.append(icon.content.cloneNode(true));
+      a.append(mark);
+    }
+    return a;
+  };
+
+  /** 答え：予定なら日付、教室なら番号、やり方なら 1 行の答えを大きく出す。 */
+  const answerNode = (entry: SearchEntry, today: string) => {
+    const isDate = entry.k === 'date';
+    const isGuide = entry.k === 'guide';
+    const a = link(entry, isGuide ? 'search-answer search-guide-answer' : 'search-answer');
+    a.append(
+      el('span', 'search-label', isDate || isGuide ? entry.t : (entry.s ?? '')),
+      el('strong', '', isDate ? when(entry, today) : isGuide ? (entry.s ?? '') : entry.t),
+    );
+    const rest = isDate
+      ? [untilText(entry, today, words), entry.s].filter(Boolean).join('。')
+      : (entry.n ?? '');
+    if (rest) a.append(el('span', 'search-sub', rest));
+    return a;
+  };
+
+  const hitNode = (entry: SearchEntry, today: string, text: string) => {
+    const li = document.createElement('li');
+    const a = link(entry, 'search-hit');
+    const title = el('span', 'search-title');
+    for (const part of highlight(entry.t, text)) {
+      title.append(part.hit ? el('mark', '', part.text) : part.text);
+    }
+    a.append(title);
+    const sub =
+      entry.k === 'date' ? [when(entry, today), untilText(entry, today, words)] : [entry.s];
+    const line = sub.filter(Boolean).join('　');
+    if (line) a.append(el('span', 'search-sub', line));
+    li.append(a);
+    return li;
   };
 
   const run = async () => {
     const text = input.value;
-    if (!text.trim()) return close();
-    panel.hidden = false;
+    const empty = !text.trim();
+    quick.hidden = !empty;
+    if (empty) {
+      status.textContent = '';
+      results.replaceChildren();
+      return;
+    }
     if (!results.hasChildNodes()) status.textContent = words.loading;
+    const picked = scope;
     try {
-      const entries = await load();
-      if (text !== input.value) return; // 読み込みの間に打ち直された
+      const all = await load();
+      if (text !== input.value || picked !== scope) return; // 読み込みの間に打ち直された
       const today = tokyoDate(new Date());
+      const entries = picked === 'all' ? all : all.filter((e) => inScope(e, picked));
       const { answer, groups } = search(entries, text, today, favor);
       results.replaceChildren();
-      if (answer) results.append(answerNode(answer, today, words));
+      if (answer) results.append(answerNode(answer, today));
       for (const g of groups) {
         const section = el('section', `search-group search-${g.key}`);
         const list = document.createElement('ul');
-        list.append(...g.hits.map((h) => hitNode(h, today, words)));
+        list.append(...g.hits.map((h) => hitNode(h, today, text)));
         section.append(el('h2', '', words.groups[g.key]), list);
         if (g.more > 0) {
           section.append(el('p', 'search-more', words.more.replace('{n}', String(g.more))));
         }
         results.append(section);
       }
+      results.parentElement?.scrollTo({ top: 0 });
       status.textContent = answer || groups.length > 0 ? '' : words.empty;
     } catch {
       results.replaceChildren();
@@ -138,48 +178,75 @@ if (form && input && panel && status && results) {
     }
   };
 
-  input.addEventListener('focus', () => void load().catch(() => undefined), { once: true });
+  const pickScope = (next: Scope) => {
+    scope = next;
+    for (const b of scopes) b.setAttribute('aria-pressed', String(b.dataset.scope === next));
+    void run();
+  };
+
+  const open = (next: Scope = 'all') => {
+    if (!dialog.open) dialog.showModal();
+    pickScope(next);
+    input.focus();
+    input.select();
+    void load().catch(() => undefined);
+  };
+
+  for (const b of document.querySelectorAll<HTMLElement>('[data-open-search]')) {
+    b.addEventListener('click', () => open((b.dataset.openSearch || 'all') as Scope));
+    // 押す前に触れた・指したところで読み始め、開いたらすぐ引けるようにする
+    b.addEventListener('pointerenter', () => void load().catch(() => undefined), { once: true });
+  }
+  dialog.querySelector('[data-close-search]')?.addEventListener('click', () => dialog.close());
+  // 窓の外（背景）を押したら閉じる
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    const typing =
+      e.target instanceof HTMLElement &&
+      e.target.matches('input, textarea, select, [contenteditable]');
+    const combo = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+    if (!combo && (e.key !== '/' || typing || e.metaKey || e.ctrlKey || e.altKey)) return;
+    e.preventDefault();
+    if (combo && dialog.open) dialog.close();
+    else open();
+  });
+
+  // 上下の矢印で結果を選び、文字を打ち始めたら欄に戻る
+  dialog.addEventListener('keydown', (e) => {
+    if (e.isComposing) return;
+    const step = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (step !== 0) {
+      const links = [...dialog.querySelectorAll<HTMLElement>('.body a')].filter(
+        (a) => a.offsetParent !== null,
+      );
+      const at = links.indexOf(document.activeElement as HTMLElement);
+      const next = at + step;
+      e.preventDefault();
+      if (next < 0) input.focus();
+      else links[Math.min(next, links.length - 1)]?.focus();
+      return;
+    }
+    const onLink = document.activeElement?.closest('.body a');
+    if (onLink && e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) input.focus();
+  });
+
+  for (const b of scopes) {
+    b.addEventListener('click', () => {
+      pickScope((b.dataset.scope ?? 'all') as Scope);
+      input.focus();
+    });
+  }
   input.addEventListener('input', () => void run());
   form.addEventListener('submit', (e) => {
     e.preventDefault();
-    void run();
+    results.querySelector<HTMLAnchorElement>('a')?.click();
   });
-  form.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      input.value = '';
-      close();
-    }
-  });
-  // 結果を開いたら閉じる。同じページの中へ飛ぶときに、結果の高さの分だけ位置がずれないようにする。
-  results.addEventListener('click', (e) => {
+  // 結果を開いたら閉じる。同じページの中へ飛ぶときに、窓が残らないようにする。
+  dialog.addEventListener('click', (e) => {
     const inLink = e.target instanceof Element && e.target.closest('a');
-    if (inLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
-      input.value = '';
-      close();
-    }
-  });
-  // 戻るボタンで入力が残っていたら、結果も出し直す
-  window.addEventListener('pageshow', () => {
-    if (input.value.trim()) void run();
+    if (inLink && !e.metaKey && !e.ctrlKey && !e.shiftKey) dialog.close();
   });
 }
-
-/**
- * 結果やほかのページから飛んだ先が閉じた <details> の中にあるときは、開いて見せる。
- * 項目の見出し（summary の中）に飛んだときも、その項目を開く。
- */
-function revealHash() {
-  const id = decodeURIComponent(location.hash.slice(1));
-  const target = id ? document.getElementById(id) : null;
-  if (!target) return;
-  let opened = false;
-  for (let d = target.closest('details'); d; d = d.parentElement?.closest('details') ?? null) {
-    if (!d.open) {
-      d.open = true;
-      opened = true;
-    }
-  }
-  if (opened) target.scrollIntoView();
-}
-window.addEventListener('hashchange', revealHash);
-revealHash();

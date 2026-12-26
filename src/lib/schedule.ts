@@ -1,4 +1,4 @@
-import { addDays, formatDay, formatRange, monthKey, weekdayIndex } from './dates';
+import { addDays, monthKey, weekdayIndex } from './dates';
 
 export type ScheduleKind =
   'class' | 'exam' | 'break' | 'replacement' | 'holiday' | 'event' | 'deadline';
@@ -300,35 +300,6 @@ export function buildMonthCalendar(
     weeks.push(cells.slice(i, i + 7));
   }
   return weeks;
-}
-
-export interface DeadlineStep {
-  id: string;
-  when: string;
-  label: string;
-  note?: string | undefined;
-  state: 'done' | 'now' | 'later';
-}
-
-/**
- * 学期の履修の流れ（履修申告 → 取消 → 追加）。期間の終わりの日の順に並べ、まだ終わっていない最初のものを now にする。
- * 受付の開始（open）と、期間の終わりと同じ日の締切は、期間の行で足りるので出さない。
- */
-export function deadlineSteps(items: DeadlineInput[], today: string): DeadlineStep[] {
-  const end = (d: DeadlineInput) => d.endDate ?? d.date;
-  const spans = new Set(items.filter((d) => d.endDate).map((d) => `${d.kind}:${end(d)}`));
-  const shown = items
-    .filter((d) => d.kind !== 'open')
-    .filter((d) => d.endDate || !spans.has(`${d.kind}:${d.date}`))
-    .sort((a, b) => end(a).localeCompare(end(b)));
-  const now = shown.find((d) => end(d) >= today);
-  return shown.map((d) => ({
-    id: d.id,
-    when: d.endDate ? formatRange(d.date, d.endDate) : `${formatDay(d.date)}まで`,
-    label: d.label.replace(/の締切$/, ''),
-    note: d.note,
-    state: d === now ? 'now' : end(d) < today ? 'done' : 'later',
-  }));
 }
 
 /** 種類ごとの、次に来る締切。すべて過ぎていれば、最後に過ぎた締切。 */
