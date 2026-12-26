@@ -30,9 +30,10 @@
     scrollbar-gutter: stable;
   }
 
-  /* 検索やメニューの窓を開いている間は、後ろのページを動かさない */
+  /* 検索やメニューの窓を開いている間は、後ろのページを動かさない。バーのあった所も、窓の後ろと同じ暗さにする */
   html:has(dialog[open]) {
     overflow: hidden;
+    background-color: color-mix(in oklab, var(--shadow-ink) 38%, var(--bg-canvas));
   }
 
   body {
