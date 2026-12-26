@@ -9,23 +9,35 @@
       "Yu Gothic UI", "BIZ UDPGothic", Meiryo, sans-serif;
     --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
-    /* Surfaces */
-    --bg-canvas: oklch(0.995 0.001 260);
-    --bg-subtle: oklch(0.962 0.003 260);
+    /* Surfaces：地の上に白いカードを浮かせて、線より明るさの差で区切る（ADR 0011） */
+    --bg-canvas: oklch(0.974 0.004 262);
+    --bg-subtle: oklch(0.948 0.006 262);
     --bg-elevated: oklch(1 0 0);
+    --bg-glass: oklch(0.985 0.003 262 / 0.78);
 
     /* Ink */
-    --fg-primary: oklch(0.16 0.005 260);
-    --fg-secondary: oklch(0.37 0.006 260);
-    --fg-muted: oklch(0.51 0.006 260);
+    --fg-primary: oklch(0.21 0.02 262);
+    --fg-secondary: oklch(0.42 0.02 262);
+    --fg-muted: oklch(0.5 0.018 262);
 
     /* Hairlines & Accent */
-    --border-subtle: oklch(0.93 0.003 260);
-    --border-strong: oklch(0.76 0.006 260);
-    --accent: oklch(0.44 0.12 255);
+    --border-subtle: oklch(0.915 0.006 262);
+    --border-strong: oklch(0.8 0.012 262);
+    --accent: oklch(0.48 0.19 264);
+    --accent-soft: oklch(0.945 0.028 264);
+    --on-accent: oklch(1 0 0);
+
+    /* 話題ごとの色。絵の地と縁にだけ使い、字の色にはしない（ADR 0011） */
+    --topic-home: oklch(0.52 0.16 264);
+    --topic-schedule: oklch(0.6 0.2 22);
+    --topic-registration: oklch(0.62 0.15 62);
+    --topic-classes: oklch(0.56 0.14 155);
+    --topic-exams: oklch(0.52 0.19 264);
+    --topic-grades: oklch(0.55 0.2 305);
+    --topic-places: oklch(0.57 0.11 205);
 
     /* 「非公式」の表示（このサイトだけの追加。ヘッダーのバッジで出す。ADR 0003） */
-    --notice-bg: oklch(0.965 0.045 85);
+    --notice-bg: oklch(0.955 0.06 88);
     --notice-fg: oklch(0.36 0.08 65);
     --notice-border: oklch(0.83 0.1 80);
 
@@ -44,35 +56,51 @@
     /* 影と背面の暗幕（ライトでは文字色、ダークでは黒を薄めて使う） */
     --shadow-ink: oklch(0.16 0.005 260);
 
-    /* Radius（3 段と丸） */
-    --radius-sm: 4px;
-    --radius-md: 8px;
-    --radius-lg: 10px;
+    /* Shadow（低い・浮いた・いちばん上の 3 段） */
+    --shadow-1: 0 1px 2px color-mix(in oklab, var(--shadow-ink) 7%, transparent);
+    --shadow-2:
+      0 1px 2px color-mix(in oklab, var(--shadow-ink) 6%, transparent),
+      0 8px 24px -8px color-mix(in oklab, var(--shadow-ink) 16%, transparent);
+    --shadow-3:
+      0 2px 6px color-mix(in oklab, var(--shadow-ink) 8%, transparent),
+      0 24px 64px -16px color-mix(in oklab, var(--shadow-ink) 34%, transparent);
+
+    /* Radius（4 段と丸） */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --radius-xl: 24px;
     /* 手順の番号の丸 */
     --radius-full: 999px;
 
     /* Motion */
-    --duration-fast: 140ms;
+    --duration-fast: 160ms;
+    --duration-base: 280ms;
+    --duration-slow: 420ms;
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
     /*
      * Type scale（4 段とページの見出し、数字を大きく出す 2 段）。太さは 400 と 600 の 2 つだけにする。
      * iPhone のヒラギノは W3 と W6 の 2 段なので、550 は 600 と同じに見えていた。
      */
+    /* スマホの下のナビの字だけに使う */
+    --text-2xs: 0.72rem;
     --text-xs: 0.82rem;
     --text-sm: 0.88rem;
     --text-base: 1rem;
     --text-lg: 1.2rem;
+    --text-xl: clamp(1.3rem, 2vw, 1.5rem);
     /* 日付の札の日付と、日程の「4Q」「あと何日」（ADR 0010） */
-    --text-date: clamp(1.6rem, 2.4vw, 1.95rem);
-    --text-hero: clamp(2.4rem, 4vw, 3rem);
-    --font-size-page-title: clamp(1.5rem, 3vw, 1.95rem);
+    --text-date: clamp(1.65rem, 2.6vw, 2.1rem);
+    --text-hero: clamp(2.5rem, 5vw, 3.6rem);
+    --font-size-page-title: clamp(1.75rem, 3.4vw, 2.4rem);
 
     /* Measure & Rhythm（teduryu-web と同じ。16px で 1 行およそ 39 字） */
     --measure-layout: 39rem;
     /* ページ全体の枠（ADR 0002）。文章は --measure-layout のまま、表・一覧・地図だけがここまで広がる。 */
-    --measure-wide: 70rem;
-    /* PC 幅で左に置く 6 つの話題の列（ADR 0009） */
-    --rail: 7.5rem;
+    --measure-wide: 66rem;
+    /* PC 幅で左に置く、サイト名・検索・ナビの列（ADR 0011） */
+    --rail: 15.5rem;
     --gutter: clamp(1.25rem, 5vw, 2.5rem);
     --space-section: clamp(2.5rem, 5.5vw, 3.75rem);
   }
@@ -83,17 +111,28 @@
    */
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg-canvas: oklch(0.18 0.005 260);
-      --bg-subtle: oklch(0.235 0.006 260);
-      --bg-elevated: oklch(0.27 0.006 260);
+      --bg-canvas: oklch(0.165 0.012 264);
+      --bg-subtle: oklch(0.265 0.014 264);
+      --bg-elevated: oklch(0.215 0.013 264);
+      --bg-glass: oklch(0.19 0.012 264 / 0.78);
 
-      --fg-primary: oklch(0.93 0.004 260);
-      --fg-secondary: oklch(0.8 0.006 260);
-      --fg-muted: oklch(0.68 0.006 260);
+      --fg-primary: oklch(0.95 0.005 264);
+      --fg-secondary: oklch(0.8 0.012 264);
+      --fg-muted: oklch(0.7 0.014 264);
 
-      --border-subtle: oklch(0.3 0.006 260);
-      --border-strong: oklch(0.47 0.008 260);
-      --accent: oklch(0.77 0.11 255);
+      --border-subtle: oklch(0.3 0.014 264);
+      --border-strong: oklch(0.43 0.018 264);
+      --accent: oklch(0.77 0.12 264);
+      --accent-soft: oklch(0.29 0.06 264);
+      --on-accent: oklch(0.17 0.03 264);
+
+      --topic-home: oklch(0.76 0.12 264);
+      --topic-schedule: oklch(0.74 0.15 22);
+      --topic-registration: oklch(0.8 0.13 72);
+      --topic-classes: oklch(0.78 0.14 155);
+      --topic-exams: oklch(0.76 0.12 264);
+      --topic-grades: oklch(0.76 0.14 305);
+      --topic-places: oklch(0.79 0.1 205);
 
       --notice-bg: oklch(0.26 0.04 75);
       --notice-fg: oklch(0.89 0.08 85);

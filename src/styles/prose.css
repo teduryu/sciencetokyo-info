@@ -6,19 +6,19 @@
   }
 
   .prose h1 {
+    margin-bottom: 0.25rem;
     font-size: var(--font-size-page-title);
+    line-height: 1.2;
   }
 
   .prose h2 {
     margin-top: var(--space-section);
-    font-size: var(--text-lg);
-    scroll-margin-top: 1rem;
+    font-size: var(--text-xl);
   }
 
   .prose h3 {
     margin-top: 1.5rem;
     font-size: var(--text-base);
-    scroll-margin-top: 1rem;
   }
 
   .prose p,

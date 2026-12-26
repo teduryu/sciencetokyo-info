@@ -20,7 +20,7 @@ const { segments, labels, marker, label } = Astro.props;
 <svg class="term-bar" role="img" aria-label={label} width="100%" height="44">
   {
     segments.map((s) => (
-      <rect class={`seg seg-${s.kind}`} x={`${s.x}%`} y="4" width={`${s.width}%`} height="12" />
+      <rect class={`seg seg-${s.kind}`} x={`${s.x}%`} y="4" width={`${s.width}%`} height="12" rx="3" />
     ))
   }
   <rect
@@ -50,7 +50,7 @@ const { segments, labels, marker, label } = Astro.props;
   }
 
   .seg-class {
-    fill: color-mix(in oklab, var(--accent) 38%, var(--bg-canvas));
+    fill: color-mix(in oklab, var(--accent) 34%, var(--bg-elevated));
   }
 
   .seg-exam {
@@ -63,7 +63,7 @@ const { segments, labels, marker, label } = Astro.props;
 
   .now {
     fill: var(--marker);
-    stroke: var(--bg-canvas);
+    stroke: var(--bg-elevated);
     stroke-width: 2px;
     paint-order: stroke;
   }

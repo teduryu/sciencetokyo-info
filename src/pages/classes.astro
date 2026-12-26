@@ -1,22 +1,32 @@
 ---
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
 import Periods from '../components/Periods.astro';
 import { loadGuide } from '../data/guide';
 import { loadPeriods } from '../data/periods';
+import { loadSiteYears } from '../data/site-year';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { tokyoDate } from '../lib/dates';
+import { tokyoDate, weekdayIndex } from '../lib/dates';
+import { dayStatuses } from '../lib/today';
 
 const { source } = loadPeriods();
+const today = tokyoDate(new Date());
+const { current, next } = loadSiteYears(today);
+const calendars = [current, next].flatMap((y) => (y ? [y.calendar] : []));
+// 毎日作り直すので、少し先までで足りる。日曜は授業がない。
+const openDays = dayStatuses(today, 45, calendars)
+  .filter((d) => d.kind !== 'off' && d.kind !== 'break' && weekdayIndex(d.date) !== 0)
+  .map((d) => d.date);
 ---
 
 <BaseLayout wide title={t.classes.title} description={t.classes.description}>
   <article class="prose">
-    <h1>{t.classes.title}</h1>
+    <PageTitle topic="classes" />
 
     <section class="periods" aria-labelledby="periods">
       <h2 id="periods">{t.classes.periodsHeading}</h2>
-      <Periods />
+      <Periods openDays={openDays} />
       <p class="meta">
         {t.classes.saturday}
         <a href={source.url} rel="noopener noreferrer">{source.title}</a>（{t.guide.checkedOn(
@@ -25,7 +35,7 @@ const { source } = loadPeriods();
       </p>
     </section>
 
-    <Guide sections={loadGuide().topics.classes} today={tokyoDate(new Date())} />
+    <Guide sections={loadGuide().topics.classes} today={today} />
   </article>
 </BaseLayout>
 

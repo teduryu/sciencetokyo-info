@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ExamLike } from '../../src/lib/exams';
 import type { TopicKey } from '../../src/lib/routes';
 import { buildSchedule, type CalendarInput, type DeadlineInput } from '../../src/lib/schedule';
-import { normalize, parseQuery, search } from '../../src/lib/search';
+import { highlight, inScope, normalize, parseQuery, search } from '../../src/lib/search';
 import { buildSearchIndex } from '../../src/lib/search-index';
 
 const read = (p: string) => JSON.parse(fs.readFileSync(path.resolve(process.cwd(), p), 'utf8'));
@@ -155,5 +155,27 @@ describe('検索の答え', () => {
   it('見つからないときは空、空の入力も空', () => {
     expect(find('ぬりかべ妖怪図鑑')).toEqual({ groups: [] });
     expect(find('   ')).toEqual({ groups: [] });
+  });
+});
+
+describe('検索の窓', () => {
+  it('種類で絞る。教室・建物・店は「場所」にまとまる', () => {
+    const room = { t: 'W9-323', u: '/', k: 'room' as const };
+    expect(inScope(room, 'place')).toBe(true);
+    expect(inScope(room, 'all')).toBe(true);
+    expect(inScope(room, 'exam')).toBe(false);
+  });
+
+  it('題の中の、打った語と同じところを切り分ける', () => {
+    expect(highlight('4Q の期末試験', '期末')).toEqual([
+      { text: '4Q の', hit: false },
+      { text: '期末', hit: true },
+      { text: '試験', hit: false },
+    ]);
+    expect(highlight('W9-323', 'w9')).toEqual([
+      { text: 'W9', hit: true },
+      { text: '-323', hit: false },
+    ]);
+    expect(highlight('本館', '南館')).toEqual([{ text: '本館', hit: false }]);
   });
 });

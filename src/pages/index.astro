@@ -1,7 +1,6 @@
 ---
 import Icon from '../components/Icon.astro';
-import Search from '../components/Search.astro';
-import SearchResults from '../components/SearchResults.astro';
+import SearchTrigger from '../components/SearchTrigger.astro';
 import { loadGuide } from '../data/guide';
 import { warnStaleSources } from '../data/stale-log';
 import { t } from '../i18n';
@@ -27,19 +26,16 @@ const { portals } = loadGuide();
 
 <BaseLayout wide>
   <div class="home-page">
-    <section aria-labelledby="find">
+    <section class="find" aria-labelledby="find">
       <h2 id="find">{t.home.heading}</h2>
-      <div class="find">
-        <Search large />
-        <SearchResults />
-      </div>
+      <SearchTrigger large />
       <ul class="entrances">
         {
           entrances.map(({ topic, links }) => (
-            <li class="entrance">
+            <li class="entrance" data-topic={topic}>
               <h3>
                 <a href={ROUTES[topic]}>
-                  <span class="mark">
+                  <span class="topic-mark">
                     <Icon name={topic} />
                   </span>
                   {t.nav[topic]}
@@ -80,22 +76,29 @@ const { portals } = loadGuide();
 <style>
   .home-page {
     display: grid;
-    gap: 2.25rem;
+    gap: 2.5rem;
   }
 
   section {
     display: grid;
-    gap: 0.8rem;
+    gap: 0.9rem;
     align-content: start;
     min-width: 0;
   }
 
+  .find {
+    gap: 1.25rem;
+  }
+
   h2 {
-    font-size: var(--font-size-page-title);
+    font-size: var(--text-hero);
+    line-height: 1.2;
+    letter-spacing: -0.05em;
   }
 
   h2.small {
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
+    letter-spacing: -0.02em;
   }
 
   ul {
@@ -104,44 +107,55 @@ const { portals } = loadGuide();
     list-style: none;
   }
 
-  .find {
-    min-width: 0;
-    margin-bottom: 0.6rem;
-  }
-
   .entrances {
     display: grid;
-    gap: 0.7rem;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
   }
 
   .entrance {
+    position: relative;
     display: grid;
-    gap: 0.6rem;
+    gap: 0.75rem;
     align-content: start;
-    padding: 0.8rem 0.9rem 0.9rem;
-    border: 1px solid var(--border-subtle);
+    padding: 1rem 1.1rem 1.15rem;
     border-radius: var(--radius-lg);
     background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) ease;
   }
 
   h3 {
-    font-size: var(--text-lg);
+    font-size: var(--text-xl);
   }
 
   h3 a {
     display: flex;
-    gap: 0.65rem;
+    gap: 0.8rem;
     align-items: center;
   }
 
-  .mark {
-    display: grid;
-    place-items: center;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: var(--radius-md);
-    background-color: color-mix(in oklab, var(--accent) 12%, var(--bg-elevated));
-    color: var(--accent);
+  /* カードのどこを押しても、その話題のページへ進む。中の小さなリンクは、その上に置く。 */
+  h3 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-lg);
+  }
+
+  h3 a:focus-visible {
+    outline: none;
+  }
+
+  h3 a:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .topic-mark {
+    transition: transform var(--duration-base) var(--ease-out);
   }
 
   .links {
@@ -151,36 +165,54 @@ const { portals } = loadGuide();
   }
 
   .links a {
+    position: relative;
     display: block;
-    padding: 0.4rem 0.7rem;
-    border-radius: var(--radius-md);
-    background-color: var(--bg-subtle);
+    padding: 0.42rem 0.9rem;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-canvas);
+    color: var(--fg-secondary);
     font-size: var(--text-sm);
     font-weight: 600;
+    transition:
+      background-color var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  .links a:active {
+    transform: scale(0.95);
   }
 
   .systems {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0.6rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
   }
 
   .systems a {
     display: grid;
     align-content: start;
     height: 100%;
-    padding: 0.7rem 0.75rem;
-    border: 1px solid var(--accent);
+    padding: 0.9rem 1rem 1rem;
     border-radius: var(--radius-lg);
-    background-color: var(--bg-elevated);
+    background-color: var(--accent-soft);
+    transition:
+      transform var(--duration-base) var(--ease-out),
+      box-shadow var(--duration-base) ease;
+  }
+
+  .systems a:active {
+    transform: scale(0.98);
   }
 
   .systems b {
     color: var(--accent);
     font-weight: 600;
+  }
+
+  .systems b::after {
+    content: ' ↗';
+    font-weight: 400;
   }
 
   .systems span {
@@ -196,41 +228,57 @@ const { portals } = loadGuide();
   }
 
   @media (hover: hover) {
-    h3 a:hover,
-    .links a:hover,
-    .systems a:hover b {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
+    .entrance:hover,
+    .systems a:hover {
+      box-shadow: var(--shadow-2);
+      transform: translateY(-3px);
+    }
+
+    .entrance:hover .topic-mark {
+      transform: scale(1.08) rotate(-3deg);
+    }
+
+    .links a:hover {
+      background-color: color-mix(in oklab, var(--topic) 14%, var(--bg-elevated));
+      color: var(--fg-primary);
     }
   }
 
-  @media (min-width: 34rem) and (max-width: 55.99rem) {
+  @media (min-width: 34rem) {
     .entrances {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
-  @media (min-width: 56rem) {
+  @media (min-width: 72rem) {
     .home-page {
-      gap: 2.75rem;
+      gap: 3rem;
+    }
+
+    .find {
+      gap: 1.5rem;
     }
 
     .entrances {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.9rem;
+      gap: 1rem;
     }
 
     .entrance {
-      gap: 0.8rem;
-      padding: 1.1rem 1.2rem 1.25rem;
+      gap: 1rem;
+      padding: 1.4rem 1.4rem 1.5rem;
     }
 
     .systems {
-      gap: 0.9rem;
+      gap: 1rem;
     }
 
     .systems a {
-      padding: 0.85rem 1.2rem;
+      padding: 1.1rem 1.4rem 1.2rem;
+    }
+
+    .systems b {
+      font-size: var(--text-lg);
     }
 
     .systems span {

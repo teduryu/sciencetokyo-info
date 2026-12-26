@@ -1,6 +1,7 @@
 ---
 import DateTiles from '../components/DateTiles.astro';
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
 import { loadGuide } from '../data/guide';
 import { registrationYear } from '../data/site-year';
 import { t } from '../i18n';
@@ -17,7 +18,7 @@ const cards = registrationCards(deadlines, today);
 
 <BaseLayout wide title={t.registration.title} description={t.registration.description}>
   <article class="prose">
-    <h1>{t.registration.title}</h1>
+    <PageTitle topic="registration" />
 
     {
       cards.length > 0 && (

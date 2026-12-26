@@ -1,5 +1,6 @@
 ---
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
 import { loadGuide } from '../data/guide';
 import { t } from '../i18n';
 import BaseLayout from '../layouts/BaseLayout.astro';
@@ -10,7 +11,7 @@ const { grades } = loadGuide().topics;
 
 <BaseLayout wide title={t.grades.title} description={t.grades.description}>
   <article class="prose">
-    <h1>{t.grades.title}</h1>
+    <PageTitle topic="grades" />
     <Guide sections={grades} today={tokyoDate(new Date())} />
   </article>
 </BaseLayout>

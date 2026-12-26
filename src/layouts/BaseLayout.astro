@@ -2,8 +2,8 @@
 import '../styles/main.css';
 import Icon from '../components/Icon.astro';
 import ReportFooter from '../components/ReportFooter.astro';
-import Search from '../components/Search.astro';
-import SearchResults from '../components/SearchResults.astro';
+import SearchDialog from '../components/SearchDialog.astro';
+import SearchTrigger from '../components/SearchTrigger.astro';
 import { PALETTE } from '../config/palette';
 import { SITE } from '../config/site';
 import { t } from '../i18n';
@@ -35,7 +35,7 @@ const active = isHome ? 'home' : current;
 <html lang={SITE.lang}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
@@ -53,49 +53,64 @@ const active = isHome ? 'home' : current;
   </head>
   <body>
     <a class="skip" href="#main">{t.skipToMain}</a>
-    <header class="site-top">
-      <div class="shell">
-        <div class="top-bar">
+    <div class="app">
+      {/* PC 幅では左の 1 列。スマホ幅では、上のヘッダーと下のナビに分かれる。 */}
+      <div class="side">
+        <header class="site-top">
           <div class="site-brand">
-            {isHome ? (
-              <h1 class="site-name">{t.siteName}</h1>
-            ) : (
-              <a class="site-name" href={ROUTES.home}>{t.siteName}</a>
-            )}
+            {
+              isHome ? (
+                <h1 class="site-name">{t.siteName}</h1>
+              ) : (
+                <a class="site-name" href={ROUTES.home}>
+                  {t.siteName}
+                </a>
+              )
+            }
             <a class="unofficial-badge" data-unofficial href={ROUTES.about}>{t.unofficial.badge}</a>
           </div>
-          {/* ホームでは、検索を入口の先頭に大きく置く（pages/index.astro）。 */}
-          {!isHome && <Search topic={current} />}
-        </div>
-        {!isHome && <SearchResults />}
+          <SearchTrigger topic={current} />
+        </header>
+        <nav class="site-nav" aria-label={t.navLabel}>
+          <ul>
+            {
+              NAV.map((key) => (
+                <li data-topic={key}>
+                  <a href={ROUTES[key]} aria-current={active === key ? 'page' : undefined}>
+                    {active === key && <span class="pill" />}
+                    <span class="item">
+                      <Icon name={key} />
+                      {t.nav[key]}
+                    </span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
       </div>
-    </header>
-    <div class="shell frame">
-      <nav class="site-nav" aria-label={t.navLabel}>
-        <ul>
-          {NAV.map((key) => (
-            <li>
-              <a href={ROUTES[key]} aria-current={active === key ? 'page' : undefined}>
-                <Icon name={key} />
-                {t.nav[key]}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
-      <main id="main" class:list={['site-main', wide ? 'wide' : 'narrow']}>
-        <slot />
-      </main>
+      <div class="content">
+        <main id="main" class:list={['shell site-main', wide ? 'wide' : 'narrow']}>
+          <slot />
+        </main>
+        <ReportFooter />
+      </div>
     </div>
-    <ReportFooter />
+    <SearchDialog topic={current} />
+    <p class="toast" data-toast role="status"></p>
+    <noscript><p class="no-script">{t.search.noScript}</p></noscript>
   </body>
 </html>
+
+<script>
+  import '../scripts/ui';
+</script>
 
 <style>
   .skip {
     position: absolute;
     inset: 0 auto auto 0;
-    z-index: 20;
+    z-index: 40;
     padding: 0.5rem 1rem;
     background-color: var(--bg-elevated);
     color: var(--accent);
@@ -109,172 +124,157 @@ const active = isHome ? 'home' : current;
     clip-path: inset(50%);
   }
 
-  .site-top {
-    padding-block: clamp(0.5rem, 2vw, 1rem) 0;
+  .side {
+    display: contents;
   }
 
-  .top-bar {
-    display: grid;
-    gap: 0.35rem 2rem;
+  /* スマホ幅：ヘッダーは上に留め、下の本文を透かす。 */
+  .site-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    display: flex;
+    gap: 0.75rem;
     align-items: center;
+    justify-content: space-between;
+    padding: calc(0.5rem + env(safe-area-inset-top)) var(--gutter) 0.5rem;
+    background-color: var(--bg-glass);
+    backdrop-filter: blur(18px) saturate(1.6);
+    view-transition-name: top;
   }
 
   .site-brand {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.5rem;
     align-items: center;
+    min-width: 0;
   }
 
   .site-name {
-    padding-block: 0.5rem;
     font-size: var(--text-base);
     font-weight: 600;
-    letter-spacing: normal;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
     color: var(--fg-primary);
-    transition: color var(--duration-fast) ease;
-  }
-
-  a.site-name:active {
-    color: var(--accent);
-  }
-
-  @media (hover: hover) {
-    a.site-name:hover {
-      color: var(--accent);
-    }
   }
 
   .unofficial-badge {
-    display: inline-block;
-    padding: 0.05rem 0.45rem;
-    border: 1px solid var(--notice-border);
-    border-radius: var(--radius-sm);
+    flex: none;
+    padding: 0.05rem 0.55rem;
+    border-radius: var(--radius-full);
     background-color: var(--notice-bg);
     color: var(--notice-fg);
     font-size: var(--text-xs);
     font-weight: 600;
-    line-height: 1.5;
-    text-decoration: none;
+    line-height: 1.6;
     white-space: nowrap;
-    transition: border-color var(--duration-fast) ease;
   }
 
-  .unofficial-badge:active {
-    border-color: var(--notice-fg);
-  }
-
-  @media (hover: hover) {
-    .unofficial-badge:hover {
-      border-color: var(--notice-fg);
-    }
-  }
-
-  /* スマホ幅：ホームと 6 つの話題を画面の下に固定し、どこまで読んでも 1 回で移れるようにする。 */
+  /* スマホ幅：ホームと 6 つの話題を画面の下に浮かべ、どこまで読んでも 1 回で移れるようにする。 */
   .site-nav {
     position: fixed;
     inset: auto 0 0;
-    z-index: 10;
-    border-top: 1px solid var(--border-subtle);
-    background-color: var(--bg-elevated);
+    z-index: 20;
+    width: min(100% - 1rem, 34rem);
+    margin: 0 auto calc(0.5rem + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl);
+    background-color: var(--bg-glass);
+    box-shadow: var(--shadow-3);
+    backdrop-filter: blur(18px) saturate(1.6);
+    view-transition-name: nav;
   }
 
   .site-nav ul {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
-    max-width: 36rem;
-    margin: 0 auto;
-    padding: 0;
+    margin: 0;
+    padding: 0.3rem;
     list-style: none;
   }
 
   .site-nav a {
-    display: grid;
-    gap: 0.1rem;
-    justify-items: center;
-    padding: 0.4rem 0.1rem 0.45rem;
-    border-top: 2px solid transparent;
+    position: relative;
+    display: block;
+    border-radius: var(--radius-lg);
     color: var(--fg-secondary);
-    font-size: var(--text-xs);
-    line-height: 1.5;
+    font-size: var(--text-2xs);
+    line-height: 1.6;
     white-space: nowrap;
-    transition: color var(--duration-fast) ease;
+    transition:
+      color var(--duration-fast) ease,
+      background-color var(--duration-fast) ease,
+      transform var(--duration-fast) var(--ease-out);
   }
 
-  .site-nav a[aria-current='page'] {
-    border-top-color: var(--accent);
-    color: var(--accent);
-    font-weight: 600;
+  .item {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    padding: 0.4rem 0 0.3rem;
   }
 
   .site-nav a:active {
-    color: var(--accent);
+    transform: scale(0.94);
   }
 
-  @media (hover: hover) {
-    .site-nav a:hover {
-      color: var(--accent);
-    }
+  .site-nav a[aria-current='page'] {
+    color: var(--fg-primary);
+    font-weight: 600;
   }
 
-  .frame {
-    flex: 1;
+  .site-nav a[aria-current='page'] :global(.icon) {
+    color: var(--topic);
   }
 
-  /*
-   * PC 幅：左にホームと 6 つの話題、右に開いたページ（ADR 0010）。
-   */
-  @media (min-width: 56rem) {
-    .top-bar {
-      grid-template-columns: minmax(0, 1fr) minmax(20rem, 26rem);
-    }
-
-    .frame {
-      display: grid;
-      grid-template-columns: var(--rail) minmax(0, 1fr);
-      gap: 2.5rem;
-    }
-
-    .site-nav {
-      position: sticky;
-      inset: 1.5rem auto auto;
-      align-self: start;
-      margin-top: clamp(1.5rem, 4vw, 2.5rem);
-      border-top: 0;
-      background: none;
-    }
-
-    .site-nav ul {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0.15rem;
-      max-width: none;
-    }
-
-    .site-nav a {
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 0.6rem;
-      align-items: center;
-      justify-items: start;
-      padding: 0.45rem 0.7rem;
-      border-top: 0;
-      border-radius: var(--radius-md);
-      font-size: var(--text-base);
-    }
-
-    .site-nav a[aria-current='page'] {
-      background-color: var(--accent);
-      color: var(--bg-canvas);
-    }
+  /* いまいるページの地。ページを移ると、前の場所からすべって動く（字は地より上に描く）。 */
+  .pill {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: color-mix(in oklab, var(--topic) 14%, var(--bg-elevated));
+    view-transition-name: nav-pill;
   }
 
-  @media print {
-    .site-nav,
-    .skip {
-      display: none;
-    }
+  [data-topic='home'] .item {
+    view-transition-name: nav-home;
   }
 
-  /* 文章のページは 1 行およそ 39 字のまま、枠の左に寄せる（ナビと左端をそろえる） */
+  [data-topic='schedule'] .item {
+    view-transition-name: nav-schedule;
+  }
+
+  [data-topic='registration'] .item {
+    view-transition-name: nav-registration;
+  }
+
+  [data-topic='classes'] .item {
+    view-transition-name: nav-classes;
+  }
+
+  [data-topic='exams'] .item {
+    view-transition-name: nav-exams;
+  }
+
+  [data-topic='grades'] .item {
+    view-transition-name: nav-grades;
+  }
+
+  [data-topic='places'] .item {
+    view-transition-name: nav-places;
+  }
+
+  .site-main {
+    padding-block: 1.25rem 3rem;
+    view-transition-name: page;
+  }
+
+  /* 下に浮いたナビの分を空ける */
+  .content {
+    min-width: 0;
+    padding-bottom: calc(5rem + env(safe-area-inset-bottom));
+  }
+
+  /* 文章のページは 1 行およそ 39 字に収める */
   .site-main.narrow > :global(*) {
     max-width: var(--measure-layout);
   }
@@ -284,8 +284,143 @@ const active = isHome ? 'home' : current;
     max-width: var(--measure-layout);
   }
 
-  .site-main {
-    min-width: 0;
-    padding-block: clamp(1.5rem, 4vw, 2.5rem) clamp(3rem, 6vw, 4.5rem);
+  /* 操作の結果を短く知らせる（リンクをコピーしたとき など） */
+  .toast {
+    position: fixed;
+    inset: auto 0 6.5rem;
+    z-index: 50;
+    width: fit-content;
+    margin-inline: auto;
+    padding: 0.6rem 1.2rem;
+    border-radius: var(--radius-full);
+    background-color: var(--fg-primary);
+    box-shadow: var(--shadow-3);
+    color: var(--bg-elevated);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(0.75rem);
+    transition:
+      opacity var(--duration-base) ease,
+      transform var(--duration-base) var(--ease-out);
+  }
+
+  .toast.shown {
+    opacity: 1;
+    transform: none;
+  }
+
+  .toast:empty {
+    display: none;
+  }
+
+  .no-script {
+    padding: 1rem var(--gutter);
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+  }
+
+  /* PC 幅：左にサイト名・検索・ナビ、右に開いたページ（ADR 0011）。 */
+  @media (min-width: 56rem) {
+    .app {
+      display: grid;
+      grid-template-columns: var(--rail) minmax(0, 1fr);
+    }
+
+    .side {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      height: 100dvh;
+      padding: 1.5rem 0.9rem;
+      border-inline-end: 1px solid var(--border-subtle);
+      overflow-y: auto;
+      view-transition-name: side;
+    }
+
+    .site-top {
+      position: static;
+      display: grid;
+      gap: 1rem;
+      padding: 0;
+      background: none;
+      backdrop-filter: none;
+      view-transition-name: none;
+    }
+
+    .site-brand {
+      flex-wrap: wrap;
+      gap: 0.4rem 0.6rem;
+      padding-inline: 0.7rem;
+    }
+
+    .site-name {
+      max-width: 8.5rem;
+      font-size: var(--text-lg);
+    }
+
+    .site-nav {
+      position: static;
+      width: auto;
+      margin: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      backdrop-filter: none;
+      view-transition-name: none;
+    }
+
+    .site-nav ul {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.15rem;
+      padding: 0;
+    }
+
+    .site-nav a {
+      border-radius: var(--radius-md);
+      font-size: var(--text-base);
+    }
+
+    .item {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.75rem;
+      align-items: center;
+      justify-items: start;
+      padding: 0.6rem 0.8rem;
+    }
+
+    .content {
+      padding-bottom: 0;
+    }
+
+    .site-main {
+      min-height: calc(100dvh - 6rem);
+      padding-block: 2.75rem 4rem;
+    }
+
+    .toast {
+      inset-block-end: 2rem;
+    }
+  }
+
+  @media (hover: hover) {
+    .site-nav a:not([aria-current]):hover {
+      background-color: var(--bg-subtle);
+      color: var(--fg-primary);
+    }
+
+    .site-nav a:not([aria-current]):hover :global(.icon) {
+      color: var(--topic);
+    }
+  }
+
+  @media print {
+    .side,
+    .skip {
+      display: none;
+    }
   }
 </style>

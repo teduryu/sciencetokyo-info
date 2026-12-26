@@ -1,18 +1,22 @@
 @layer base {
-  /* スマホ幅では、画面の下に固定したナビ（BaseLayout）の分だけ、飛び先と文末を空ける。 */
+  /* スマホ幅では、上のヘッダーと下のナビ（BaseLayout）の分だけ、飛び先と文末を空ける。 */
   html {
-    scroll-padding-block: 1rem 4.5rem;
+    scroll-padding-block: 4.75rem 6rem;
   }
 
-  @media (max-width: 55.99rem) {
-    body {
-      padding-bottom: 3.5rem;
+  @media (min-width: 56rem) {
+    html {
+      scroll-padding-block: 1.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
     }
   }
 
   body {
-    display: flex;
-    flex-direction: column;
     background-color: var(--bg-canvas);
     color: var(--fg-primary);
     font-family: var(--font-sans);
@@ -33,7 +37,7 @@
   h4 {
     color: var(--fg-primary);
     line-height: 1.32;
-    letter-spacing: -0.025em;
+    letter-spacing: -0.03em;
     font-weight: 600;
     text-wrap: balance;
     font-feature-settings: "palt";
@@ -58,5 +62,53 @@
   .shell {
     width: min(100% - (var(--gutter) * 2), var(--measure-wide));
     margin-inline: auto;
+  }
+
+  ::selection {
+    background-color: color-mix(in oklab, var(--accent) 24%, transparent);
+  }
+}
+
+/*
+ * ページの切り替え（ADR 0011）。対応するブラウザでは、左の列と下のナビは動かさず、本文だけが入れ替わる。
+ * 対応していなければ、ふつうに切り替わる。
+ */
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(*) {
+    animation-duration: var(--duration-base);
+    animation-timing-function: var(--ease-out);
+  }
+
+  ::view-transition-old(page) {
+    animation: page-out var(--duration-fast) ease both;
+  }
+
+  ::view-transition-new(page) {
+    animation: page-in var(--duration-slow) var(--ease-out) both;
+  }
+
+  @keyframes page-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

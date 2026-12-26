@@ -1,0 +1,125 @@
+---
+/** 検索の窓（SearchDialog）を開くボタン。ヘッダーでは小さく、ホームでは大きな欄の形で置く。 */
+import { t } from '../i18n';
+import type { TopicKey } from '../lib/routes';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** いま開いている話題。欄の例を話題に合わせる。 */
+  topic?: TopicKey | undefined;
+  /** 大きな欄の形にする（ホーム）。 */
+  large?: boolean;
+}
+
+const { topic, large = false } = Astro.props;
+---
+
+<button
+  type="button"
+  class:list={['trigger', { large }]}
+  data-open-search
+  aria-label={t.search.label}
+  aria-haspopup="dialog"
+>
+  <Icon name="search" />
+  <span class="hint">{large ? t.search.placeholders[topic ?? 'home'] : t.search.button}</span>
+  <kbd data-search-key aria-hidden="true"></kbd>
+</button>
+
+<style>
+  .trigger {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--fg-secondary);
+    cursor: pointer;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) ease,
+      color var(--duration-fast) ease;
+  }
+
+  .trigger:active {
+    transform: scale(0.97);
+  }
+
+  .hint,
+  kbd {
+    display: none;
+  }
+
+  kbd {
+    padding: 0.05rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--bg-subtle);
+    color: var(--fg-muted);
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  kbd:empty {
+    visibility: hidden;
+  }
+
+  .large {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.85rem;
+    justify-items: start;
+    width: 100%;
+    height: 4rem;
+    padding-inline: 1.4rem;
+    box-shadow: var(--shadow-2);
+    color: var(--accent);
+  }
+
+  .large .hint {
+    display: block;
+    overflow: hidden;
+    max-width: 100%;
+    color: var(--fg-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .trigger:hover {
+      box-shadow: var(--shadow-2);
+      color: var(--accent);
+    }
+
+    .large:hover {
+      box-shadow: var(--shadow-3);
+    }
+  }
+
+  @media (min-width: 56rem) {
+    .trigger {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      gap: 0.65rem;
+      justify-items: start;
+      width: 100%;
+      padding-inline: 0.8rem;
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+    }
+
+    .hint,
+    kbd {
+      display: block;
+    }
+
+    .large {
+      height: 4.25rem;
+      padding-inline: 1.5rem;
+      border-radius: var(--radius-full);
+      font-size: var(--text-lg);
+    }
+  }
+</style>

@@ -1,6 +1,7 @@
 ---
 import DateTiles from '../components/DateTiles.astro';
 import Guide from '../components/Guide.astro';
+import PageTitle from '../components/PageTitle.astro';
 import QuarterExams from '../components/QuarterExams.astro';
 import { loadExamQuarters, type QuarterData } from '../data/exam-quarters';
 import { loadGuide } from '../data/guide';
@@ -49,7 +50,7 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
 
 <BaseLayout wide title={t.exams.title} description={t.exams.description}>
   <article class="prose">
-    <h1>{t.exams.title}</h1>
+    <PageTitle topic="exams" />
 
     {
       pending && thisYear && currentQuarter && (
@@ -130,33 +131,46 @@ const label = (q: QuarterData) => `${q.year}年度 ${q.quarter}`;
   }
 
   .older-quarter {
-    margin-top: 1.25rem;
+    margin-top: 0;
   }
 
   .older-quarter > summary {
-    display: inline-flex;
-    gap: 0.5rem;
-    align-items: baseline;
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
     cursor: pointer;
     list-style: none;
     font-weight: 600;
-    color: var(--fg-secondary);
+    transition: box-shadow var(--duration-base) ease;
   }
 
   .older-quarter > summary::-webkit-details-marker {
     display: none;
   }
 
-  /* 日のカードと同じ印で、開けることを示す */
-  .older-quarter > summary::before {
-    content: '▸';
-    font-size: var(--text-sm);
-    color: var(--fg-muted);
-    transition: transform var(--duration-fast) ease;
+  .older-quarter > summary::after {
+    content: '';
+    width: 0.5rem;
+    height: 0.5rem;
+    margin: -0.25rem 0.35rem 0 auto;
+    border: solid var(--fg-muted);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform var(--duration-base) var(--ease-out);
   }
 
-  .older-quarter[open] > summary::before {
-    transform: rotate(90deg);
+  .older-quarter[open] > summary::after {
+    transform: translateY(0.25rem) rotate(-135deg);
+  }
+
+  @media (hover: hover) {
+    .older-quarter > summary:hover {
+      box-shadow: var(--shadow-2);
+    }
   }
 
   .toggle-count {

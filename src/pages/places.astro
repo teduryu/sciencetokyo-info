@@ -1,5 +1,7 @@
 ---
 import CampusMap from '../components/CampusMap.astro';
+import Icon from '../components/Icon.astro';
+import PageTitle from '../components/PageTitle.astro';
 import { loadCampusMap, loadIndex, loadRooms, loadYears } from '../data/isct-data';
 import { loadMapBackground } from '../data/map-background';
 import { loadPlaceList } from '../data/place-list';
@@ -63,15 +65,16 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 <BaseLayout wide title={t.places.title} description={t.places.description}>
   <link rel="stylesheet" href={PLACES_MAP_CSS} />
   <article class="prose">
-    <h1>{t.places.title}</h1>
+    <PageTitle topic="places" />
 
     {/*
       キャンパスは 1 つだけ出す。飛び先（キャンパス・建物・教室）のあるキャンパスが出て、
       飛び先がなければ最初の大岡山を出す（:target だけで切り替え、JS は使わない）。
     */}
     <div class="campuses">
+      <div class="places-bar">
       <nav aria-label={t.places.campusNavLabel} class="campus-nav">
-        <ul>
+        <ul class="segments">
           {campuses.map((c) => (
             <li>
               <a href={`#${c.key}`} class={`to-${c.key}`}>{c.name}</a>
@@ -82,6 +85,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
           </li>
         </ul>
       </nav>
+        <button type="button" class="find-room" data-open-search="place">
+          <Icon name="search" />
+          {t.places.findRoom}
+        </button>
+      </div>
 
       {
         campuses.map((c) => (
@@ -92,7 +100,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
               「選んだ欄 ~ 地図の建物」の兄弟の関係で、選んだ建物に色を付けるため（CampusMap）。
               建物の欄には教室ごとの大きな見出しがあり、飛び先の教室の分だけが出る。
             */}
-            <div class="campus-layout">
+            <div class="campus-layout" data-campus-layout>
               {c.panels.map((b) => (
                 <>
                   <section
@@ -259,27 +267,44 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     color: var(--fg-secondary);
   }
 
-  .campus-nav ul {
+  .places-bar {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
   }
 
-  .campus-nav a {
-    display: inline-block;
-    padding: 0.25rem 0.7rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    background-color: var(--bg-canvas);
-    color: var(--fg-secondary);
+  .campus-nav {
+    max-width: 100%;
+  }
+
+  .find-room {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    min-height: 2.9rem;
+    padding: 0.3rem 1.2rem 0.3rem 0.9rem;
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--accent);
+    color: var(--on-accent);
     font-size: var(--text-sm);
-    text-decoration: none;
+    font-weight: 600;
+    cursor: pointer;
     transition:
-      border-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
+      transform var(--duration-fast) var(--ease-out),
+      box-shadow var(--duration-fast) ease;
+  }
+
+  .find-room:active {
+    transform: scale(0.97);
+  }
+
+  @media (hover: hover) {
+    .find-room:hover {
+      box-shadow: var(--shadow-2);
+    }
   }
 
   /* いま出ているキャンパスの札。飛び先がどのキャンパスにもなければ、最初の大岡山。 */
@@ -287,10 +312,9 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   .campuses:has(.in-suzukakedai :target) .to-suzukakedai,
   .campuses:has(.in-tamachi :target) .to-tamachi,
   .campuses:not(:has(.campus-section :target)) .to-ookayama {
-    border-color: var(--accent);
-    background-color: var(--accent);
-    color: var(--bg-canvas);
-    font-weight: 600;
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--accent);
   }
 
   .campuses:has(.campus-section :target) .campus-section:not(:has(:target)),
@@ -300,13 +324,6 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .campus-section h2 {
     margin-top: 1.25rem;
-  }
-
-  @media (hover: hover) {
-    .campus-nav a:hover {
-      border-color: var(--accent);
-      color: var(--accent);
-    }
   }
 
   .building-index {
@@ -320,24 +337,30 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .building-index a {
     display: inline-block;
-    min-width: 2.75rem;
-    padding: 0.3rem 0.5rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background-color: var(--bg-canvas);
-    color: var(--fg-secondary);
+    min-width: 3.1rem;
+    padding: 0.45rem 0.7rem;
+    border-radius: var(--radius-md);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    color: var(--fg-primary);
+    font-weight: 600;
     text-align: center;
     text-decoration: none;
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
     transition:
-      border-color var(--duration-fast) ease,
-      color var(--duration-fast) ease;
+      box-shadow var(--duration-fast) ease,
+      color var(--duration-fast) ease,
+      transform var(--duration-fast) var(--ease-out);
+  }
+
+  .building-index a:active {
+    transform: scale(0.95);
   }
 
   @media (hover: hover) {
     .building-index a:hover {
-      border-color: var(--accent);
+      box-shadow: var(--shadow-2);
       color: var(--accent);
     }
   }
@@ -359,7 +382,24 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   .building-panel {
     grid-area: panel;
     min-width: 0;
-    scroll-margin-top: 1rem;
+    padding: 1.1rem 1.25rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
+    animation: panel-in var(--duration-slow) var(--ease-out);
+  }
+
+  @keyframes panel-in {
+    from {
+      opacity: 0;
+      transform: translateY(0.75rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .building-panel {
+      animation: none;
+    }
   }
 
   .building-rooms,
@@ -370,7 +410,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   @media (min-width: 56rem) {
     .campus-layout {
-      grid-template-columns: minmax(0, 1fr) 17rem;
+      grid-template-columns: minmax(0, 1fr) 18rem;
       grid-template-rows: auto 1fr;
       grid-template-areas: 'map panel' 'map rooms';
       gap: 1rem 1.5rem;
@@ -427,7 +467,6 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     line-height: 1.3;
     letter-spacing: normal;
     font-variant-numeric: tabular-nums;
-    scroll-margin-top: 1rem;
   }
 
   .room-head small {
@@ -457,11 +496,10 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .code {
-    padding: 0 0.35rem;
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-sm);
-    background-color: var(--bg-elevated);
-    font-size: var(--text-xs);
+    padding: 0.1rem 0.7rem;
+    border-radius: var(--radius-full);
+    background-color: var(--accent-soft);
+    font-size: var(--text-sm);
     font-weight: 600;
     font-variant-numeric: tabular-nums;
     color: var(--accent);
@@ -485,9 +523,10 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .prose .room-list a {
     display: inline-block;
-    padding: 0.25rem 0.55rem;
-    border: 1px solid var(--border-subtle);
+    padding: 0.4rem 0.75rem;
     border-radius: var(--radius-sm);
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
     color: var(--fg-primary);
     font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
@@ -502,7 +541,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   @media (hover: hover) {
     .prose .room-list a:hover {
-      border-color: var(--accent);
+      box-shadow: var(--shadow-2);
       color: var(--accent);
     }
   }
@@ -534,28 +573,25 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .shop-card {
-    border: 1px solid var(--border-subtle);
     border-radius: var(--radius-lg);
-    background-color: var(--bg-canvas);
-    overflow: hidden;
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-1);
   }
 
   .shop-head {
-    padding: 0.6rem 0.9rem;
-    border-bottom: 1px solid var(--border-subtle);
-    background-color: var(--bg-subtle);
+    padding: 1.1rem 1.4rem 0;
   }
 
   .shop-head h3 {
     margin: 0;
-    font-size: var(--text-base);
+    font-size: var(--text-lg);
     font-weight: 600;
   }
 
   .shop-grid {
     display: grid;
-    gap: 1rem;
-    padding: 0.9rem;
+    gap: 1.25rem;
+    padding: 1rem 1.4rem 1.2rem;
   }
 
   @media (min-width: 44rem) {
@@ -608,7 +644,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   .shop-source {
     margin: 0;
-    padding: 0.55rem 0.9rem;
+    padding: 0.7rem 1.4rem;
     border-top: 1px solid var(--border-subtle);
     font-size: var(--text-xs);
     color: var(--fg-muted);

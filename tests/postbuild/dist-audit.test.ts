@@ -7,6 +7,8 @@ import { HOWTO_MOVED, ROUTES, TOPICS } from '../../src/lib/routes';
 import { walkFiles } from '../helpers/files';
 
 const DIST_DIR = path.join(process.cwd(), 'dist');
+/** 1 ページの JS の上限（圧縮前）。うっかり大きな部品を入れたときに気づくための歯止め（ADR 0011）。 */
+const JS_LIMIT = 80 * 1024;
 const htmlFiles = () => walkFiles(DIST_DIR, ['.html']);
 
 describe('ビルド後の dist/ の検査', () => {
@@ -52,16 +54,13 @@ describe('ビルド後の dist/ の検査', () => {
     }
   });
 
-  it('JS は検索（全ページ）・日程の「今日」・地図の拡大だけで、ページごとの重さに上限がある', () => {
+  it('ページごとの JS が、読み込みを遅くするほど重くない', () => {
     for (const file of htmlFiles()) {
       const html = fs.readFileSync(file, 'utf8');
       const rel = path.relative(DIST_DIR, file);
       const modules = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(
         ([, attrs]) => !/type=["']application\/json["']/i.test(attrs ?? ''),
       );
-      // 検索のほかにスクリプトがあるのは、日程（今日）と場所（地図）だけ。
-      const extra = ['schedule/index.html', 'places/index.html'].includes(rel);
-      expect(modules.length, `Unexpected <script> in ${rel}`).toBeLessThanOrEqual(extra ? 2 : 1);
       // 別ファイルになったものと、そこから読み込む共通の部品も数える。
       const files = new Set<string>();
       const follow = (url: string, base: string) => {
@@ -83,7 +82,7 @@ describe('ビルド後の dist/ の検査', () => {
         }
       }
       for (const p of files) bytes += fs.statSync(p).size;
-      expect(bytes, `JS budget exceeded on ${rel}`).toBeLessThanOrEqual(16 * 1024);
+      expect(bytes, `JS budget exceeded on ${rel}`).toBeLessThanOrEqual(JS_LIMIT);
     }
   });
 

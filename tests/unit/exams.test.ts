@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   baseCourseCode,
   dateRangeOf,
+  examMatches,
+  examText,
   firstDateFrom,
   formatSlot,
   groupByDate,
@@ -18,6 +20,22 @@ const base = {
   date: '2026-11-25',
   label: { ja: '中国語初級３ C04' },
 };
+
+describe('試験の一覧の絞り込み', () => {
+  const text = examText(base, ['W9-325'], ['西9号館']);
+
+  it('科目名・コード・教室・建物の、どの語でも引ける', () => {
+    expect(examMatches(text, '中国語')).toBe(true);
+    expect(examMatches(text, 'lal.c203')).toBe(true);
+    expect(examMatches(text, 'w9 325')).toBe(true);
+    expect(examMatches(text, '中国語 西９号館')).toBe(true);
+  });
+
+  it('1 語でも合わなければ外し、何も打たなければ残す', () => {
+    expect(examMatches(text, '中国語 本館')).toBe(false);
+    expect(examMatches(text, '  ')).toBe(true);
+  });
+});
 
 describe('試験の表示', () => {
   it('時限か時刻で枠を書く', () => {
