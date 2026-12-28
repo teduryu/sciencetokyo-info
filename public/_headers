@@ -1,11 +1,12 @@
 # 本番は検索に載せる（2026-12-21、ADR 0001）。PR のプレビューには deploy.yml が配信の前に X-Robots-Tag: noindex を足す。
+# ページは 30 秒だけ手元に置く（先読みを使うため）。長く置くと、配信し直した直後に、もうない CSS を指す古いページが出て崩れる。
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   Content-Security-Policy: frame-ancestors 'none'
   X-Frame-Options: DENY
-  Cache-Control: public, max-age=300
+  Cache-Control: public, max-age=30
 
 /_astro/*
   ! Cache-Control

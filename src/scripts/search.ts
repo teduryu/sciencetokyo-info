@@ -78,6 +78,7 @@ if (dialog && form && input && status && results && quick) {
   const favor = FAVOR[form.dataset.topic ?? ''] ?? [];
   const scopes = [...dialog.querySelectorAll<HTMLButtonElement>('[data-scope]')];
   let scope: Scope = 'all';
+  const canHover = window.matchMedia('(hover: hover)');
 
   let loading: Promise<SearchEntry[]> | undefined;
   const load = () => {
@@ -198,9 +199,13 @@ if (dialog && form && input && status && results && quick) {
     b.addEventListener('pointerenter', () => void load().catch(() => undefined), { once: true });
   }
   dialog.querySelector('[data-close-search]')?.addEventListener('click', () => dialog.close());
-  // 窓の外（背景）を押したら閉じる
+  // 窓の外（背景）を押したら閉じる。欄の字をなぞって窓の外で離しただけのときは閉じない
+  let pressed: EventTarget | null = null;
+  dialog.addEventListener('pointerdown', (e) => {
+    pressed = e.target;
+  });
   dialog.addEventListener('click', (e) => {
-    if (e.target === dialog) dialog.close();
+    if (e.target === dialog && pressed === dialog) dialog.close();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -236,9 +241,12 @@ if (dialog && form && input && status && results && quick) {
   for (const b of scopes) {
     b.addEventListener('click', () => {
       pickScope((b.dataset.scope ?? 'all') as Scope);
-      input.focus();
+      // スマホでは、種類を選ぶたびにキーボードが出て結果が隠れないようにする
+      if (canHover.matches) input.focus();
     });
   }
+  // 結果を指で送り始めたら、キーボードをしまって結果を広く見せる
+  results.parentElement?.addEventListener('touchmove', () => input.blur(), { passive: true });
   input.addEventListener('input', () => void run());
   form.addEventListener('submit', (e) => {
     e.preventDefault();

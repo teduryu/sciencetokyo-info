@@ -2,24 +2,25 @@
  * 日程のページのカレンダー：月をめくる・種類で絞る・日を押してその日の予定を見る（ADR 0011）。
  * JS が動かないときは、すべての月が並ぶ。
  */
-import { tokyoDate } from '../lib/dates';
-import { matches, type PlannerFilter, stepMonth } from '../lib/planner';
-import { hashTarget, jumpTo } from './jump';
+import { monthKey, tokyoDate } from '../lib/dates';
+import { initialMonth, matches, type PlannerFilter, stepMonth } from '../lib/planner';
+import { arriveAt, hashTarget, jumpTo } from './jump';
+import { onEachDay } from './new-day';
 
 const root = document.querySelector<HTMLElement>('[data-planner]');
 const bar = root?.querySelector<HTMLElement>('[data-planner-bar]');
 if (root && bar) {
   const cards = [...root.querySelectorAll<HTMLElement>('.month-card')];
   const keys = cards.map((c) => c.dataset.month ?? '');
-  const today = tokyoDate(new Date());
-  const thisMonth = root.dataset.current ?? '';
+  let today = tokyoDate(new Date());
+  let thisMonth = monthKey(today);
   const pager = bar.querySelector<HTMLElement>('[data-pager]');
   const name = bar.querySelector<HTMLElement>('[data-month-name]');
   const toNow = bar.querySelector<HTMLButtonElement>('[data-to-now]');
   const steps = [...bar.querySelectorAll<HTMLButtonElement>('[data-step]')];
   const filters = [...bar.querySelectorAll<HTMLButtonElement>('[data-filter-by]')];
   const noMatch = root.querySelector<HTMLElement>('[data-no-match]');
-  let shown = cards.find((c) => c.dataset.shown !== undefined)?.dataset.month ?? keys[0] ?? '';
+  let shown = initialMonth(keys, thisMonth) ?? '';
 
   const unpick = () => {
     for (const el of root.querySelectorAll('.picked, .picking, .on')) {
@@ -59,6 +60,16 @@ if (root && bar) {
       total += count;
     }
     if (noMatch) noMatch.hidden = total > 0;
+  };
+
+  /** ページは 1 日 1 回作るので、作ったあとに日付が変わっていたら「今日」と「今月」の印を移す。 */
+  const markToday = () => {
+    for (const cell of root.querySelectorAll<HTMLElement>('td[data-date]')) {
+      cell.classList.toggle('today', cell.dataset.date === today);
+    }
+    const badge = root.querySelector('[data-this-month]');
+    const heading = cards[keys.indexOf(thisMonth)]?.querySelector('h2');
+    if (badge && heading) heading.append(badge);
   };
 
   for (const b of steps) {
@@ -106,25 +117,32 @@ if (root && bar) {
       const dx = to.clientX - from.clientX;
       const dy = to.clientY - from.clientY;
       from = undefined;
-      if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      // 種類で絞っている間はカレンダーが出ていないので、月は動かさない
+      if (root.dataset.filter || Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
       show(stepMonth(keys, shown, dx < 0 ? 1 : -1));
     });
   }
 
   /** 日付の札や検索の結果から飛んできたら、その予定のある月を開く。 */
-  const follow = () => {
+  const follow = (go: (target: Element) => void) => {
     const target = hashTarget();
     const card = target?.closest<HTMLElement>('.month-card');
     if (!target || !card) return;
     if (root.dataset.filter) filterBy('all');
     show(card.dataset.month);
-    jumpTo(target.matches('h2') ? root : target);
+    go(target.matches('h2') ? root : target);
   };
-  window.addEventListener('hashchange', follow);
+  window.addEventListener('hashchange', () => follow(jumpTo));
 
   bar.hidden = false;
   root.dataset.ready = '';
-  show(shown);
-  delete root.dataset.dir;
-  follow();
+  onEachDay((day) => {
+    const onThisMonth = shown === initialMonth(keys, thisMonth);
+    today = day;
+    thisMonth = monthKey(day);
+    markToday();
+    show(onThisMonth ? initialMonth(keys, thisMonth) : shown);
+    delete root.dataset.dir;
+  });
+  follow(arriveAt);
 }

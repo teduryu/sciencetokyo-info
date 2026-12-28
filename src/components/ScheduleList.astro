@@ -43,7 +43,11 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
           <header class="month-head">
             <h2 id={`m-${month.key}`}>
               <a href={`#m-${month.key}`}>{monthLabel}</a>
-              {month.key === current && <span class="current">{t.schedule.thisMonth}</span>}
+              {month.key === current && (
+                <span class="current" data-this-month>
+                  {t.schedule.thisMonth}
+                </span>
+              )}
             </h2>
           </header>
 
@@ -181,6 +185,9 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
   .months {
     display: grid;
     gap: 1rem;
+    min-width: 0;
+    /* 左のナビの分だけ狭くなるので、並べ方は画面ではなくこの枠の幅で決める */
+    container-type: inline-size;
   }
 
   .month-card {
@@ -223,7 +230,7 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     padding: 1.1rem 1.25rem 1.4rem;
   }
 
-  @media (min-width: 48rem) {
+  @container (min-width: 46rem) {
     .month-body {
       grid-template-columns: 21rem minmax(0, 1fr);
       gap: 2rem;
@@ -379,6 +386,7 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     gap: 0.5rem;
     align-content: start;
     min-width: 0;
+    container-type: inline-size;
   }
 
   .periods,
@@ -420,7 +428,7 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     gap: 0.2rem 1rem;
   }
 
-  @media (min-width: 34rem) {
+  @container (min-width: 30rem) {
     /* 期間と札の列は幅をそろえ、予定の名前を同じ所から始める */
     .period,
     .event {
@@ -441,7 +449,7 @@ const WEEKDAY_HEADERS = [0, 1, 2, 3, 4, 5, 6].map((i) => weekdayName(i));
     justify-content: space-between;
   }
 
-  @media (min-width: 34rem) {
+  @container (min-width: 30rem) {
     .event-meta {
       justify-content: flex-start;
     }

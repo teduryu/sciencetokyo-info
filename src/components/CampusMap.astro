@@ -74,6 +74,7 @@ const credit = background ? background.source.attribution : attribution.join(' /
           <input
             class:list={['zoom-input', `z${z.level}`]}
             type="radio"
+            autocomplete="off"
             name={zoomName}
             id={`${zoomName}-${z.level}`}
             data-level={z.level}
@@ -231,7 +232,20 @@ const credit = background ? background.source.attribution : attribution.join(' /
     border-radius: var(--radius-lg);
     background-color: var(--map-ground);
     box-shadow: var(--shadow-1);
-    overscroll-behavior: contain;
+  }
+
+  /* PC 幅で拡大している間は、動きを地図の中に留める。スマホ幅では、地図の端まで来たらページを送れるようにする。 */
+  @media (min-width: 56rem) {
+    .zoomed .scroller {
+      overscroll-behavior: contain;
+    }
+  }
+
+  /* スマホ幅では、地図の上下にページの中身が見える高さにする */
+  @media (max-width: 55.99rem) {
+    .zoomable .scroller {
+      max-height: min(52vh, 30rem);
+    }
   }
 
   .zoomable .scroller {

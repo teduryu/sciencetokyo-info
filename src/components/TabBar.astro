@@ -1,0 +1,369 @@
+---
+/**
+ * スマホ幅の画面の下に留めるバーと、そこから開くページの一覧（ADR 0012）。
+ * よく開く所と検索だけを 5 つに絞って大きく置き、残りの話題は「メニュー」から 1 枚の窓で選ぶ。
+ * ホームと日程は軽いので、開いたときに先に読んでおく（場所は重いので、触れたときに読む）。
+ */
+import { t } from '../i18n';
+import { type NavKey, ROUTES, TAB_PAGES, TOPICS } from '../lib/routes';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** いま開いているページ。 */
+  active?: NavKey | undefined;
+}
+
+const { active } = Astro.props;
+const [first, second, third] = TAB_PAGES;
+/** バーにないページを開いているときは、「メニュー」の側に印を付ける。 */
+const inMenu = active !== undefined && !(TAB_PAGES as readonly NavKey[]).includes(active);
+---
+
+<nav class="tab-bar" aria-label={t.navLabel} data-tab-bar>
+  <ul>
+    {
+      [first, second].map((key) => (
+        <li data-topic={key}>
+          <a
+            class="tab"
+            href={ROUTES[key]}
+            aria-current={active === key ? 'page' : undefined}
+            data-astro-prefetch="viewport"
+          >
+            <span class="mark">
+              <Icon name={key} />
+            </span>
+            {t.nav[key]}
+          </a>
+        </li>
+      ))
+    }
+    <li>
+      <button
+        type="button"
+        class="tab find"
+        data-open-search
+        aria-haspopup="dialog"
+        aria-label={t.search.label}
+      >
+        <span class="mark"><Icon name="search" /></span>
+        {t.search.short}
+      </button>
+    </li>
+    <li data-topic={third}>
+      <a class="tab" href={ROUTES[third]} aria-current={active === third ? 'page' : undefined}>
+        <span class="mark"><Icon name={third} /></span>
+        {t.nav[third]}
+      </a>
+    </li>
+    <li data-topic={inMenu ? active : undefined}>
+      <button
+        type="button"
+        class:list={['tab', { here: inMenu }]}
+        data-open-menu
+        aria-haspopup="dialog"
+      >
+        <span class="mark"><Icon name="menu" /></span>
+        {t.menu.label}
+      </button>
+    </li>
+  </ul>
+</nav>
+
+<dialog class="menu" data-menu aria-labelledby="menu-title">
+  <div class="sheet" data-menu-sheet>
+    <span class="grip" aria-hidden="true"></span>
+    <header>
+      <h2 id="menu-title">{t.menu.heading}</h2>
+      <button type="button" class="close" data-close-menu aria-label={t.menu.close}>
+        <Icon name="close" />
+      </button>
+    </header>
+    <ul>
+      {
+        TOPICS.map((key) => (
+          <li data-topic={key}>
+            <a class="page" href={ROUTES[key]} aria-current={active === key ? 'page' : undefined}>
+              <span class="topic-mark">
+                <Icon name={key} />
+              </span>
+              {t.nav[key]}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="about" href={ROUTES.about}>{t.unofficial.aboutLink}</a>
+  </div>
+</dialog>
+
+<script>
+  import '../scripts/tab-bar';
+</script>
+
+<style>
+  .tab-bar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    /* iPhone の下の線（ホームへ戻る線）の分は、バーの面を伸ばして空ける */
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 1px solid var(--border-subtle);
+    background-color: var(--bg-bar);
+    backdrop-filter: blur(20px) saturate(1.6);
+  }
+
+  .tab-bar ul {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    max-width: 34rem;
+    margin: 0 auto;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* 押せる所はバーの上の端から下の端まで、すき間なく並べる */
+  .tab {
+    display: grid;
+    gap: 0.1rem;
+    align-content: center;
+    justify-items: center;
+    width: 100%;
+    height: var(--tab-bar);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--fg-secondary);
+    font-family: inherit;
+    font-size: var(--text-2xs);
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 3.4rem;
+    height: 2rem;
+    border-radius: var(--radius-full);
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) ease;
+  }
+
+  .mark > :global(.icon) {
+    width: 1.55rem;
+  }
+
+  /* 触れた瞬間に返す */
+  .tab:active .mark {
+    background-color: var(--bg-subtle);
+    transform: scale(0.92);
+  }
+
+  .tab:is([aria-current='page'], .here, .going) {
+    color: var(--fg-primary);
+    font-weight: 600;
+  }
+
+  .tab:is([aria-current='page'], .here, .going) .mark {
+    background-color: color-mix(in oklab, var(--topic) 16%, var(--bg-elevated));
+    color: var(--topic);
+  }
+
+  /* 押したら、次のページが出る前に印を移しておく */
+  .moving .tab:not(.going) {
+    color: var(--fg-secondary);
+    font-weight: 400;
+  }
+
+  .moving .tab:not(.going, .find) .mark {
+    background: none;
+    color: inherit;
+  }
+
+  /* 検索はページではなく操作なので、塗って見分ける */
+  .find .mark,
+  .find:active .mark {
+    background-color: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .tab:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* ── メニュー ── */
+  .menu {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--fg-primary);
+    overflow: hidden;
+    transition:
+      overlay var(--duration-base) allow-discrete,
+      display var(--duration-base) allow-discrete;
+  }
+
+  .menu::backdrop {
+    background-color: color-mix(in oklab, var(--shadow-ink) 42%, transparent);
+    opacity: 0;
+    transition:
+      opacity var(--duration-base) ease,
+      overlay var(--duration-base) allow-discrete,
+      display var(--duration-base) allow-discrete;
+  }
+
+  .menu[open]::backdrop {
+    opacity: 1;
+  }
+
+  .sheet {
+    position: absolute;
+    inset: auto 0 0;
+    max-width: 34rem;
+    margin-inline: auto;
+    padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    background-color: var(--bg-elevated);
+    box-shadow: var(--shadow-3);
+    /* 下へ払って閉じる（scripts/tab-bar.ts） */
+    touch-action: none;
+    transform: translateY(100%);
+    transition: transform var(--duration-base) var(--ease-out);
+  }
+
+  .menu[open] .sheet {
+    transform: translateY(var(--drag, 0));
+  }
+
+  .sheet.dragging {
+    transition: none;
+  }
+
+  @starting-style {
+    .menu[open]::backdrop {
+      opacity: 0;
+    }
+
+    .menu[open] .sheet {
+      transform: translateY(100%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .menu,
+    .menu::backdrop,
+    .sheet {
+      transition: none;
+    }
+  }
+
+  .grip {
+    display: block;
+    width: 2.5rem;
+    height: 0.3rem;
+    margin: 0 auto;
+    border-radius: var(--radius-full);
+    background-color: var(--border-strong);
+  }
+
+  .menu header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline-start: 0.5rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: var(--text-base);
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    color: var(--fg-secondary);
+    cursor: pointer;
+  }
+
+  .sheet ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin: 0.25rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .page {
+    display: grid;
+    gap: 0.5rem;
+    justify-items: center;
+    padding: 1rem 0.5rem 0.9rem;
+    border-radius: var(--radius-lg);
+    background-color: var(--bg-canvas);
+    font-weight: 600;
+    transition:
+      transform var(--duration-fast) var(--ease-out),
+      background-color var(--duration-fast) ease;
+  }
+
+  .page:active {
+    background-color: var(--bg-subtle);
+    transform: scale(0.96);
+  }
+
+  .page[aria-current='page'] {
+    background-color: color-mix(in oklab, var(--topic) 14%, var(--bg-elevated));
+  }
+
+  .page[aria-current='page'] .topic-mark {
+    background-color: var(--bg-elevated);
+  }
+
+  .about {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    margin-top: 0.5rem;
+    border-radius: var(--radius-md);
+    color: var(--fg-secondary);
+    font-size: var(--text-sm);
+  }
+
+  /* PC 幅では左の列のナビを使う */
+  @media (min-width: 56rem) {
+    .tab-bar,
+    .menu {
+      display: none;
+    }
+  }
+
+  @media (scripting: none) {
+    .tab-bar button {
+      display: none;
+    }
+  }
+
+  @media print {
+    .tab-bar {
+      display: none;
+    }
+  }
+</style>

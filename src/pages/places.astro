@@ -77,11 +77,13 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
         <ul class="segments">
           {campuses.map((c) => (
             <li>
-              <a href={`#${c.key}`} class={`to-${c.key}`}>{c.name}</a>
+              <a href={`#${c.key}`} class={`to-${c.key}`} data-campus-tab>
+                {c.name}
+              </a>
             </li>
           ))}
           <li>
-            <a href="#shops">{t.places.shopsHeading}</a>
+            <a href="#shops" data-scroll-only>{t.places.shopsHeading}</a>
           </li>
         </ul>
       </nav>
@@ -255,6 +257,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
 <style>
   .code-hint summary {
+    padding-block: 0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     font-weight: 600;
@@ -280,9 +283,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .find-room {
-    display: inline-flex;
+    display: flex;
+    flex: 1 0 auto;
     gap: 0.5rem;
     align-items: center;
+    justify-content: center;
     min-height: 2.9rem;
     padding: 0.3rem 1.2rem 0.3rem 0.9rem;
     border: 0;
@@ -322,8 +327,28 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
     display: none;
   }
 
+  @media (min-width: 56rem) {
+    .find-room {
+      flex: none;
+    }
+  }
+
   .campus-section h2 {
     margin-top: 1.25rem;
+    /* ほかのページから飛んできたとき、上のキャンパスの札が切れないように止める */
+    scroll-margin-top: 4.5rem;
+  }
+
+  /* スマホ幅では、上の札に名前があるので読み上げにだけ残し、地図を上に寄せる */
+  @media (max-width: 55.99rem) {
+    .campus-section h2 {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      clip-path: inset(50%);
+    }
   }
 
   .building-index {
@@ -336,9 +361,11 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .building-index a {
-    display: inline-block;
-    min-width: 3.1rem;
-    padding: 0.45rem 0.7rem;
+    display: grid;
+    place-items: center;
+    min-width: 3.25rem;
+    min-height: 2.75rem;
+    padding: 0.3rem 0.75rem;
     border-radius: var(--radius-md);
     background-color: var(--bg-elevated);
     box-shadow: var(--shadow-1);
@@ -410,7 +437,8 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
 
   @media (min-width: 56rem) {
     .campus-layout {
-      grid-template-columns: minmax(0, 1fr) 18rem;
+      /* 画面が狭いときは、欄を先に細くして地図の幅を残す */
+      grid-template-columns: minmax(0, 1fr) clamp(13rem, 24vw, 18rem);
       grid-template-rows: auto 1fr;
       grid-template-areas: 'map panel' 'map rooms';
       gap: 1rem 1.5rem;
@@ -522,8 +550,10 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .prose .room-list a {
-    display: inline-block;
-    padding: 0.4rem 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.6rem;
+    padding: 0.3rem 0.85rem;
     border-radius: var(--radius-sm);
     background-color: var(--bg-elevated);
     box-shadow: var(--shadow-1);
@@ -547,6 +577,7 @@ const source = (id: string) => shops.sources.find((s) => s.id === id);
   }
 
   .other-rooms > summary {
+    padding-block: 0.6rem;
     cursor: pointer;
     font-size: var(--text-sm);
     font-weight: 600;

@@ -13,6 +13,25 @@ interface GestureLike extends UIEvent {
 
 const DRAG_START = 4;
 const GLIDE_MS = 280;
+/** スマホ幅で最初に出す倍率。 */
+const PHONE_START = 2;
+const wide = window.matchMedia('(min-width: 56rem)');
+
+/**
+ * ホイールを 1 回の続いた動きと見る間（ミリ秒）。ページを送っている途中で地図が矢印の下に来ても拡大せず、
+ * 地図を縮めている途中で端まで来てもページを送らない。
+ */
+const WHEEL_RUN_MS = 250;
+let pageWheelAt = Number.NEGATIVE_INFINITY;
+let mapWheelAt = Number.NEGATIVE_INFINITY;
+window.addEventListener(
+  'wheel',
+  (e) => {
+    const onMap = e.target instanceof Element && e.target.closest('.campus-map .scroller');
+    if (!onMap) pageWheelAt = e.timeStamp;
+  },
+  { passive: true, capture: true },
+);
 
 for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   const scroller = figure.querySelector<HTMLElement>('.scroller');
@@ -39,21 +58,30 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     scroller.scrollLeft = left;
     scroller.scrollTop = top;
     scale = to;
+    figure.classList.toggle('zoomed', to > 1);
     const preset = presetFor(to);
     for (const r of radios) r.checked = preset !== undefined && levelOf(r) === preset;
   };
   let frame = 0;
+  /** ボタンで向かっている倍率。続けて押したら、途中の倍率ではなくここから数える。 */
+  let goal: number | undefined;
+  const stopGlide = () => {
+    cancelAnimationFrame(frame);
+    goal = undefined;
+  };
   /** なめらかに倍率を変える。途中でホイールやピンチが来たら、そこで止めて譲る。 */
   const glideTo = (next: number, x: number, y: number) => {
-    cancelAnimationFrame(frame);
+    stopGlide();
     const from = scale;
     const to = clampZoom(next);
     if (calm.matches) return zoomTo(to, x, y);
+    goal = to;
     const start = performance.now();
     const step = (now: number) => {
       const p = Math.min(1, (now - start) / GLIDE_MS);
       zoomTo(from * (to / from) ** easeOut(p), x, y);
       if (p < 1) frame = requestAnimationFrame(step);
+      else goal = undefined;
     };
     frame = requestAnimationFrame(step);
   };
@@ -69,7 +97,8 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     for (const b of buttons.querySelectorAll<HTMLButtonElement>('[data-zoom]')) {
       b.addEventListener('click', () => {
         const kind = b.dataset.zoom;
-        glideTo(kind === 'in' ? scale * 1.7 : kind === 'out' ? scale / 1.7 : 1, ...center());
+        const now = goal ?? scale;
+        glideTo(kind === 'in' ? now * 1.7 : kind === 'out' ? now / 1.7 : 1, ...center());
       });
     }
   }
@@ -90,7 +119,30 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     });
   };
   window.addEventListener('hashchange', showBuilding);
-  showBuilding();
+
+  // スマホ幅で全体を出すと建物の記号が読めないので、はじめは建物の集まる所を 2 倍で出す（ADR 0012）。
+  const start = () => {
+    if (!wide.matches && scale === 1) {
+      zoomTo(PHONE_START, 0, 0);
+      const view = scroller.getBoundingClientRect();
+      const boxes = [...svg.querySelectorAll('.building')].map((b) => b.getBoundingClientRect());
+      const middle = (at: (box: DOMRect) => number) =>
+        boxes.reduce((sum, box) => sum + at(box), 0) / Math.max(1, boxes.length);
+      scroller.scrollLeft += middle((b) => b.left + b.width / 2) - view.left - view.width / 2;
+      scroller.scrollTop += middle((b) => b.top + b.height / 2) - view.top - view.height / 2;
+    }
+    showBuilding();
+  };
+  if (scroller.clientWidth > 0) start();
+  else {
+    // ほかのキャンパスの地図は隠れていて大きさが決まらないので、出てきたときに合わせる
+    const shown = new ResizeObserver(() => {
+      if (scroller.clientWidth === 0) return;
+      shown.disconnect();
+      start();
+    });
+    shown.observe(scroller);
+  }
 
   // 3 段の切り替え（ボタンを出さないとき用）。
   for (const r of radios) {
@@ -105,10 +157,16 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     (e) => {
       if (e.deltaY === 0) return;
       const next = clampZoom(scale * wheelFactor(e.deltaY, e.deltaMode));
-      // 端まで縮めたあとは、ページのスクロールに任せる。
-      if (next === scale && !e.ctrlKey) return;
+      // 端まで縮めたあとにあらためて回したときは、ページのスクロールに任せる。
+      const paging = e.timeStamp - pageWheelAt < WHEEL_RUN_MS;
+      const zooming = e.timeStamp - mapWheelAt < WHEEL_RUN_MS;
+      if (!e.ctrlKey && (paging || (next === scale && !zooming))) {
+        pageWheelAt = e.timeStamp;
+        return;
+      }
       e.preventDefault();
-      cancelAnimationFrame(frame);
+      mapWheelAt = e.timeStamp;
+      stopGlide();
       zoomTo(next, ...inBox(e.clientX, e.clientY));
     },
     { passive: false },
@@ -128,6 +186,7 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
     'touchstart',
     (e) => {
       const p = touchPoints(e);
+      if (p) stopGlide();
       pinch = p ? { ...p, scale } : undefined;
     },
     { passive: true },
@@ -170,6 +229,7 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   let drag: { x: number; y: number; left: number; top: number; moved: boolean } | undefined;
   let suppressClick = false;
   scroller.addEventListener('pointerdown', (e) => {
+    suppressClick = false;
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     drag = {
       x: e.clientX,
@@ -179,8 +239,17 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
       moved: false,
     };
   });
+  const endDrag = () => {
+    drag = undefined;
+    figure.classList.remove('dragging');
+  };
   window.addEventListener('pointermove', (e) => {
     if (!drag) return;
+    // 画面の外でボタンを離していたら、戻ってきた矢印に地図がついてこないようにする
+    if (e.buttons === 0) {
+      endDrag();
+      return;
+    }
     const dx = e.clientX - drag.x;
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.hypot(dx, dy) < DRAG_START) return;
@@ -191,9 +260,9 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   });
   window.addEventListener('pointerup', () => {
     if (drag?.moved) suppressClick = true;
-    drag = undefined;
-    figure.classList.remove('dragging');
+    endDrag();
   });
+  window.addEventListener('pointercancel', endDrag);
   scroller.addEventListener(
     'click',
     (e) => {
@@ -207,16 +276,38 @@ for (const figure of document.querySelectorAll<HTMLElement>('.campus-map')) {
   scroller.addEventListener('dragstart', (e) => e.preventDefault());
 }
 
-// PC 幅で地図か一覧から建物を選んだときは、ページの位置を動かさない（欄は地図の横に出る）。
-const wide = window.matchMedia('(min-width: 56rem)');
+/** 飛び先だけを変え、ページの位置は動かさない。 */
+function stayAndGo(hash: string) {
+  const top = window.scrollY;
+  location.hash = hash;
+  window.scrollTo({ top, behavior: 'instant' });
+}
+
+// キャンパスの札を押したときは、札の並びが画面の外へ出ないように、ページの位置を動かさない。
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-campus-tab]')) {
+  link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    stayAndGo(link.hash.slice(1));
+  });
+}
+
+// 「食堂・店」は下へ送るだけ。飛び先を変えると、見ていたキャンパスの地図が最初のものに戻ってしまう。
+for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-scroll-only]')) {
+  link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    document.getElementById(link.hash.slice(1))?.scrollIntoView();
+  });
+}
+
+// PC 幅で地図か一覧から建物を選んだときも、ページの位置を動かさない（欄は地図の横に出る）。
 for (const layout of document.querySelectorAll<HTMLElement>('[data-campus-layout]')) {
   layout.addEventListener('click', (e) => {
     const link = e.target instanceof Element ? e.target.closest('a[href*="#"]') : null;
     const hash = link?.getAttribute('href')?.split('#')[1];
     if (!hash || !wide.matches || e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
-    const top = window.scrollY;
-    location.hash = hash;
-    window.scrollTo({ top, behavior: 'instant' });
+    stayAndGo(hash);
   });
 }

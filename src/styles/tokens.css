@@ -13,7 +13,8 @@
     --bg-canvas: oklch(0.974 0.004 262);
     --bg-subtle: oklch(0.948 0.006 262);
     --bg-elevated: oklch(1 0 0);
-    --bg-glass: oklch(0.985 0.003 262 / 0.78);
+    /* スマホの下のバー。後ろの字が読めるほどは透かさない */
+    --bg-bar: oklch(0.995 0.002 262 / 0.95);
 
     /* Ink */
     --fg-primary: oklch(0.21 0.02 262);
@@ -101,6 +102,8 @@
     --measure-wide: 66rem;
     /* PC 幅で左に置く、サイト名・検索・ナビの列（ADR 0011） */
     --rail: 15.5rem;
+    /* スマホ幅で画面の下に留めるバーの高さ（ADR 0012） */
+    --tab-bar: 4rem;
     --gutter: clamp(1.25rem, 5vw, 2.5rem);
     --space-section: clamp(2.5rem, 5.5vw, 3.75rem);
   }
@@ -114,7 +117,7 @@
       --bg-canvas: oklch(0.165 0.012 264);
       --bg-subtle: oklch(0.265 0.014 264);
       --bg-elevated: oklch(0.215 0.013 264);
-      --bg-glass: oklch(0.19 0.012 264 / 0.78);
+      --bg-bar: oklch(0.195 0.012 264 / 0.95);
 
       --fg-primary: oklch(0.95 0.005 264);
       --fg-secondary: oklch(0.8 0.012 264);

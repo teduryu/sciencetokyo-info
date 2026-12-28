@@ -61,8 +61,13 @@ const tiles = Array.from({ length: slots }, (_, i) => {
     list-style: none;
   }
 
+  .tiles > li {
+    container-type: inline-size;
+  }
+
   .tile {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.3rem;
     align-content: start;
     height: 100%;
@@ -173,8 +178,8 @@ const tiles = Array.from({ length: slots }, (_, i) => {
     }
   }
 
-  /* 2 列のスマホ幅では、期間の札だけ日付を一段小さくして 1 行に収める。 */
-  @media (max-width: 34rem) {
+  /* 札が狭いときは、期間の札だけ日付を一段小さくして 1 行に収める（左の列があると PC でも狭くなる）。 */
+  @container (max-width: 15rem) {
     .date:has(.to:not([hidden])) b {
       font-size: var(--text-lg);
       line-height: 1.65;

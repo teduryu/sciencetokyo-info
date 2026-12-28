@@ -1,7 +1,8 @@
 @layer base {
-  /* スマホ幅では、上のヘッダーと下のナビ（BaseLayout）の分だけ、飛び先と文末を空ける。 */
+  /* スマホ幅では、下のバー（TabBar）に飛び先が隠れないように空ける。 */
   html {
-    scroll-padding-block: 4.75rem 6rem;
+    scroll-padding-block: calc(1rem + env(safe-area-inset-top))
+      calc(var(--tab-bar) + 1rem + env(safe-area-inset-bottom));
   }
 
   @media (min-width: 56rem) {
@@ -10,8 +11,9 @@
     }
   }
 
+  /* なめらかに送るのは、開いたあとの移動だけ。ほかのページから飛んできたときは、着いた所をすぐ見せる（ui.ts） */
   @media (prefers-reduced-motion: no-preference) {
-    html:not(.instant) {
+    html.smooth:not(.instant) {
       scroll-behavior: smooth;
     }
   }
@@ -22,8 +24,16 @@
     scrollbar-color: color-mix(in oklab, var(--fg-muted) 45%, transparent) transparent;
   }
 
+  /* バーの出る長いページと出ない短いページの間や、窓を開いたときに、中身が横にずれないようにする */
   html {
     scrollbar-width: auto;
+    scrollbar-gutter: stable;
+  }
+
+  /* 検索やメニューの窓を開いている間は、後ろのページを動かさない。バーのあった所も、窓の後ろと同じ暗さにする */
+  html:has(dialog[open]) {
+    overflow: hidden;
+    background-color: color-mix(in oklab, var(--shadow-ink) 38%, var(--bg-canvas));
   }
 
   body {
@@ -39,6 +49,11 @@
     text-autospace: normal;
     /* タップしたときの灰色の四角は出さず、各部品の :active の色で手応えを出す */
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* 2 回続けて触れたときの拡大を待たずに、押したらすぐ動かす（ページの 2 本指の拡大は残る） */
+  :is(a, button, summary, label) {
+    touch-action: manipulation;
   }
 
   h1,
@@ -80,38 +95,31 @@
 }
 
 /*
- * ページの切り替え（ADR 0011）。対応するブラウザでは、左の列と下のナビは動かさず、本文だけが入れ替わる。
- * 対応していなければ、ふつうに切り替わる。
+ * ページの切り替え（ADR 0011）。対応するブラウザでは、左の列は動かさず、本文だけが入れ替わる。
+ * 対応していなければ、ふつうに切り替わる。切り替えの動きの間は画面を押せないので、続けて押すことの多い
+ * スマホ幅では使わず、すぐ切り替える（ADR 0012）。
  */
-@view-transition {
-  navigation: auto;
+@media (min-width: 56rem) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
+/* 切り替えの動きの間も、次のページを押せるようにする */
+::view-transition {
+  pointer-events: none;
+}
+
+/*
+ * 本文には名前を付けず、画面全体の入れ替え（root）に任せる。本文に名前を付けると、下まで送ったページから
+ * 移ったときに、長い本文が元の位置から上へ大きく流れて見えた。
+ */
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-group(*) {
-    animation-duration: var(--duration-base);
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: var(--duration-fast);
     animation-timing-function: var(--ease-out);
-  }
-
-  ::view-transition-old(page) {
-    animation: page-out var(--duration-fast) ease both;
-  }
-
-  ::view-transition-new(page) {
-    animation: page-in var(--duration-slow) var(--ease-out) both;
-  }
-
-  @keyframes page-out {
-    to {
-      opacity: 0;
-    }
-  }
-
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      transform: translateY(0.75rem);
-    }
   }
 }
 

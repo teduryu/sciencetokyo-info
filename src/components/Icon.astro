@@ -6,7 +6,7 @@ interface Props {
   name: NavKey | ToolKey;
 }
 
-type ToolKey = 'search' | 'close' | 'prev' | 'next' | 'link' | 'plus' | 'minus' | 'fit';
+type ToolKey = 'search' | 'menu' | 'close' | 'prev' | 'next' | 'link' | 'plus' | 'minus' | 'fit';
 
 /** 24×24 の枠に描く線。 */
 const PATHS: Record<NavKey | ToolKey, string[]> = {
@@ -33,6 +33,10 @@ const PATHS: Record<NavKey | ToolKey, string[]> = {
     'M12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
   ],
   search: ['M11 4.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13z', 'm16 16 4.5 4.5'],
+  menu: [
+    'M5.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 4.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+    'M5.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1zM14.5 13.5h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+  ],
   close: ['M6.5 6.5l11 11M17.5 6.5l-11 11'],
   prev: ['m14.5 6-6 6 6 6'],
   next: ['m9.5 6 6 6-6 6'],
