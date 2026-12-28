@@ -88,7 +88,8 @@ describe('ビルド後の dist/ の検査', () => {
 
   it('検索の索引は、サイト内にある節だけを指し、大きすぎない', () => {
     const file = path.join(DIST_DIR, 'search-index.json');
-    expect(fs.statSync(file).size).toBeLessThanOrEqual(300 * 1024);
+    // 窓を開いたときに 1 回だけ読む。教室の一覧が増えても毎朝の作り直しが止まらない広さにする
+    expect(fs.statSync(file).size).toBeLessThanOrEqual(600 * 1024);
     const index = JSON.parse(fs.readFileSync(file, 'utf8')) as { t: string; u: string }[];
     expect(index.length).toBeGreaterThan(500);
     const pages = new Map<string, Set<string>>();

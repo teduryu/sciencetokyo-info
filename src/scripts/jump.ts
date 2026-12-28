@@ -1,17 +1,25 @@
+/** 飛び先に合わせ直す描画の回数（60Hz でおよそ 0.2 秒）。 */
+const SETTLE_FRAMES = 12;
+let latest = 0;
+
 /**
  * 飛び先まで一度に移る。飛び先が閉じた <details> の中にあれば開く。
- * 開く動きやなめらかなスクロールの途中では、着く場所がずれるので、その間だけ動きを止める（base.css の .instant）。
+ * 開いた中身の高さはあとの描画で決まることがあり、ブラウザ自身の # への移動とも重なるので、落ち着くまでの
+ * 数回の描画の間、動きを止めたまま合わせ直す（base.css の .instant）。続けて呼ばれたら、最後の飛び先に合わせる。
  */
 export function jumpTo(target: Element) {
   const root = document.documentElement;
+  const mine = ++latest;
+  let left = SETTLE_FRAMES;
   root.classList.add('instant');
   openAround(target);
-  target.scrollIntoView();
-  // 開いた中身の高さは、次の描画で決まることがある。決まってから、もう一度合わせる
-  requestAnimationFrame(() => {
+  const align = () => {
+    if (mine !== latest) return;
     target.scrollIntoView();
-    root.classList.remove('instant');
-  });
+    if (left-- > 0) requestAnimationFrame(align);
+    else root.classList.remove('instant');
+  };
+  align();
 }
 
 /** target を中に持つ <details> をすべて開く。 */
